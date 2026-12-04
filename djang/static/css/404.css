@@ -36,9 +36,11 @@
     --padding-md: 20px;
     --padding-big: 30px;
 
+    /* те же значения, что в style.css: у Inter есть только 400, 600 и 800 */
+    --text-regular: 400;
     --text-normal: 500;
     --text-semibold: 600;
-    --text-bold: 700;
+    --text-bold: 800;
     --transition: 0.2s ease;
 }
 
@@ -131,28 +133,6 @@ body {
     display: flex;
     gap: 15px;
     justify-content: center;
-}
-
-.buy-button {
-    border: none;
-    background: var(--accent);
-    color: white;
-    padding: 11px 27px;
-    border-radius: var(--radius-sm);
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    cursor: pointer;
-    transition: transform var(--transition);
-    text-decoration: none;
-    outline: 1px solid transparent;
-
-    transition: transform 0.175s ease-out;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-}
-
-.buy-button:hover {
-    transform: scale(1.1);
 }
 
 @media (max-width: 900px) {

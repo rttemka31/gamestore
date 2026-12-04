@@ -1,4 +1,6 @@
 """Корзина и оформление покупки."""
+from datetime import datetime, timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
@@ -6,10 +8,33 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
-from ..models import Game, UserLibrary, Wishlist
-from .common import _cart_ids, _get_cart, _is_ajax, _safe_url, _user_game_state
+from ..models import Game, Gift, UserLibrary, Wishlist
+from .common import _cart_ids, _friend_profiles, _get_cart, _is_ajax, _my_profile, _safe_url, _user_game_state
+
+GIFT_MESSAGE_LENGTH = 200
+GIFT_MAX_DELAY = timedelta(days=365)  # запланировать подарок можно не дальше чем на год вперёд
+
+
+def _parse_deliver_at(raw):
+    """Время вручения из поля datetime-local («2026-11-30T12:00», по Киеву). Возвращает (время, ошибка)."""
+    if not raw:
+        return None, None
+    try:
+        moment = datetime.fromisoformat(raw)
+    except ValueError:
+        return None, 'Не удалось разобрать дату вручения.'
+    if timezone.is_naive(moment):
+        moment = timezone.make_aware(moment)
+    now = timezone.now()
+    if moment <= now + timedelta(minutes=1):
+        return None, 'Время вручения должно быть в будущем.'
+    if moment > now + GIFT_MAX_DELAY:
+        return None, 'Запланировать подарок можно не больше чем на год вперёд.'
+    return moment, None
 
 
 @require_POST
@@ -76,7 +101,8 @@ def checkout(request):
     with transaction.atomic():
         request.user.purchased_games.add(*games)
         UserLibrary.objects.bulk_create(
-            [UserLibrary(user=request.user, game=game) for game in games],
+            # Цена со скидкой на момент покупки — для статистики продаж в админке
+            [UserLibrary(user=request.user, game=game, price_paid=game.discounted_price) for game in games],
             ignore_conflicts=True,
         )
         Wishlist.games.through.objects.filter(wishlist__user=request.user, game__in=games).delete()
@@ -86,3 +112,72 @@ def checkout(request):
     if games:
         messages.success(request, 'Покупка завершена! Игры добавлены в библиотеку.')
     return redirect('mfs:library')
+
+
+@login_required
+@require_POST
+def gift_game(request, game_id):
+    """Дарит платную игру другу: она сразу попадает в его библиотеку, как при обычной покупке."""
+    game = get_object_or_404(Game, pk=game_id)
+    back = reverse('mfs:game_detail', args=[game.pk])
+
+    if game.discounted_price <= 0:
+        messages.error(request, 'Подарить можно только платную игру.')
+        return redirect(back)
+
+    # Дарить можно только друзьям: id получателя сверяется со списком друзей, а не берётся на веру
+    friend_id = request.POST.get('friend', '')
+    friend = next(
+        (p.user for p in _friend_profiles(_my_profile(request)) if str(p.user_id) == friend_id), None,
+    )
+    if friend is None:
+        messages.error(request, 'Выберите друга, которому хотите подарить игру.')
+        return redirect(back)
+
+    message = request.POST.get('message', '').strip()[:GIFT_MESSAGE_LENGTH]
+    deliver_at, error = _parse_deliver_at(request.POST.get('deliver_at', '').strip())
+    if error:
+        messages.error(request, error)
+        return redirect(back)
+
+    with transaction.atomic():
+        if game.owners.filter(pk=friend.pk).exists():
+            messages.error(request, f'У {friend.username} уже есть эта игра.')
+            return redirect(back)
+        if Gift.objects.filter(receiver=friend, game=game, delivered=False).exists():
+            messages.error(request, f'Эта игра уже запланирована в подарок {friend.username}.')
+            return redirect(back)
+        gift = Gift(sender=request.user, receiver=friend, game=game, message=message, price=game.discounted_price)
+        if deliver_at:
+            # Игра придёт в назначенное время (ScheduledTasksMiddleware), до тех пор её можно отменить
+            gift.deliver_at, gift.delivered = deliver_at, False
+        else:
+            gift.deliver()
+        gift.save()
+
+    if deliver_at:
+        when = date_format(timezone.localtime(deliver_at), 'j E в H:i')
+        messages.success(request, f'Подарок запланирован: {friend.username} получит «{game.title}» {when}.')
+    else:
+        messages.success(request, f'Игра «{game.title}» подарена {friend.username}!')
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def gift_cancel(request, pk):
+    """Отменить свой отложенный подарок, пока он не вручён."""
+    gift = get_object_or_404(Gift, pk=pk, sender=request.user, delivered=False)
+    back = reverse('mfs:game_detail', args=[gift.game_id])
+    gift.delete()
+    messages.success(request, 'Подарок отменён.')
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def gifts_seen(request):
+    """Получатель закрыл окно «Вам подарили игру»: больше его не показываем."""
+    ids = [int(pk) for pk in request.POST.getlist('ids') if pk.isdigit()]
+    Gift.objects.filter(receiver=request.user, pk__in=ids).update(seen=True)
+    return JsonResponse({'status': 'success'})

@@ -12,12 +12,17 @@
 :root {
     --bg-navbar: rgba(11, 18, 26, 0.96);  /* шапка и подвал */
     --role-admin: #4ea8ff;               /* значок роли «Админ» */
+    --role-developer: #3fd08f;           /* значок роли «Разработчик» */
     --bg-primary: #111216;
     --bg-secondary: #17181f;
     --bg-surface: #20222b;
     --bg-card: #252833;
     --bg-card-hover: #313442;
 
+    --font-body: Inter, Helvetica, sans-serif;
+    /* Unbounded — широкий шрифт с просторными промежутками: межбуквенный интервал ему не нужен.
+       Исключения — логотип и надписи заглавными (таймер): у них 0.04em, в em, а не в px,
+       чтобы интервал рос вместе с размером шрифта */
     --font-display: "Unbounded", Inter, sans-serif;
     --text-primary: #ffffff;
     --text-secondary: #bcc9d6;
@@ -56,6 +61,12 @@
     --radius-pill: 999px; /* таблетки и переключатели: всегда полностью скруглены */
 
     /* Шкала отступов: новые отступы берите из неё */
+    /* Размеры значков: в тексте / в кнопках и меню / поверх картинок / в пустых блоках */
+    --icon-inline: 20px;
+    --icon-md: 22.5px;
+    --icon-lg: 32px;
+    --icon-xl: 50px;
+
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
@@ -63,14 +74,30 @@
     --space-5: 24px;
     --space-6: 32px;
 
-    --padding-sm: var(--space-2);
-    --padding-sm2: 15px;
+    /* Прежние имена отступов — теперь на той же сетке 4px, что и --space-* */
+    --padding-sm: var(--space-2);   /* 8px */
+    --padding-sm2: var(--space-4);  /* 16px */
     --padding-md: 20px;
-    --padding-big: 30px;
+    --padding-big: var(--space-6);  /* 32px */
 
+    /* Ритм страниц: у однотипных блоков одни и те же расстояния на всех страницах */
+    --grid-gap: var(--space-4);     /* между карточками в сетке и элементами списка */
+    --title-gap: 20px;              /* от заголовка страницы или раздела до содержимого */
+    --section-gap: 56px;            /* между разделами страницы */
+
+    /* Кнопки: два размера и общее увеличение при наведении */
+    --btn-h: 42px;
+    --btn-h-sm: 36px;
+    --btn-hover-scale: 1.05;
+
+    /* Толщина текста. У Inter подключены начертания 400, 600 и 800: промежуточные браузер
+       подменяет соседними (500 рисовалось как 400, 700 — как 800), поэтому для Inter берутся
+       только --text-regular, --text-semibold и --text-bold. --text-normal (500) — только для
+       акцентного шрифта Unbounded (меню шапки, значки, заголовки-названия): у него есть все толщины */
+    --text-regular: 400;
     --text-normal: 500;
     --text-semibold: 600;
-    --text-bold: 700;
+    --text-bold: 800;
     --transition: 0.2s ease;
 }
 
@@ -79,7 +106,7 @@ html[data-font="2"]   { --font-scale: 1.1; }
 html[data-radius="0"] { --radius-scale: 0.5; }
 html[data-radius="2"] { --radius-scale: 1.5; }
 
-& ::selection {
+::selection {
     background: var(--accent);
     color: var(--text-primary);
 }
@@ -89,6 +116,10 @@ html[data-radius="2"] { --radius-scale: 1.5; }
 }
 
 html {
+    /* Тёмный фон и у самого html: при быстрой прокрутке на телефоне (отскок, скрытие адресной
+       строки) под страницей виден он, а не белый. color-scheme — тёмные полосы прокрутки и поля */
+    background-color: var(--bg-primary);
+    color-scheme: dark;
     scroll-behavior: smooth;
     /* Полоса прокрутки (тёмная) есть всегда: страница не прыгает вбок, а пустой
        «желоб» от scrollbar-gutter не светится белой полосой */
@@ -109,7 +140,14 @@ body {
     );
     background-attachment: fixed;
     color: var(--text-primary);
-    font-family: Inter, Helvetica, sans-serif;
+    font-family: var(--font-body);
+    font-weight: var(--text-regular);
+}
+
+/* <strong> и <b> — той же толщины, что цены и другие ключевые числа */
+strong,
+b {
+    font-weight: var(--text-bold);
 }
 
 /* Поля и кнопки по умолчанию берут системный шрифт (Arial) — пусть наследуют шрифт сайта */
@@ -126,7 +164,7 @@ textarea {
 
 .navbar {
     width: 100%;
-    height: 74px;
+    height: 75px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -161,8 +199,8 @@ textarea {
 .logo {
     font-family: var(--font-display);
     font-size: calc(24px * var(--font-scale, 1));
-    font-weight: var(--text-bold);
-    letter-spacing: 1px;
+    font-weight: var(--text-semibold);
+    letter-spacing: 0.04em; /* фирменный знак: чуть разрежен, растёт вместе с размером */
     color: var(--text-primary);
     margin-right: 30px;
 }
@@ -177,7 +215,7 @@ textarea {
     color: var(--text-secondary);
     text-decoration: none;
     font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-weight: var(--text-normal);
     transition: 0.2s;
 }
 
@@ -197,16 +235,48 @@ textarea {
     border-radius: var(--radius-sm);
 }
 
-.nav-right {
-    display: flex;
-    align-items: center;
-    gap: 25px;
-}
-
 .container {
     width: min(1200px, 90%);
     margin: 0 auto;
     padding: 20px 0 100px;
+}
+
+/* «Назад» над страницей: строка без нижнего отступа, сама страница начинается чуть ближе */
+.page-back-row {
+    padding: 16px 0 0;
+}
+
+.page-back-row + .container {
+    padding-top: 8px;
+}
+
+.page-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px 6px 4px;
+    color: var(--text-secondary);
+    font-size: calc(15px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    transition: color 0.2s, background 0.2s;
+}
+
+.page-back-icon {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.2s;
+}
+
+.page-back:hover,
+.page-back:focus-visible {
+    color: var(--accent-text);
+    background: var(--bg-card);
+}
+
+.page-back:hover .page-back-icon {
+    transform: translateX(-3px);
 }
 
 /* =========================
@@ -222,8 +292,8 @@ textarea {
     border-radius: var(--radius-md);
     background: var(--bg-card);
     box-shadow: var(--shadow-md);
-    margin-bottom: 50px;
-    border: none; 
+    margin-bottom: var(--section-gap);
+    border: none;
     transition: 0.2s;
 }
 
@@ -254,55 +324,8 @@ textarea {
     min-height: 375px;
     object-fit: cover;
     display: block;
-}
-
-.featured-info {
-    padding: var(--padding-md);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.featured-label {
-    font-family: var(--font-display);
-    color: var(--accent-text);
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-bold);
-    letter-spacing: 0.3px;
-    margin-bottom: 0;
-    flex-wrap: nowrap;
-}
-
-.featured-info h2 {
-    margin: 0 0 15px;
-    color: white;
-    font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-
-.featured-info p {
-    margin: 0;
-    color: var(--text-secondary);
-    line-height: 1.5;
-    font-size: calc(16px * var(--font-scale, 1));
-    max-width: 390px;
-}
-
-.featured-link {
-    text-decoration: none;
-}
-
-.price-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.featured-bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: var(--padding-big);
+    grid-column: 1;
+    grid-row: 1;
 }
 
 /* Крупная цена — игра недели и страница игры: та же цена, что в карточках, только больше */
@@ -318,21 +341,19 @@ textarea {
    SECTIONS & GRID
 ========================= */
 
-.games-section {
-    margin-bottom: 55px;
-}
-
 .section-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 15px;
+    margin-bottom: var(--title-gap);
     font-weight: var(--text-semibold);
     color: var(--text-muted);
 }
 
-.section-header h2 {
-    margin-bottom: var(--padding-sm);
+/* Отступы задаёт сам блок заголовка; у h2 их нет, иначе к ним прибавлялись свои 20px сверху */
+.section-header h2,
+.detail-section .section-header h2 {
+    margin: 0;
     color: var(--text-primary);
     font-size: calc(24px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
@@ -350,30 +371,10 @@ textarea {
     color: white;
 }
 
-.section-header-2 {
-    text-align: center; /* Центрирует саму ссылку внутри контейнера */
-    margin-top: var(--padding-sm2);
-}
-
-.section-header-2 a {
-    color: var(--accent-text);
-    text-decoration: none;
-    font-size: calc(16px * var(--font-scale, 1));
-    transition: 0.2s;
-    font-weight: var(--text-semibold);
-    padding: var(--padding-sm);
-    align-items: center;
-    justify-content: center;
-}
-
-.section-header-2 a:hover {
-    color: white;
-}
-
 .games-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 15px;
+    gap: var(--grid-gap);
     align-items: start;
 }
 
@@ -390,7 +391,7 @@ a.game-card {
     background: var(--bg-card);
     border-radius: var(--radius-md);
     transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
-    border: none; 
+    border: none;
     cursor: pointer;
     text-decoration: none;
     color: var(--text-primary);
@@ -423,7 +424,6 @@ a.game-card:hover::after {
 }
 
 .game-image {
-    position: relative;
     width: 100%;
     height: 150px; /* Фиксируем комфортную высоту картинки в карточке */
     overflow: hidden;
@@ -446,10 +446,11 @@ a.game-card:hover::after {
     justify-content: center;
     color: var(--text-muted);
     font-size: calc(14px * var(--font-scale, 1));
+    transition: filter 0.3s;
 }
 
 .game-card:hover .game-image img {
-    filter: brightness(1.10);
+    filter: brightness(1);
 }
 
 .game-info {
@@ -478,7 +479,7 @@ a.game-card:hover::after {
     margin-top: 0px;
     margin-bottom: 25px;
     color: var(--text-muted);
-    font-weight: var(--text-normal);
+    font-weight: var(--text-regular);
     font-size: calc(14px * var(--font-scale, 1));
     line-height: 1.75;
 }
@@ -495,7 +496,7 @@ a.game-card:hover::after {
 /* «Эксклюзив» в углу обложки, напротив сердечка: нижняя строка карточки остаётся только для цены */
 .game-card-label {
     position: absolute;
-    top: var(--space-3);  /* по центру сердечка «В желаемое» (36px) */
+    top: calc(var(--padding-sm) + 6px);  /* по центру сердечка «В желаемое»: (42px − 30px) / 2 */
     left: var(--space-2);
     z-index: 3;
 }
@@ -517,16 +518,9 @@ a.game-card:hover::after {
 .price {
     color: var(--text-primary);
     font-size: calc(18px * var(--font-scale, 1));
+
     font-weight: var(--text-bold);
     line-height: 1;
-}
-
-.featured-release-date {
-    margin-top: 0px;
-    margin-bottom: 0px;
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-    line-height: 1.75;
 }
 
 /* ---------- Значки ----------
@@ -540,9 +534,8 @@ a.game-card:hover::after {
     border-radius: var(--radius-sm);
     font-family: var(--font-display);
     font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-weight: var(--text-normal);
     line-height: 1;
-    letter-spacing: 0.3px;
     white-space: nowrap;
 }
 
@@ -561,124 +554,24 @@ a.game-card:hover::after {
    GAME DETAIL PAGE
 ========================= */
 
-.game-detail-title {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: var(--padding-big);
-}
-
-.game-detail-title h1 {
-    margin: 0;
-    color: white;
-    font-size: calc(32px * var(--font-scale, 1));
+/* Ник разработчика ведёт в его профиль; оформлен как ссылка «Смотреть все» */
+.detail-author-link {
+    color: var(--accent-text);
     font-weight: var(--text-semibold);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color 0.2s;
 }
 
-.game-detail {
-    display: grid;
-    grid-template-columns: 1.3fr 1fr; /* Картинка занимает ~57% ширины, описание ~43% */
-    gap: 30px;
-    margin-bottom: 15px;
-    align-items: start; /* Предотвращает насильное растягивание картинки по высоте текста */
-}
-
-.game-detail-cover {
-    width: 100%;
-    height: auto; /* Высота подстраивается под пропорции картинки */
-    overflow: hidden;
-    border-radius: var(--radius-md);
-}
-
-.game-detail-cover .no-cover {
-    min-height: 600px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-muted);
-}
-
-.game-detail-info {
-    padding: var(--padding-md);
-    background: var(--bg-surface);
-    border-radius: var(--radius-md);
-    border: 2px solid var(--border);
-}
-
-.game-detail-info h2 {
-    margin-top: 0;
-    color: white;
-    font-size: calc(24px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-
-.game-short-description {
-    color: var(--text-secondary);
-    line-height: 1.75;
-    margin-bottom: 30px;
-    font-size: calc(16px * var(--font-scale, 1));
-}
-
-.detail-row {
-    display: flex;
-    gap: 10px;
-    padding: var(--padding-sm);
-    color: var(--text-secondary);
-    border-bottom: 1px solid var(--border-subtle);
-}
-
-.detail-label {
-    color: var(--text-muted);
-    min-width: 130px;
-}
-
-/* Жанры на странице игры ведут в каталог с похожими играми */
-.detail-genres {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-}
-
-.detail-genres .chip {
-    padding: 6px 7px;
-    font-size: calc(14px * var(--font-scale, 1));
-    gap: var(--padding-sm);
-}
-
-.purchase-box {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-    margin-top: 15px;
-    padding-top: 30px;
-    
-}
-
-.purchase-price {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.detail-section {
-    margin-bottom: 50px;
+.detail-author-link:hover {
+    color: var(--text-primary);
 }
 
 .detail-section h2 {
     color: white;
     font-size: calc(24px * var(--font-scale, 1));
-    margin-bottom: var(--padding-md);
+    margin-bottom: var(--title-gap);
     font-weight: var(--text-semibold);
-}
-
-.description-box {
-    padding: var(--padding-md);
-    background: var(--bg-secondary);
-    border-radius: var(--radius-md);
-    border: 2px solid var(--border);
-    color: var(--text-secondary);
-    line-height: 1.5;
 }
 
 /* =========================
@@ -686,27 +579,6 @@ a.game-card:hover::after {
 ========================= */
 
 @media (max-width: 900px) {
-    .navbar {
-        padding: 0 4%;
-    }
-
-    .nav-left {
-        gap: 15px;
-    }
-
-    .logo {
-        margin-right: 5px;
-        font-size: 16px;
-    }
-
-    .nav-link {
-        font-size: 16px;
-    }
-
-    .featured {
-        grid-template-columns: 1fr;
-    }
-
     .featured > img {
         min-height: 250px;
     }
@@ -715,58 +587,12 @@ a.game-card:hover::after {
         grid-template-columns: repeat(2, 1fr);
     }
 
-    .search-area {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px;
-    }
-
     .search-box {
         width: 100%;
-    }
-
-    .game-detail {
-        grid-template-columns: 1fr;
-    }
-
-    .main-image-box img {
-        min-height: 300px;
     }
 }
 
 @media (max-width: 600px) {
-    .container {
-        width: 92%;
-        padding-top: 30px;
-    }
-
-    /* Исправлено: на смартфонах выводим по 1 карточке в ряд */
-    .games-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .featured-info {
-        padding: 25px;
-    }
-
-    .featured-info h2 {
-        font-size: 32px;
-    }
-
-    .game-detail-title {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .game-detail-title h1 {
-        font-size: 32px;
-    }
-
-    .purchase-box {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
     .buy-button {
         width: 100%;
     }
@@ -847,44 +673,6 @@ a.game-card:hover::after {
    AUTORIZATION
 ========================= */
 
-.auth-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 65vh;
-}
-
-.auth-box {
-    background: var(--bg-secondary);
-    border: 2px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    padding: var(--padding-md);
-    width: 100%;
-    max-width: 400px;
-    box-shadow: var(--shadow-md);
-}
-
-.auth-box h2 {
-    margin-top: 0;
-    margin-bottom: 30px;
-    color: white;
-    text-align: center;
-    font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-
-.form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-bottom: 25px;
-}
-
-.form-group label {
-    color: var(--text-secondary);
-    font-size: calc(14px * var(--font-scale, 1));
-}
-
 .form-group input {
     background: var(--bg-secondary);
     border: 2px solid var(--border-accent);
@@ -896,99 +684,9 @@ a.game-card:hover::after {
     transition: 0.2s;
 }
 
-.form-group input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 10%, transparent);
-}
-
 .auth-submit {
     width: 100%;
     margin-top: 10px;
-}
-
-.auth-errors {
-    background-color: rgba(19, 1, 0, 0.6);
-    border: 2px solid var(--danger);
-    color: var(--danger);
-    padding: var(--padding-sm);
-    border-radius: var(--radius-sm);
-    font-size: calc(14px * var(--font-scale, 1));
-    margin-bottom: 25px;
-    text-align: center;
-}
-
-/* Вход и регистрация: слева медленно едет галерея скриншотов сайта, справа форма */
-.auth-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-    gap: 70px;
-    align-items: center;
-    max-width: 1240px;
-    min-height: calc(100vh - 74px);
-    margin: 0 auto;
-    padding: 0 40px;
-}
-
-.auth-layout .auth-container {
-    flex-direction: column;
-    min-height: 0;
-    padding: 40px 0;
-}
-
-.auth-tagline {
-    margin: 0 0 18px;
-    color: var(--text-secondary);
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    text-align: center;
-}
-
-.auth-showcase {
-    display: flex;
-    gap: 20px;
-    height: calc(100vh - 74px);
-    max-height: 1200px;
-    overflow: hidden;
-    /* верх и низ галереи растворяются в фоне */
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
-}
-
-.auth-showcase-column {
-    flex: 1;
-    min-width: 0;
-}
-
-/* Набор картинок повторён трижды, а padding-bottom равен gap: сдвиг на треть дорожки — ровно
-   один набор, поэтому круг замыкается без рывка, а двух оставшихся наборов хватает на всю высоту галереи */
-.auth-showcase-track {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    padding-bottom: 20px;
-    animation: auth-showcase-scroll 60s linear infinite;
-    will-change: transform;
-}
-
-.auth-showcase-column:nth-child(2) .auth-showcase-track {
-    animation-duration: 70s;
-    animation-direction: reverse;
-    animation-delay: -12s; /* колонки начинают со сдвигом, а не ровными рядами */
-}
-
-.auth-showcase img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border: 2px solid transparent; /* рамка есть всегда, но видна только при наведении — как у карточек игр в магазине */
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-    transition: border-color 0.3s, filter 0.3s;
-}
-
-.auth-showcase img:hover {
-    border-color: var(--border);
-    filter: brightness(1.10);
 }
 
 @keyframes auth-showcase-scroll {
@@ -996,105 +694,13 @@ a.game-card:hover::after {
     to { transform: translateY(calc(-100% / 3)); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .auth-showcase-track {
-        animation: none;
-    }
-}
-
 html[data-motion="reduced"] .auth-showcase-track {
     animation: none !important;
-}
-
-/* На узких экранах галерея не помещается рядом с формой — остаётся только форма */
-@media (max-width: 900px) {
-    .auth-layout {
-        display: block;
-        min-height: 0;
-        padding: 0;
-    }
-
-    .auth-showcase {
-        display: none;
-    }
-
-    .auth-layout .auth-container {
-        min-height: 65vh;
-        padding: 30px 16px;
-    }
-}
-
-.logout-btn {
-    color: var(--text-secondary);
-    text-decoration: none;
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    padding: 9px 14px;
-    border: 2px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    transition: 0.2s;
-}
-
-.logout-btn:hover {
-    background: rgba(255, 59, 48, 0.2);
-    border-color: var(--danger);
 }
 
 /* =========================
    GALLERY
 ========================= */
-
-.gallery-container {
-    margin-bottom: 25px;
-}
-
-.main-image-box {
-    width: 100%;
-    height: 350px;
-    background: var(--bg-secondary);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    border: 2px solid var(--border);
-}
-
-.main-image-box img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.thumbnails-list {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    align-items: center;
-    justify-content: center;
-    justify-content: safe center; /* Если миниатюры не помещаются, первая не обрезается слева */
-    padding: 5px;
-}
-
-.thumbnails-list img.thumb {
-    width: 100px !important;
-    height: 55px !important;
-    object-fit: cover;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    opacity: 0.5;
-    border: 2px solid transparent;
-    flex-shrink: 0;
-    transition: all 0.2s;
-}
-
-.thumbnails-list img.thumb:hover {
-    opacity: 0.7;
-}
-
-.thumbnails-list img.thumb.active {
-    opacity: 1;
-    border-color: var(--accent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 25%, transparent);
-}
 
 .thumb {
     width: 100px;
@@ -1108,48 +714,10 @@ html[data-motion="reduced"] .auth-showcase-track {
     transition: all var(--transition);
 }
 
-.video-thumb {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;      /* Обрезает картинку по скругленным углам */
-    border-radius: var(--radius-sm);    /* Скругление углов для контейнера */
-}
-
-.video-thumb img {
-    width: 100px !important;
-    height: 55px !important;
-    object-fit: cover;
-    opacity: 0.5;
-    transition: opacity 0.2s;
-}
-.video-thumb img:hover {
-    opacity: 0.7;
-}
 .thumb.active {
     border-color: var(--accent);
     border-width: 2px;
     box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-.video-thumb.active img {
-    opacity: 1;
-}
-
-.play-badge {
-    position: absolute;
-    width: 30px;
-    height: 30px;
-    background: var(--accent);
-    border-radius: var(--radius-big);
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(16px * var(--font-scale, 1));
-    padding-left: 2px;
-    pointer-events: none;  /* Пропускает клик на родительский div */
 }
 
 /* =========================
@@ -1190,134 +758,225 @@ html[data-motion="reduced"] .auth-showcase-track {
     transform: translateX(-50%) translateY(6px);
 }
 
-.user-dropdown-menu .logout-item {
-    display: block;
-    padding: 12px 16px;
-    color: var(--text-secondary);
-    text-decoration: none !important;
+/* Все выпадающие меню выглядят одинаково: меню пользователя в шапке, ⚙ в библиотеке, «Вы друзья ▾» в профиле.
+   Пункты — скруглённые плашки внутри рамки; опасные (выйти, удалить, заблокировать) — красным текстом,
+   при наведении заливаются красным */
+.user-dropdown-menu,
+.dropdown-menu,
+.friend-menu-list {
+    padding: 4px;
+    background-color: var(--bg-secondary);
+    border: 2px solid var(--border);
     border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-lg);
+}
+
+.user-dropdown-menu .admin-item,
+.user-dropdown-menu .logout-item,
+.dropdown-item,
+.friend-menu-item,
+.friend-menu-danger {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    border-radius: var(--radius-verysm);
+    font-family: inherit;
     font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-normal);
+    font-weight: var(--text-semibold);
+    text-decoration: none !important;
+    white-space: nowrap;
+    cursor: pointer;
     transition: background 0.2s, color 0.2s;
 }
 
-.user-dropdown-menu .logout-item:hover {
-    background-color: var(--danger);
+.user-dropdown-menu .admin-item:hover,
+.dropdown-item:hover,
+.friend-menu-item:hover {
     color: var(--text-primary);
-}
-
-.user-dropdown-menu .admin-item {
-    display: block;
-    padding: 12px 16px;
-    color: var(--text-secondary);
-    text-decoration: none !important;
-    border-radius: var(--radius-sm);
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-normal);
-    transition: background 0.2s, color 0.2s, filter 0.2s;
-}
-
-.user-dropdown-menu .admin-item:hover {
-    filter: brightness(1.10);
     background-color: var(--bg-card-hover);
+}
+
+.user-dropdown-menu .logout-item,
+.dropdown-item.delete-item,
+.friend-menu-danger {
+    color: var(--danger-text);
+}
+
+.user-dropdown-menu .logout-item:hover,
+.dropdown-item.delete-item:hover,
+.friend-menu-danger:hover {
     color: var(--text-primary);
+    background-color: var(--danger);
 }
 
 /* =========================
    SEARCH
 ========================= */
 
-.search-box-container {
-    position: relative;
-    width: 100%;
-    max-width: 500px; /* Ограничиваем максимальную ширину строки поиска */
-    margin-bottom: -20px; /* Добавляем отступ снизу для визуального разделения */
-}
-
 .search-results {
     position: absolute;
-    top: calc(100% + 5px);
+    top: calc(100% + 8px);
     left: 0;
-    width: 100%; /* Если нужно сделать ширину фиксированной (как в корзине), укажите: min-width: 600px; */
-    background-color: var(--bg-primary);
+    width: 100%;
+    max-height: min(480px, 70vh);
+    overflow-y: auto;
+    padding: 8px;
+    background-color: var(--bg-secondary);
     border: 2px solid var(--border);
     border-radius: var(--radius-md);
-    z-index: 3;
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    z-index: 30;
     box-sizing: border-box;
 }
 
+/* Строка результата: обложка/аватарка, название с подписью, справа цена или кнопка */
 .search-result-item {
     display: flex;
     align-items: center;
-    height: 130px; /* Жесткая фиксированная высота */
-    padding: var(--padding-sm); /* Изменено с 10px 15px на 10px, как в .cart-item */
-    background: var(--bg-surface);
-    text-decoration: none;
+    gap: 14px;
+    min-width: 0;
+    padding: 10px;
     color: var(--text-secondary);
-    transition: filter 0.3s, background 0.3s;
-    border-bottom: 2px solid var(--border);
-    box-sizing: border-box; /* Гарантирует, что padding входит в 130px высоты */
-}
-
-.search-result-item:last-child {
-    border-bottom: none;
-}
-
-.search-result-item:hover {
-    background: var(--bg-card);
-    filter: brightness(1.10);
-}
-
-.search-result-item img {
-    width: 200px;
-    height: 100px;
-    object-fit: cover;
+    text-decoration: none;
+    border: 2px solid transparent;
     border-radius: var(--radius-sm);
-    margin-right: 15px; /* Отступ до текста */
-    flex-shrink: 0;
+    transition: background 0.2s, border-color 0.2s;
 }
 
-.search-result-info h2 {
-    font-weight: var(--text-normal);
-    color: var(--text-primary);
-    /* Если название слишком длинное — оно скроется в три точки */
-    white-space: nowrap;
+.search-result-item + .search-result-item {
+    margin-top: 4px;
+}
+
+.search-result-item:hover,
+.search-result-item:focus-visible {
+    background: var(--bg-card);
+    border-color: var(--border);
+    outline: none;
+}
+
+.search-result-item.search-empty {
+    justify-content: center;
+    padding: 18px;
+    color: var(--text-muted);
+}
+
+.search-result-item.search-empty:hover {
+    background: none;
+    border-color: transparent;
+}
+
+.search-cover-wrapper {
+    flex: 0 0 120px;
+    height: 56px;
     overflow: hidden;
-    text-overflow: ellipsis;
-
-    margin:
-        0 0 8px;
-    font-size: calc(18px * var(--font-scale, 1));
+    background: var(--bg-card);
+    border-radius: var(--radius-sm);
 }
 
-.search-result-info .search-price {
-    color: white;
-    font-size: calc(18px * var(--font-scale, 1));
+.search-cover-wrapper img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+}
+
+.search-result-item:hover .search-cover-wrapper img {
+    transform: scale(1.06);
+}
+
+.search-result-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.search-title {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Совпадение с запросом в названии */
+.search-title mark {
+    color: var(--accent-text);
+    background: none;
+}
+
+.search-sub {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: calc(13px * var(--font-scale, 1));
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.search-price-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.search-price-block .badge.badge-discount {
+    padding: 3px 8px;
+    font-size: calc(13px * var(--font-scale, 1));
 }
 
 .search-price-block .search-price {
-    color: white;
-    font-size: calc(18px * var(--font-scale, 1));
+    color: var(--text-primary);
+    font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
 }
 
-/* Крестик очистки: стоит в ряду между полем и кнопкой лупы, появляется, когда в поле есть текст */
-.search-box {
-    position: relative;
+/* Строка с кнопкой (поиск друзей): ссылкой служит левая часть */
+.search-result-link {
+    display: flex;
+    flex: 1;
     align-items: center;
+    gap: 14px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* «Все результаты» внизу списка */
+.search-results-all {
+    display: block;
+    margin-top: 8px;
+    padding: 10px;
+    color: var(--accent-text);
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    text-align: center;
+    text-decoration: none;
+    background: var(--bg-card);
+    border-radius: var(--radius-sm);
+    transition: background 0.2s;
+}
+
+.search-results-all:hover {
+    background: var(--bg-card-hover);
 }
 
 .search-box .clear-search-btn {
     flex: 0 0 auto;
-    width: 34px;
+    width: 42px;
     height: 100%;
     padding: 0;
     color: var(--text-secondary);
     background: transparent;
-    font-size: calc(26px * var(--font-scale, 1));
+    font-size: calc(24px * var(--font-scale, 1));
     line-height: 1;
     user-select: none;
     transition: color var(--transition);
@@ -1339,72 +998,23 @@ html[data-motion="reduced"] .auth-showcase-track {
     appearance: none;
 }
 
-/* Обложка */
-.search-cover {
-    width: 150px;
-    height: 75px;
-    object-fit: cover;
-    border-radius: var(--radius-sm);
-    margin-right: 15px;
-    flex-shrink: 0;
-}
-
 .search-price-block .old-price {
-    font-size: calc(12px * var(--font-scale, 1));
+    font-size: calc(13px * var(--font-scale, 1));
     color: var(--text-muted);
     text-decoration: line-through;
-    line-height: 1;
 }
 
-/* Инфо (Название и Жанры) */
-.search-result-info {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 10px;
-    overflow: hidden;
-}
-
-.search-title {
-    font-weight: var(--text-semibold);
-    color: var(--text-primary);
-    /* Если название слишком длинное — оно скроется в три точки */
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    margin:
-        0 0 10px;
-    color: white;
-    font-size: calc(18px * var(--font-scale, 1));
-}
-
-/* Правая часть (Бейджи и Цена) */
+/* Правая часть: цена или кнопка */
 .search-result-right {
-    margin-left: auto; /* Прижимает весь блок вправо */
     display: flex;
-    flex-direction: column;
-    align-items: flex-end; /* Выравнивает бейджи и текст по правому краю */
-    gap: 10px;
-    flex-shrink: 0;
-    padding-left: 15px;
-}
-
-.search-area {
-    display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 30px;
-}
-
-.search-area h1 {
-    margin: 0;
-    color: white;
-    font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    flex-shrink: 0;
+    margin-left: auto;
 }
 
 .search-box {
+    position: relative;
+    align-items: center;
     display: flex;
     width: 500px;
     height: 42px;
@@ -1440,9 +1050,14 @@ html[data-motion="reduced"] .auth-showcase-track {
    BUTTONS & BADGES
 ========================= */
 
+.cart-badge[hidden] {
+    display: none;
+}
+
 .cart-badge {
     background: var(--accent);
     color: white;
+    font-family: var(--font-display);
     font-size: calc(14px * var(--font-scale, 1));
     padding: 2px 10px;
     border-radius: var(--radius-pill);
@@ -1475,24 +1090,6 @@ html[data-motion="reduced"] .auth-showcase-track {
     margin-bottom: var(--padding-sm2);
 }
 
-.search-price-block {
-    display: flex;
-    flex-direction: column; /* Ставит старую цену над новой */
-    align-items: flex-end;  /* Выравнивает цены по правому краю */
-    justify-content: center;
-    flex: 1;
-    min-width: 0;
-    padding: 0 0px;
-    gap: 10px;
-}
-
-.search-badges {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-
 .search-box button {
     width: 42px;
     height: 42px;
@@ -1505,66 +1102,127 @@ html[data-motion="reduced"] .auth-showcase-track {
 }
 
 .search-box button:hover {
-    filter: brightness(1.15);
+    filter: brightness(1.1);
 }
 
-.nav-left.button {
-    display: flex;
-    align-items: center;
-    border: none;
-    background: none;
-    cursor: pointer;
-    transition: transform var(--transition);
-    text-decoration: none;
-}
-
-.buy-button {
-    border: none;
-    background: var(--accent);
-    color: white;
-    padding: 11px 27px;
-    border-radius: var(--radius-sm);
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    cursor: pointer;
-    transition: transform var(--transition);
-    text-decoration: none;
-    margin: 5px;
-}
-
-.nav-left.button,
+/* ---------- Общая основа кнопок ----------
+   Все кнопки сайта берут размеры, шрифт и поведение отсюда. Размеров два: обычная (--btn-h)
+   и маленькая (--btn-h-sm); видов три: акцентная, второстепенная и опасная. Имена классов
+   прежние — их знают шаблоны, тесты и темы, — здесь они только разложены по группам.
+   Рамка 2px есть у всех (обычно прозрачная): кнопки с обводкой и без неё одной высоты.
+   Внешних отступов у кнопок нет: расстояние между ними задаёт gap родителя. */
 .buy-button,
+.checkout-button,
+.play-button,
+.stop-button,
 .install-btn,
 .btn-primary,
-.btn-secondary {
-    border: none;
-    background: var(--accent);
-    color: white;
-    padding: 11px 27px;
+.btn-secondary,
+.btn-danger,
+.btn-add-rec,
+.friend-add-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--btn-h);
+    margin: 0;
+    padding: var(--space-1) var(--space-5);
+    border: 2px solid transparent;
     border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--text-primary);
+    font-family: inherit;
     font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
-    cursor: pointer;
-    transition: transform var(--transition);
+    line-height: 1.25;
+    text-align: center;
     text-decoration: none;
-    margin: 5px;
-    
-    outline: 1px solid transparent;
-    transition: transform 0.175s ease-out;
+    cursor: pointer;
+    outline: 1px solid transparent; /* заставляет Chrome сглаживать грани при увеличении */
+    transition: transform 0.175s ease-out, background-color var(--transition), border-color var(--transition);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
-.install-btn {
-    border: none;
+/* Маленькие: формы настроек, поиск друзей, рекомендации в корзине */
+.btn-primary,
+.btn-secondary,
+.btn-danger,
+.btn-add-rec,
+.friend-add-btn {
+    min-height: var(--btn-h-sm);
+    padding: var(--space-1) var(--space-4);
+    font-size: calc(14px * var(--font-scale, 1));
+}
+
+.btn-add-rec,
+.friend-add-btn {
+    white-space: nowrap;
+}
+
+/* Второстепенные */
+.btn-secondary,
+.install-btn,
+.stop-button {
     background: var(--bg-card-hover);
+}
+
+/* Опасные: обводка, а при наведении — красноватая заливка (так же ведёт себя «Выйти из игры») */
+.btn-danger {
+    background: transparent;
+    border-color: var(--danger);
+    color: var(--danger-text);
+}
+
+.btn-danger:hover,
+.stop-button:hover {
+    background: color-mix(in srgb, var(--danger) 20%, transparent);
+    border-color: var(--danger);
+}
+
+.btn-danger:hover {
     color: var(--text-primary);
-    padding: 9px 14px;
-    border-radius: var(--radius-sm);
-    font-weight: var(--text-semibold);
-    font-size: calc(16px * var(--font-scale, 1));
-    cursor: pointer;
-    transition: transform var(--transition);
+}
+
+/* Наведение и нажатие — лёгкое увеличение и «вдавливание» */
+:is(.buy-button, .checkout-button, .play-button, .install-btn, .btn-primary, .btn-secondary,
+    .btn-add-rec, .friend-add-btn):hover {
+    transform: scale(var(--btn-hover-scale));
+}
+
+:is(.buy-button, .checkout-button, .play-button, .install-btn, .btn-primary, .btn-secondary,
+    .btn-add-rec, .friend-add-btn):active {
+    transform: scale(0.96);
+}
+
+/* На сенсорном экране «наведение» залипает после нажатия: кнопка во всю ширину оставалась
+   увеличенной и вылезала за край */
+@media (hover: none) {
+    :is(.buy-button, .checkout-button, .play-button, .install-btn, .btn-primary, .btn-secondary,
+        .btn-add-rec, .friend-add-btn):hover {
+        transform: none;
+    }
+}
+
+:is(.buy-button, .checkout-button, .play-button, .stop-button, .btn-primary, .btn-secondary,
+    .btn-danger, .btn-add-rec, .friend-add-btn):disabled {
+    opacity: 0.6;
+    cursor: wait;
+    transform: none;
+}
+
+/* Варианты к основе. !important у цвета текста: сезонная тема перекрашивает текст всех
+   .buy-button в тёмный под оранжевый фон, а у этих кнопок фон свой */
+
+/* «В корзине ➜» — уже добавлено, второстепенная: ведёт в корзину, а не зовёт к покупке */
+.buy-button.in-cart {
+    background: var(--bg-card-hover);
+    color: var(--text-primary) !important;
+}
+
+.install-btn {
+    gap: 6px;
 }
 
 .zoom-btn {
@@ -1583,25 +1241,9 @@ html[data-motion="reduced"] .auth-showcase-track {
     justify-content: center;
     transition: background .15s;
 }
- 
+
 .zoom-btn:hover {
     background: rgba(255, 255, 255, .14);
-}
-
-.nav-left.button:hover,
-.buy-button:hover,
-.install-btn:hover,
-.btn-primary:hover,
-.btn-secondary:hover {
-    transform: scale(1.1);
-}
-
-.nav-left.button:active,
-.buy-button:active,
-.install-btn:active,
-.btn-primary:active,
-.btn-secondary:active {
-    transform: scale(0.9);
 }
 
 /* =========================
@@ -1614,19 +1256,6 @@ html[data-motion="reduced"] .auth-showcase-track {
     padding: 20px 50px;
 }
 
-.news-title {
-    margin-bottom: var(--padding-big);
-    color: white;
-    font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-
-.news-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--padding-md);
-}
-
 .news-card {
     position: relative; /* 1. Фиксируем ::after внутри карточки */
     background: var(--bg-secondary);
@@ -1635,7 +1264,6 @@ html[data-motion="reduced"] .auth-showcase-track {
     padding: var(--padding-md);
     overflow: hidden; /* 2. Чтобы контент и картинки не вылезали за скругления */
     transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
-    gap: var(--padding-sm);
 }
 
 .news-card::after {
@@ -1658,20 +1286,6 @@ html[data-motion="reduced"] .auth-showcase-track {
     border-color: var(--border-accent); /* Укажите ваш акцентный цвет ховера */
 }
 
-.news-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--padding-sm2);
-    flex-wrap: wrap;
-    border-bottom: 2px transparent solid; /* 1. Резервируем место под рамку, чтобы не прыгал контент */
-    padding-bottom: var(--padding-sm);
-    transition: border-color 0.2s; /* Плавная смена цвета рамки */
-}
-.news-card:hover .news-card-header {
-    border-bottom: 2px solid var(--border-subtle);
-}
-
 .news-card h2 {
     font-size: calc(24px * var(--font-scale, 1));
     line-height: 1.25;
@@ -1681,60 +1295,11 @@ html[data-motion="reduced"] .auth-showcase-track {
     color: var(--text-primary);
 }
 
-.news-description {
-    color: var(--text-secondary);
-    font-size: calc(16px * var(--font-scale, 1));
-    line-height: 1.5;
-}
-
-.news-date {
-    color: var(--text-primary);
-    font-size: calc(14px * var(--font-scale, 1));
-    margin-top: 0px;
-    line-height: 1;
-}
-
-.news-description p {
-    margin: 0 0 var(--padding-sm2) 0;
-}
-
-.news-description p:first-child {
-    margin-bottom: var(--padding-sm); /* Заработает после нажатия 2x Enter в админке */
-}
-
-.news-description ul, 
-.news-description ol {
-    margin: 8px 0 16px 20px;
-    padding: 0;
-}
-
-.news-description li {
-    margin-bottom: var(--padding-sm);
-}
-
-.news-description strong,
-.news-description b {
-    color: var(--text-primary);
-    display: inline-block;
-    margin-top: 10px;
-    margin-bottom: 5px;
-    font-size: calc(16px * var(--font-scale, 1));
-}
-
-.empty-news {
-    padding: var(--padding-big);
-    text-align: center;
-    color: var(--text-muted);
-    background: var(--bg-secondary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-}
-
 .filter-select {
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
-    
+
     background: var(--bg-secondary);
     border: 2px solid var(--border-accent);
     border-radius: var(--radius-sm);
@@ -1759,59 +1324,8 @@ html[data-motion="reduced"] .auth-showcase-track {
     color: var(--text-primary);
 }
 
-.timer-label {
-    font-size: calc(14px * var(--font-scale, 1));
-    color: var(--text-muted);
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.timer-box {
-    font-size: calc(18px * var(--font-scale, 1));
-    font-weight: var(--text-normal);
-    color: var(--accent-text);
-    font-family: var(--font-display);
-    white-space: nowrap;
-    line-height: 1;
-
-    display: inline-block;
-    background: rgba(0, 0, 0, 0.6);
-    color: var(--text-primary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 7px 6px;
-    font-size: calc(14px * var(--font-scale, 1));
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    backdrop-filter: blur(5px);
-    margin-left: 100px;
-}
-
-.gotw-header {
-    display: grid;
-    /* max-content гарантирует, что первая и последняя колонки подстроятся под ширину текста */
-    grid-template-columns: max-content 1fr max-content;
-    align-items: center;
-    margin-bottom: var(--padding-sm2);
-}
-
-.timer-container {
-    justify-self: center;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    white-space: nowrap;
-}
-
-/* Строка: Дата слева, Название сразу за ней */
-.news-card-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: var(--padding-sm2);
-}
-
 .news-date {
+    margin-top: 0px;
     color: var(--text-muted);
     font-size: calc(14px * var(--font-scale, 1));
     line-height: 1;
@@ -1823,48 +1337,6 @@ html[data-motion="reduced"] .auth-showcase-track {
    PROFILE
    ========================= */
 
-.profile-layout {
-    display: flex;
-    position: relative;
-    width: 100%;
-    max-width: 1300px;
-    margin: 0 auto;
-    padding: 20px 50px;
-    box-sizing: border-box;
-    align-items: flex-start;
-}
-
-.profile-card {
-    background: var(--bg-surface);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 0; /* Убираем отступы у самой карточки */
-    overflow: hidden; /* Обрезает верхние углы баннера по форме карточки */
-    margin-bottom: 30px;
-}
-.profile-banner {
-    width: 100%;
-    height: 200px; /* Высота баннера */
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
- 
-    /* нужно для позиционирования градиента */
-    position: relative;
-    overflow: hidden;
-}
- 
-.profile-banner::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 30px; /* высота зоны перехода — чем больше, тем мягче и заметнее */
-    background: linear-gradient(to bottom, transparent, var(--bg-surface));
-    pointer-events: none; /* чтобы не мешал кликам по баннеру, если они есть */
-}
 .banner-overlay {
     position: absolute;
     top: 0;
@@ -1885,19 +1357,6 @@ html[data-motion="reduced"] .auth-showcase-track {
     transition: opacity 0.2s ease, background 0.2s ease;
 }
 
-.profile-banner:hover .banner-overlay {
-    opacity: 1;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(2.5px);
-}
-
-.profile-main {
-    padding: 0 30px 30px 30px; /* Левый, правый и нижний отступы */
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
 .profile-avatar {
     width: 130px;
     height: 130px;
@@ -1914,8 +1373,6 @@ html[data-motion="reduced"] .auth-showcase-track {
     color: var(--text-primary);
     background: var(--bg-surface);
 
-    border: 4px solid var(--border); 
-    transition: border-color 0.3s ease;
     box-sizing: border-box;
 }
 .profile-avatar-wrapper {
@@ -1946,32 +1403,12 @@ html[data-motion="reduced"] .auth-showcase-track {
     justify-content: center;
     font-size: calc(24px * var(--font-scale, 1));
     cursor: pointer;
- 
+
     opacity: 0;
     pointer-events: none; /* пока невидим — не перехватывает клики по аватару/инпутам под ним */
     transition: opacity 0.2s ease, background 0.2s ease;
 }
 
-/* Круглая зона наведения: иначе углы квадратной обёртки затемняли аватар без размытия */
-.profile-avatar-wrapper {
-    border-radius: 50%;
-}
-
-.profile-avatar-wrapper:hover .avatar-overlay {
-    opacity: 1;
-    pointer-events: auto; /* теперь можно кликнуть по лейблу и открыть file input */
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(1px);
-}
-
-.profile-avatar-wrapper:not(.editing) .avatar-overlay {
-    display: none;
-}
-
-.profile-actions {
-    display: flex;
-    align-items: center;
-}
 .profile-info {
     flex: 1;
 }
@@ -1979,7 +1416,7 @@ html[data-motion="reduced"] .auth-showcase-track {
     margin: 0 0 var(--space-2);
     font-size: calc(24px * var(--font-scale, 1));
     font-family: var(--font-display);
-    font-weight: var(--text-semibold);
+    font-weight: var(--text-normal);
 }
 .profile-status {
     margin: 0 0 var(--space-2);
@@ -1995,201 +1432,71 @@ html[data-motion="reduced"] .auth-showcase-track {
     overflow: hidden;
 }
 
-.profile-stats {
-    display: flex;
-    margin-top: 30px;
-    gap: 30px;
-    padding: 20px 30px;
-    padding-top: var(--padding-md);
-    border-top: 2px solid var(--border-subtle);
-}
-.profile-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+/* Не влезший в 3 строки текст раскрывается по нажатию (store.js) */
+.profile-status.is-clamped {
+    cursor: pointer;
 }
 
-.profile-stat:not(:last-child) {
-    border-right: 2px solid var(--border-subtle);
-    padding-right: var(--padding-md); /* Отступ от текста до линии */
-    margin-right: -5px;  /* Отступ от линии до следующего элемента */
-}
-.profile-stat strong {
-    font-size: calc(24px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-.profile-stat span {
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
+.profile-status.is-clamped.is-expanded {
+    -webkit-line-clamp: unset;
 }
 
-.profile-section {
-    margin-bottom: 30px;
-}
-
-.activity-list {
+/* Пустое состояние (store/_empty_state.html) — одинаковое по всему сайту */
+.empty-block {
     display: flex;
     flex-direction: column;
-    gap: 15px;
-}
-.activity-item {
-    position: relative; /* Обязательно: делает карточку точкой отсчета для ::after */
-    display: flex;
     align-items: center;
-    padding: var(--padding-sm2);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    transition: 0.2s;
-    min-height: 130px;
-    max-height: 130px;
-    transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
-}
-
-.activity-item-link {
-    color: inherit;
-    text-decoration: none;
-}
-
-.activity-item:hover {
-    filter: brightness(1.10);
-}
-
-.activity-item::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius-md);
-    border: 2px solid transparent;
-    transition: border-color 0.3s, filter 0.3s;
-    pointer-events: none;
-    z-index: 2;
-}
-
-.activity-item:hover::after {
-    border-color: var(--border);
-}
-
-.activity-cover {
-    height: 100px;
-    width: 200px;
-    flex-shrink: 0;
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-    background-color: var(--bg-primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.activity-cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.activity-cover-2 {
-    width: 75px;
-    height: 75px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    overflow: hidden;
-    background-color: var(--bg-primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.activity-cover-2 img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.activity-info,
-.activity-info-game {
-    flex: 1 1 auto;
-    min-width: 0; /* длинное название игры обрезается многоточием, а не растягивает карточку */
-    margin-left: var(--padding-sm2);
-    display: flex;
-    flex-direction: column;
-    justify-content: center; /* Центрирует всё содержимое по вертикали */
-    align-items: flex-start; /* Выравнивает тексты и иконку по левому краю аккуратной колонкой */
-    position: relative;
-}
-.activity-info-t {
-    font-size: calc(16px * var(--font-scale, 1));
-    color: var(--text-muted);
-    font-weight: var(--text-normal);
-}
-.activity-info-game h3 {
-    margin: 0 0 var(--space-2);
-    font-size: calc(18px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-.activity-info h3 {
-    font-family: var(--font-display);
-    margin: 0 0 var(--space-2);
-    font-size: calc(18px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-.empty-activity {
-    margin: 0;
-
-    color: var(--text-muted);
-    font-size: calc(16px * var(--font-scale, 1));
-}
-.activity-time {
-    margin-left: auto;
-    color: var(--text-muted);
-    font-size: calc(16px * var(--font-scale, 1));
-}
-
-.profile-empty {
-    padding: 45px 20px;
+    gap: var(--space-2);
+    padding: 40px var(--space-5);
     text-align: center;
     background: var(--bg-secondary);
-    border-radius: var(--radius-md);
     border: 2px solid var(--border);
+    border-radius: var(--radius-md);
 }
-.profile-empty-icon {
-    font-size: calc(32px * var(--font-scale, 1));
-    margin-bottom: 10px;
-    color: var(--rating);
+
+.empty-block-icon {
+    display: grid;
+    place-items: center;
+    width: 56px; /* один размер везде, и в компактном варианте тоже */
+    height: 56px;
+    margin-bottom: var(--space-1);
+    color: var(--accent-text);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-radius: 50%;
 }
-.profile-empty h3 {
-    margin: 0 0 15px;
+
+.empty-block-icon .ui-icon,
+.empty-block-icon .heart-icon {
+    width: 28px;
+    height: 28px;
+}
+
+.empty-block-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: calc(18px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
 }
-.profile-empty p {
+
+.empty-block-text {
+    max-width: 420px;
     margin: 0;
     color: var(--text-muted);
-}
-.profile-placeholder {
-    color: var(--text-muted);
-    font-size: calc(16px * var(--font-scale, 1));
-}
-
-.achievements {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.achievement {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 16px;
-    background: var(--bg-surface);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-sm);
     font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-normal);
+    line-height: 1.5;
 }
-.achievement.locked {
-    opacity: 0.5;
+
+.empty-block .buy-button {
+    margin-top: var(--space-2);
+}
+
+/* Компактное — для блоков внутри страницы (недавняя активность, друзья, отзывы) */
+.empty-block-compact {
+    padding: var(--space-5);
+}
+
+.empty-block-compact .empty-block-title {
+    font-size: calc(16px * var(--font-scale, 1));
 }
 
 body.no-blur,
@@ -2202,14 +1509,6 @@ body.no-blur * {
     display: flex;
     gap: var(--padding-sm2);
     margin-top: var(--padding-sm);
-}
-
-.social-login {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--padding-sm2);
-    margin-top: var(--padding-sm2);
 }
 
 .color-dot {
@@ -2239,7 +1538,7 @@ body.no-blur * {
     z-index: 1000;
     padding: 20px;
 }
- 
+
 .banner-crop-box {
     background: var(--bg-secondary);
     border: 2px solid var(--card-border, rgba(255, 255, 255, .08));
@@ -2247,7 +1546,7 @@ body.no-blur * {
     padding: 20px;
     width: min(680px, 100%);
 }
- 
+
 .banner-crop-box h3 {
     margin: 0 0 15px;
     font-size: calc(16px * var(--font-scale, 1));
@@ -2264,11 +1563,11 @@ body.no-blur * {
     cursor: grab;
     touch-action: none;
 }
- 
+
 .banner-crop-stage.dragging {
     cursor: grabbing;
 }
- 
+
 .banner-crop-stage img {
     position: absolute;
     top: 0;
@@ -2277,7 +1576,7 @@ body.no-blur * {
     user-select: none;
     pointer-events: none;
 }
- 
+
 .banner-crop-frame {
     position: absolute;
     left: 0;
@@ -2290,14 +1589,14 @@ body.no-blur * {
     border-radius: var(--radius-sm);
     box-shadow: 0 0 0 9999px rgba(0, 0, 0, .65); /* затемняет всё, что вне рамки */
 }
- 
+
 .banner-crop-controls {
     display: flex;
     align-items: center;
     gap: 10px;
     margin-top: 15px;
 }
- 
+
 #bannerZoom,
 .crop-zoom {
     flex: 1;
@@ -2308,7 +1607,7 @@ body.no-blur * {
     background: rgba(255, 255, 255, .15); /* перезаписывается JS-ом для заливки по значению */
     outline: none;
 }
- 
+
 #bannerZoom::-webkit-slider-thumb,
 .crop-zoom::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -2319,7 +1618,7 @@ body.no-blur * {
     border: 3px solid var(--accent);
     cursor: pointer;
 }
- 
+
 #bannerZoom::-moz-range-thumb,
 .crop-zoom::-moz-range-thumb {
     width: 22.5px;
@@ -2329,14 +1628,14 @@ body.no-blur * {
     border: 3px solid var(--accent);
     cursor: pointer;
 }
- 
+
 #bannerZoom::-moz-range-track,
 .crop-zoom::-moz-range-track {
     height: 5px;
     border-radius: var(--radius-pill);
     background: transparent;
 }
- 
+
 .banner-crop-actions {
     display: flex;
     justify-content: flex-end;
@@ -2345,45 +1644,13 @@ body.no-blur * {
 }
 
 .btn-primary {
-    border: none;
-    background: var(--accent);
-    color: var(--text-primary);
-    padding: 9px 14px;
-    border-radius: var(--radius-sm);
     align-self: flex-start;
     flex-shrink: 0;
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    cursor: pointer;
 }
 
 .btn-secondary {
-    border: none;
-    background: var(--bg-card-hover);
-    color: var(--text-primary);
-    padding: 9px 14px;
-    border-radius: var(--radius-sm);
-    font-weight: var(--text-semibold);
-    font-size: calc(14px * var(--font-scale, 1));
-    cursor: pointer;
-    flex-shrink: 0;
     align-self: flex-start;
-    transition: transform var(--transition);
-}
-
-.profile-sidebar {
-    width: 250px;
-    display: flex;
-    flex-direction: column;
-    gap: 0px;
-    margin-right: 30px;
-    position: sticky;
-    top: 90px; /* Отступ меню от верхнего края экрана при скролле */
-    align-self: start;
-    background-color: none;
-    padding: var(--padding-sm);
-    border-radius: var(--radius-md);
-    border: 2px solid var(--border);
+    flex-shrink: 0;
 }
 
 .settings-nav-link {
@@ -2399,15 +1666,15 @@ body.no-blur * {
     border-left: 3px solid transparent;
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     text-decoration: none;
-    font-weight: var(--text-semibold);
+    font-weight: var(--text-regular);
 
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
 .settings-nav-link .nav-icon {
-    width: 22.5px;
-    height: 22.5px;
+    width: var(--icon-md);
+    height: var(--icon-md);
     flex-shrink: 0; /* Не дает иконке сжиматься */
     border-radius: 0; /* Круглая маска от .nav-icon обрезает значки без полей, например лупу */
     transition: transform 0.2s ease;
@@ -2419,34 +1686,6 @@ body.no-blur * {
     flex-shrink: 0;
     transition: transform 0.2s ease;
     border-radius: 50%;
-}
-
-.nav-icon-wrapper {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    padding: 0px;
-    text-decoration: none;
-    line-height: 0;
-    width: 50px;
-    height: 50px;
-}
-
-.nav-icon-wrapper::after {
-    content: '';
-    position: absolute;
-    /* Отрицательные значения inset выносят рамку СНАРУЖИ */
-    inset: -4px; 
-    border-radius: 50%;
-    border: 2px solid transparent; /* Прозрачная рамка по умолчанию */
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    pointer-events: none;
-}
-
-.nav-icon-wrapper:hover::after {
-    border-color: var(--border);
 }
 
 .settings-nav-link:hover {
@@ -2466,355 +1705,6 @@ body.no-blur * {
     opacity: 0.85;
 }
 
-.profile-content {
-    flex: 1;
-    min-width: 0;
-}
-
-.profile-tab[hidden] {
-    display: none;
-}
-
-.friends-search { position: relative; }
-#friendSearchResults {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    z-index: 50;
-}
-.search-result-link {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    flex: 1;
-    min-width: 0;
-    color: inherit;
-    text-decoration: none;
-}
-.search-avatar-ph {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    color: var(--text-primary);
-    border-radius: 50%;
-}
-.search-sub, .search-badge-muted { font-size: calc(14px * var(--font-scale, 1)); color: var(--text-muted); }
-
-/* =========================
-   FRIEND SEARCH
-========================= */
-
-.friends-search {
-    position: relative;
-    width: 100%;
-    min-width: 0;
-    z-index: 20;
-}
-
-/* Само поле — общий .search-box, как в магазине, только на всю ширину */
-.friends-search .search-box {
-    width: 100%;
-}
-
-#friendSearchResults {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-height: 340px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    box-sizing: border-box;
-
-    display: none;
-    padding: var(--space-2);
-    background: var(--bg-primary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-
-    z-index: 50; /* Выше содержимого страницы, но ниже шапки сайта */
-}
-
-#friendSearchResults[style*="display: block"] {
-    display: block;
-}
-
-#friendSearchResults .search-result-item {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-width: 0;
-    min-height: 130px;
-    box-sizing: border-box;
-    border-radius: var(--radius-md);
-    transition: background .15s;
-}
-
-#friendSearchResults .search-result-item:hover {
-    background: var(--bg-secondary);
-}
-
-#friendSearchResults .search-result-link {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex: 1;
-    min-width: 0;
-    color: inherit;
-    text-decoration: none;
-}
-
-#friendSearchResults .search-avatar-ph,
-#friendSearchResults .search-result-item img {
-    flex: 0 0 75px;
-    width: 75px;
-    height: 75px;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-#friendSearchResults .search-avatar-ph {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bg-secondary);
-    font-weight: 700;
-    font-size: calc(16px * var(--font-scale, 1));
-}
-
-#friendSearchResults .search-result-info {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-}
-
-#friendSearchResults .search-result-name {
-    display: block;
-    overflow: hidden;
-    color: var(--text-primary);
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-#friendSearchResults .search-sub,
-#friendSearchResults .search-badge-muted {
-    display: block;
-    margin-top: 0px;
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-}
-
-#friendSearchResults button {
-    flex: 0 0 auto;
-    max-width: 100%;
-    padding: 9px 14px;
-    border-radius: var(--radius-sm);
-    white-space: nowrap;
-}
-
-#friendSearchResults:empty {
-    display: none !important;
-}
-
-@media (max-width: 600px) {
-    #friendSearchResults .search-result-item {
-        gap: 8px;
-        padding: 8px;
-    }
-
-    #friendSearchResults .search-result-link {
-        gap: 8px;
-    }
-
-    #friendSearchResults button {
-        padding: 7px 9px;
-        font-size: 12px;
-    }
-}
-
-/* ===== FRIEND SEARCH: FIXED ===== */
-
-/* Результаты: обычный блок под полем */
-#friendSearchResults.search-results {
-    position: absolute;
-    width: 100%;
-    max-height: 260px;
-    margin: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    background: var(--bg-primary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: none;
-}
-
-#friendSearchResults[style*="display: none"] {
-    display: none !important;
-}
-
-.search-result-item {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    width: 100%;
-    min-width: 0;
-    min-height: 60px;
-    padding: 9px 14px;
-    border-radius: var(--radius-md);
-    transition: background .15s;
-}
-
-#friendSearchResults .search-result-item:hover {
-    background: var(--bg-secondary);
-}
-
-.search-result-link {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex: 1 1 auto;
-    min-width: 0;
-    color: inherit;
-    text-decoration: none;
-}
-
-.search-avatar,
-.search-avatar-ph {
-    flex: 0 0 75px;
-    width: 75px;
-    height: 75px;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.search-avatar-ph {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-primary);
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: 700;
-}
-
-.search-result-info {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    min-width: 0;
-}
-
-.search-title,
-.search-sub {
-    display: block;
-    overflow: hidden;
-    line-height: 1.5;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.search-title {
-    color: var(--text-primary);
-    font-size: calc(18px * var(--font-scale, 1));
-    font-weight: 600;
-}
-
-.search-sub {
-    color: var(--text-muted);
-    font-size: calc(16px * var(--font-scale, 1));
-}
-
-.search-result-right {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: flex-end;
-}
-
-.friend-add-btn {
-    flex-shrink: 0;
-    padding: 9px 14px;
-    color: var(--text-primary);
-    background: var(--accent);
-    border: none;
-    border-radius: var(--radius-sm);
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: filter .15s, opacity .15s;
-}
-
-.friend-add-btn:hover { filter: brightness(1.1); }
-.friend-add-btn:disabled { opacity: .55; cursor: wait; }
-
-.search-badge-muted {
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-    white-space: nowrap;
-}
-
-.search-empty {
-    justify-content: center;
-    min-height: 48px;
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-    text-align: center;
-}
-
-@media (max-width: 480px) {
-    .search-result-item,
-    .search-result-link { gap: 8px; }
-
-    .search-avatar,
-    .search-avatar-ph {
-        flex-basis: 50px;
-        width: 50px;
-        height: 50px;
-    }
-
-    .friend-add-btn { padding: 7px 10px; font-size: 14px; }
-}
-
-
-
-#friendSearchResults button,
-#friendSearchResults .friend-add-btn {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-
-    width: auto;
-    min-width: 0;
-    max-width: 100%;
-    height: auto;
-    min-height: 0;
-
-    padding: 9px 14px;
-    font-family: inherit;
-    font-size: calc(14px * var(--font-scale, 1));
-    line-height: 1.4;
-    font-weight: 600;
-    white-space: nowrap;
-
-    box-sizing: border-box;
-    transform: none;
-}
-
-@media (max-width: 600px) {
-    #friendSearchResults button,
-    #friendSearchResults .friend-add-btn {
-        padding: 7px 9px;
-        font-size: 12px;
-    }
-}
 
 /* =========================================================
    МОБИЛЬНАЯ ВЕРСИЯ (только классы из index.html)
@@ -2824,39 +1714,13 @@ body.no-blur * {
 
 /* ---------- Планшеты / большие телефоны ---------- */
 @media (max-width: 768px) {
-
     .container {
         width: 94%;
         padding: 20px 0 60px;
     }
 
-    /* Поиск */
-    .search-area {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-        margin-bottom: 40px;
-    }
-
-    .search-area h1 {
-        font-size: calc(24px * var(--font-scale, 1));
-    }
-
-    .search-box-container {
-        max-width: 100%;
-        margin-bottom: 0;
-    }
-
     .search-box {
         width: 100%;
-    }
-
-    /* Игра недели */
-    .featured {
-        grid-template-columns: 1fr;
-        min-height: 0;
-        max-height: none;
-        margin-bottom: 35px;
     }
 
     .featured > img {
@@ -2864,101 +1728,18 @@ body.no-blur * {
         height: 220px;
     }
 
-    .featured-info {
-        padding: var(--padding-md);
-    }
-
-    .featured-info h2 {
-        font-size: calc(24px * var(--font-scale, 1));
-    }
-
-    .featured-info p {
-        max-width: 100%;
-    }
-
-    .timer-box {
-        margin-left: 0;
-    }
-
     /* Карточки */
     .games-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-    }
-
-    a.game-card {
-        min-width: 0;
-        max-width: none;
-    }
-
-    /* Отключаем "прыжок" карточки при наведении на тач-экранах */
-    a.game-card:hover {
-        transform: none;
     }
 }
 
 /* ---------- Телефоны ---------- */
 @media (max-width: 600px) {
-
-    .container {
-        width: 92%;
-        padding-top: 15px;
-    }
-
-    /* ----- Поиск ----- */
-    .search-area h1 {
-        font-size: 24px;
-    }
-
-    .search-box {
-        height: 40px;
-    }
-
-    .search-box button {
-        width: 40px;
-        height: 40px;
-    }
+    /* поиск на телефоне той же высоты 42px, что и на компьютере */
 
     .search-box input {
         font-size: 16px; /* 16px — чтобы iOS не зумил страницу при фокусе */
-    }
-
-    /* Выпадающие результаты поиска */
-    .search-result-item {
-        height: auto;
-        min-height: 50px;
-        padding: var(--padding-sm);
-        gap: 8px;
-    }
-
-    .search-cover {
-        width: 70px;
-        height: 30px;
-        margin-right: 5px;
-    }
-
-    .search-title {
-        font-size: 14px;
-        margin: 0;
-    }
-
-    .search-result-right {
-        padding-left: 6px;
-        gap: 6px;
-    }
-
-    .search-badges {
-        gap: 5px;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-    }
-
-    .search-price-block {
-        gap: 5px;
-    }
-
-    .search-price-block .search-price {
-        font-size: 14px;
     }
 
     /* ----- Игра недели ----- */
@@ -2966,82 +1747,7 @@ body.no-blur * {
         height: 180px;
     }
 
-    .featured-info {
-        padding: var(--padding-sm2);
-    }
-
-    .gotw-header {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .featured-label {
-        font-size: 14px;
-    }
-
-    .timer-container {
-        justify-self: auto;
-    }
-
-    .timer-box {
-        font-size: 12px;
-        padding: 6px 5px;
-        margin-left: 0;
-    }
-
-    .featured-info h2 {
-        font-size: 24px;
-        margin-bottom: 10px;
-    }
-
-    .featured-info p {
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-    .featured-release-date {
-        font-size: 14px;
-        margin-top: 5px;
-    }
-
-    .featured-bottom {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-        margin-top: var(--padding-md);
-    }
-
-    .price-group {
-        justify-content: space-between;
-    }
-
-    .price-block-lg .price {
-        font-size: calc(18px * var(--font-scale, 1));
-    }
-
-    .price-block-lg .old-price {
-        font-size: calc(14px * var(--font-scale, 1));
-    }
-
-    .featured .buy-button,
-    .js-add-to-cart {
-        width: 100%;
-        margin: 0;
-        padding: 12px 20px;
-    }
-
     /* ----- Секции ----- */
-    .games-section {
-        margin-bottom: 35px !important;
-    }
-
-    .section-header {
-        margin-bottom: 10px;
-    }
-
     .section-header h2 {
         font-size: 24px;
     }
@@ -3050,99 +1756,43 @@ body.no-blur * {
         font-size: 14px;
     }
 
-    /* ----- Сетка карточек: 1 колонка ----- */
-    .games-grid {
-        grid-template-columns: 1fr;
-        gap: 15px;
-    }
-
     .game-image {
         height: 170px;
-    }
-
-    .game-info {
-        padding: 12px;
     }
 
     .game-info h3 {
         font-size: 18px;
     }
 
-    .game-genres {
-        font-size: 14px;
-    }
-
-    .release-date {
-        font-size: 14px;
-        margin-bottom: 15px;
-    }
-
     .game-bottom {
         flex-wrap: wrap;
         gap: 8px;
     }
-
 }
 
 /* ---------- Очень маленькие экраны ---------- */
 @media (max-width: 380px) {
-
-    .search-area h1 {
-        font-size: 24px;
-    }
-
     .featured > img {
         height: 150px;
-    }
-
-    .featured-info h2 {
-        font-size: 18px;
     }
 
     .game-image {
         height: 140px;
     }
-
-    .search-cover {
-        display: none; /* на очень узких экранах прячем обложку в поиске */
-    }
-
-    .timer-box {
-        font-size: 12px;
-    }
 }
-
-/* Средняя оценка */
-.game-rating {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 15px 0;
-}
-.stars-static {
-    --percent: 0%;
-    position: relative;
-    font-size: calc(32px * var(--font-scale, 1));
-    letter-spacing: 2px;
-    background: linear-gradient(90deg, var(--rating) var(--percent), rgba(255,255,255,.2) var(--percent));
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-.game-rating-count { color: var(--text-muted); }
 
 /* Форма отзыва */
 .review-form {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 15px;
-    margin-bottom: 20px;
+    gap: var(--space-3);
+    padding: var(--padding-sm2);
+    margin-bottom: var(--grid-gap);
     background: var(--bg-surface);
     border: 2px solid var(--border);
     border-radius: var(--radius-md);
 }
-.review-form-title { font-weight: var(--text-semibold); }
+
 .review-form textarea {
     width: 100%;
     resize: vertical;
@@ -3155,44 +1805,22 @@ body.no-blur * {
     outline: none;
 }
 .review-form textarea:focus { border-color: var(--accent); }
-.review-form-actions { display: flex; gap: 10px; }
-
-/* Выбор звёзд */
-.star-input {
-    display: inline-flex;
-    flex-direction: row-reverse;   /* 5 слева в DOM, но визуально 1..5 */
-    justify-content: flex-end;
-    align-self: flex-start;
-}
-.star-input input { position: absolute; opacity: 0; pointer-events: none; }
-.star-input label {
-    padding: 0 2px;
-    font-size: calc(32px * var(--font-scale, 1));
-    line-height: 1;
-    color: rgba(255,255,255,.4); /* пустые звёзды должны быть заметны: контраст не ниже 3:1 */
-    cursor: pointer;
-    transition: color .2s, transform .2s;
-}
-.star-input label:hover,
-.star-input label:hover ~ label,
-.star-input input:checked ~ label { color: var(--rating); }
-.star-input label:hover { transform: scale(1.25); }
-.star-input input:focus-visible + label { outline: 2px solid var(--accent); border-radius: var(--radius-sm); }
+ /* на узком экране «Удалить» переходит на вторую строку */
 
 /* Список отзывов */
-.reviews { display: flex; flex-direction: column; gap: 15px; }
+.reviews { display: flex; flex-direction: column; gap: var(--grid-gap); }
 .review {
     position: relative;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    
+
     padding: var(--padding-sm2);
     border-radius: var(--radius-md);
     background: var(--bg-surface);
     min-height: 130px;
     max-height: none;
-    transition: transform 0.3s, box-shadow 0.3s, background 0.3s; 
+    transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
 }
 
 .review > * {
@@ -3229,31 +1857,15 @@ body.no-blur * {
 }
 .review-header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 4px var(--space-3);
     margin-bottom: var(--padding-sm);
 }
-.review-author-block {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 10px;
-    min-width: 0;
-}
-.review-status {
-    padding: 2px 6px;
-    color: var(--text-secondary);
-    background: var(--bg-primary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-sm);
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    line-height: 1.25;
-    white-space: nowrap;
-}
-.review-author { color: inherit; font-weight: var(--text-semibold); text-decoration: none; font-size: calc(18px * var(--font-scale, 1));}
-.review-rating { color: var(--rating); letter-spacing: 3px; font-size: calc(22px * var(--font-scale, 1));}
-.review-date { color: var(--text-muted); font-size: calc(14px * var(--font-scale, 1)); }
+
+.review-author { color: inherit; font-weight: var(--text-normal); text-decoration: none; font-size: calc(16px * var(--font-scale, 1)); font-family: var(--font-display);}
+
 /* =========================
    КАТАЛОГ, ЧИПЫ, УВЕДОМЛЕНИЯ
 ========================= */
@@ -3261,6 +1873,7 @@ body.no-blur * {
 .chip {
     display: inline-block;
     padding: 9px 14px;
+    white-space: nowrap; /* длинный жанр не переносится на вторую строку и не делает плашку выше */
     color: var(--text-secondary);
     background: var(--bg-secondary);
     border: 2px solid var(--border-accent);
@@ -3282,18 +1895,12 @@ body.no-blur * {
     border-color: var(--accent);
 }
 
-.chip-count {
-    margin-left: 4px;
-    font-size: calc(12px * var(--font-scale, 1));
-    opacity: 0.7;
-}
-
 .catalog-header {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 20px;
+    margin-bottom: var(--title-gap);
 }
 
 .catalog-header h1 {
@@ -3311,7 +1918,7 @@ body.no-blur * {
 .catalog-reset {
     margin-left: auto;
     color: var(--accent-text);
-    font-size: calc(14px * var(--font-scale, 1));
+    font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     text-decoration: none;
 }
@@ -3374,10 +1981,6 @@ body.no-blur * {
     letter-spacing: 0.3px;
 }
 
-.filter-group-title {
-    margin: 0;
-}
-
 /* Пункт-ссылка (в новостях) выглядит так же, как пункт-радиокнопка каталога */
 a.filter-option {
     text-decoration: none;
@@ -3392,7 +1995,7 @@ a.filter-option {
     border-left: 3px solid transparent;
     border-radius: var(--radius-verysm);
     font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-weight: var(--text-regular);
     cursor: pointer;
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
@@ -3409,7 +2012,8 @@ a.filter-option {
     margin: 0;
 }
 
-.filter-option input[type="checkbox"] {
+.filter-option input[type="checkbox"],
+.ui-check {
     appearance: none;
     -webkit-appearance: none;
     display: grid;
@@ -3423,11 +2027,14 @@ a.filter-option {
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.filter-option:hover input[type="checkbox"] {
+.filter-option:hover input[type="checkbox"],
+.ui-check:hover,
+label:hover > .ui-check {
     border-color: var(--accent);
 }
 
-.filter-option input[type="checkbox"]::after {
+.filter-option input[type="checkbox"]::after,
+.ui-check::after {
     content: '';
     width: 5px;
     height: 9px;
@@ -3439,18 +2046,46 @@ a.filter-option {
     transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.filter-option input[type="checkbox"]:checked {
+.filter-option input[type="checkbox"]:checked,
+.ui-check:checked {
     background: var(--accent);
     border-color: var(--accent);
 }
 
-.filter-option input[type="checkbox"]:checked::after {
+.filter-option input[type="checkbox"]:checked::after,
+.ui-check:checked::after {
     opacity: 1;
     transform: rotate(45deg) scale(1);
 }
 
 .filter-option:has(input[type="checkbox"]:checked) {
     color: var(--text-primary);
+}
+
+/* Жанры: первые 8 видны всегда (и все отмеченные), остальные — по кнопке «Ещё N» */
+.filter-group:not(.show-all) .filter-option-extra {
+    display: none;
+}
+
+.filter-more {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: 8px 10px;
+    color: var(--accent-text);
+    background: none;
+    border: none;
+    border-radius: var(--radius-verysm);
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.filter-more:hover {
+    background-color: var(--bg-card);
 }
 
 .filter-count {
@@ -3509,6 +2144,30 @@ a.filter-option {
 }
 
 @media (max-width: 900px) {
+    .navbar {
+        padding: 0 4%;
+    }
+
+    .nav-left {
+        gap: 15px;
+    }
+
+    .logo {
+        margin-right: 5px;
+        font-size: 16px;
+    }
+
+    .nav-link {
+        font-size: 16px;
+    }
+
+    /* В одну колонку блок выше 375px: без снятия max-height описание и кнопка обрезались */
+    .featured {
+        grid-template-columns: 1fr;
+        min-height: 0;
+        max-height: none;
+    }
+
     .catalog-layout {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -3632,14 +2291,48 @@ html[data-motion="reduced"] *::after {
     white-space: nowrap;
 }
 
-@media (min-width: 901px) and (max-width: 1500px) {
+/* Пункты шапки не переносятся на вторую строку и не сжимаются: если места не хватает,
+   первым укорачивается имя пользователя (у него многоточие) */
+.logo,
+.nav-link {
+    white-space: nowrap;
+}
+
+.nav-left,
+.nav-right > * {
+    flex-shrink: 0;
+}
+
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    min-width: 0;
+}
+
+.nav-right > .user-dropdown {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.nav-cart-link {
+    display: inline-flex;
+    align-items: center;
+}
+
+@media (min-width: 1101px) and (max-width: 1500px) {
     .navbar { padding: 0 2%; }
     .nav-left, .nav-right { gap: 16px; }
     .logo { margin-right: 10px; }
 }
 
-@media (max-width: 1150px) {
+/* «Установить» — первое, чем шапка жертвует на ноутбуках: с переключателем сезонной темы
+   на ширине 1280–1366px пункты упирались друг в друга, а «Корзина» переносилась */
+@media (max-width: 1400px) {
     .install-btn { display: none; }
+}
+
+@media (max-width: 1250px) {
     .nav-link { font-size: calc(14px * var(--font-scale, 1)); }
     .nav-left, .nav-right { gap: 12px; }
     .logo { font-size: calc(18px * var(--font-scale, 1)); margin-right: 0; }
@@ -3647,8 +2340,10 @@ html[data-motion="reduced"] *::after {
 }
 
 /* Телефоны и планшеты: в шапке одна строка — логотип, корзина и кнопка ☰.
-   Разделы, переключатель темы и меню пользователя раскрываются по кнопке */
-@media (max-width: 768px) {
+   Разделы, переключатель темы и меню пользователя раскрываются по кнопке.
+   Порог 1100px, а не 768px: полная шапка на планшете не помещалась — меню пользователя
+   уезжало за край экрана */
+@media (max-width: 1100px) {
     .navbar {
         height: auto;
         min-height: 64px;
@@ -3763,6 +2458,12 @@ html[data-motion="reduced"] *::after {
         margin: var(--space-2) 0;
     }
 
+    /* У гостя «Вход» отделён той же полоской, что у вошедшего меню пользователя */
+    .nav-right > .nav-login {
+        margin-top: var(--space-2);
+        border-top: 1px solid var(--border-subtle);
+    }
+
     /* меню пользователя сразу раскрыто списком, без второго выпадающего окна */
     .user-dropdown {
         margin-top: var(--space-2);
@@ -3781,6 +2482,7 @@ html[data-motion="reduced"] *::after {
     .user-dropdown-menu {
         position: static;
         min-width: 0;
+        padding: 0;
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
@@ -3800,33 +2502,11 @@ html[data-motion="reduced"] *::after {
     }
 }
 
-/* Баннер по умолчанию, пока пользователь не загрузил свой */
-.profile-banner {
-    background-color: var(--bg-card);
-    background-image: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, var(--bg-card)), var(--bg-card));
-}
-
-/* Профиль на планшетах и телефонах: меню над содержимым, а не отдельной колонкой */
-@media (max-width: 768px) {
-    .profile-layout {
-        flex-direction: column;
-        padding: 10px 0;
-        gap: 15px;
-    }
-
-    .profile-sidebar {
-        position: static;
-        width: 100%;
-        margin: 0;
-        box-sizing: border-box;
-    }
-
-    .profile-content {
-        width: 100%;
-        min-width: 0;
-        margin: 0;
-        padding: 0;
-        border: none;
+/* На планшетах строка шапки остаётся высотой 75px, как на компьютере: под эту высоту
+   подогнаны липкие блоки страниц (список игр в библиотеке, меню настроек) */
+@media (min-width: 769px) and (max-width: 1100px) {
+    .navbar {
+        min-height: 75px;
     }
 }
 
@@ -3834,37 +2514,11 @@ html[data-motion="reduced"] *::after {
    ЖЕЛАЕМОЕ И ИЗБРАННОЕ
 ========================= */
 
-/* !important: сезонная тема перекрашивает текст всех .buy-button в тёмный под оранжевый фон */
+/* Серая второстепенная для .buy-button: «Редактировать профиль», «Вы друзья», «Удалить» отзыв…
+   !important: сезонная тема перекрашивает текст всех .buy-button в тёмный под оранжевый фон */
 .btn-muted {
     background: var(--bg-card-hover);
     color: var(--text-primary) !important;
-}
-
-.purchase-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-}
-
-/* ♡ и ♥ берутся из разных шрифтов с разной высотой: без фиксированной высоты строки
-   кнопка при нажатии становится ниже, и вся страница сдвигается */
-.purchase-actions .buy-button {
-    line-height: 1.25;
-}
-
-.wishlist-wide {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    min-width: 10.5em;
-}
-
-.wishlist-wide.active {
-    background: var(--bg-card-hover);
-    background: color-mix(in srgb, var(--accent) 22%, var(--bg-card-hover));
-    box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .game-image {
@@ -3876,8 +2530,8 @@ html[data-motion="reduced"] *::after {
     top: var(--padding-sm);
     right: var(--padding-sm);
     z-index: 3;
-    width: 36px;
-    height: 36px;
+    width: 42px;   /* как остальные кнопки-значки */
+    height: 42px;
     padding: 0;
     color: var(--text-primary);
     background: rgba(0, 0, 0, 0.6);
@@ -3902,8 +2556,8 @@ html[data-motion="reduced"] *::after {
 /* Сердце «В желаемое» — одна форма во всех местах; закрашено, когда игра в желаемом */
 .heart-icon {
     display: inline-block;
-    width: 22.5px;
-    height: 22.5px;
+    width: var(--icon-md);
+    height: var(--icon-md);
     flex-shrink: 0;
     vertical-align: middle;
     fill: none;
@@ -3927,104 +2581,17 @@ html[data-motion="reduced"] *::after {
     border-color: var(--accent);
 }
 
-.profile-empty-icon .heart-icon {
-    width: 1em;
-    height: 1em;
-    color: var(--accent);
-}
-
-.profile-hint {
-    margin: -10px 0 var(--padding-sm2);
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-}
-
-.profile-games-grid {
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-}
-
-.favorites-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 15px;
-}
-
-.favorites-zone {
-    border-radius: var(--radius-md);
-    outline: 2px dashed transparent;
-    outline-offset: 6px;
-    transition: outline-color 0.2s;
-}
-
-.fav-dragging .favorites-zone {
-    outline-color: var(--border);
-}
-
-.favorites-zone.is-drag-over {
-    outline-color: var(--accent) !important;
-}
-
 .fav-card {
     position: relative;
     display: block;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 2 / 1; /* как обложки в каталоге: при 16:9 края обложки обрезались */
     overflow: hidden;
     color: var(--text-primary);
-    background: var(--bg-surface);
+    background: var(--bg-card); /* как у карточек каталога */
     border-radius: var(--radius-md);
     text-decoration: none;
-    transition: transform 0.3s, box-shadow 0.3s;
-}
-
-.fav-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border: 2px solid transparent;
-    border-radius: var(--radius-md);
-    transition: border-color 0.3s;
-    pointer-events: none;
-}
-
-.fav-card:hover {
-    box-shadow: var(--shadow-md);
-}
-
-.fav-card:hover::after {
-    border-color: var(--border);
-}
-
-.fav-card[draggable="true"] {
-    cursor: grab;
-}
-
-.fav-card img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.fav-card .no-cover {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    color: var(--text-muted);
-}
-
-.fav-card-title {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    padding: 24px var(--padding-sm2) var(--padding-sm);
-    overflow: hidden;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* Яркость и фон тоже меняются плавно: без них свет при наведении вспыхивал рывком */
+    transition: transform 0.3s, box-shadow 0.3s, background 0.3s, filter 0.3s;
 }
 
 .fav-remove {
@@ -4049,27 +2616,6 @@ html[data-motion="reduced"] *::after {
     border-color: var(--danger);
 }
 
-.fav-card .fav-remove {
-    position: absolute;
-    top: var(--padding-sm);
-    right: var(--padding-sm);
-    z-index: 2;
-}
-
-.fav-slot {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    aspect-ratio: 16 / 9;
-    padding: var(--padding-sm2);
-    color: var(--text-muted);
-    background: var(--bg-secondary);
-    border: 2px dashed var(--border);
-    border-radius: var(--radius-md);
-    font-size: calc(14px * var(--font-scale, 1));
-    text-align: center;
-}
-
 .is-dragging {
     opacity: 0.4;
 }
@@ -4078,62 +2624,24 @@ html[data-motion="reduced"] *::after {
     box-shadow: -4px 0 0 var(--accent);
 }
 
-.owned-games {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: var(--padding-sm);
+/* Игра, которую ведут пальцем в «Избранное» (favorites.js) */
+.fav-touch-ghost {
+    position: fixed;
+    z-index: 3000;
+    margin: 0;
+    pointer-events: none;
+    opacity: 0.92;
+    transform: scale(1.04);
+    box-shadow: var(--shadow-lg);
 }
 
-.owned-game {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    color: var(--text-secondary);
-    background: var(--bg-surface);
-    border-radius: var(--radius-sm);
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    text-decoration: none;
-    cursor: grab;
-    transition: filter 0.2s, color 0.2s;
-}
-
-.owned-game:hover {
-    color: var(--text-primary);
-    filter: brightness(1.1);
-}
-
-.owned-game img {
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
-    border-radius: var(--radius-verysm);
-    object-fit: cover;
-}
-
-.owned-game .game-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.fav-star {
-    flex-shrink: 0;
-    padding: 0 4px;
-    color: var(--text-muted);
-    background: none;
-    border: none;
-    font-size: calc(22px * var(--font-scale, 1));
-    line-height: 1;
-    cursor: pointer;
-    transition: color 0.2s, transform 0.175s ease-out;
-}
-
-.fav-star:hover {
-    transform: scale(1.15);
+@media (hover: none) {
+    [data-fav-source],
+    [data-fav-id] {
+        -webkit-touch-callout: none; /* долгое нажатие поднимает игру, а не открывает меню ссылки */
+        -webkit-user-select: none;
+        user-select: none;
+    }
 }
 
 .fav-star.active,
@@ -4145,75 +2653,19 @@ html[data-motion="reduced"] *::after {
    НОВОСТИ: СПИСОК И СТАТЬЯ
 ========================= */
 
-.news-container .catalog-header {
-    align-items: center;
-    margin-bottom: var(--padding-md);
-}
-
-.news-title {
-    margin-bottom: 0;
-}
-
-.news-create {
-    display: inline-flex;
-    align-items: center;
-    align-self: stretch; /* та же высота, что у фильтров в ряду */
-    margin-left: auto;
-    color: var(--accent-text);
-    border-color: var(--accent);
-}
-
-/* Когда кнопка уходит на свою строку, она стоит слева, как фильтры */
-@media (max-width: 600px) {
-    .news-create {
-        margin-left: 0;
-    }
-}
-
-.news-create:hover {
-    color: var(--text-primary);
-    background: var(--accent);
-}
-
-/* Список новостей с боковой панелью занимает всю ширину контейнера, как каталог */
-.news-index {
-    max-width: none;
-    padding: 20px 0 100px;
-}
-
 .news-badge {
     gap: 6px;
 }
 
 .news-badge .news-icon {
     flex: none;
-    width: 1.15em;
-    height: 1.15em;
-}
-
-.news-results {
-    display: flex;
-    align-items: center;
-    margin: 0 0 var(--padding-md);
-    color: var(--text-muted);
-    font-weight: var(--text-semibold);
-    font-size: calc(16px * var(--font-scale, 1));
-}
-
-.news-group-title {
-    margin: var(--padding-sm2) 0 0;
-    color: var(--text-muted);
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    letter-spacing: 0.3px;
-    text-transform: capitalize;
-}
-
-.news-group-title:first-child {
-    margin-top: 0;
+    width: var(--icon-md);   /* 22.5px — как остальные мелкие значки */
+    height: var(--icon-md);
 }
 
 .news-list {
+    display: flex;
+    flex-direction: column;
     gap: var(--padding-sm2);
 }
 
@@ -4253,15 +2705,16 @@ html[data-motion="reduced"] *::after {
     font-size: calc(14px * var(--font-scale, 1));
 }
 
-.news-card-meta .catalog-reset {
-    margin-left: 0;
-}
-
 /* Закреплённая новость: вместо второй надписи — значок булавки */
 .news-pin {
     display: inline-grid;
     place-items: center;
     color: var(--accent-text);
+}
+
+.news-pin svg {
+    width: var(--icon-md);
+    height: var(--icon-md);
 }
 
 .news-card-title {
@@ -4294,123 +2747,7 @@ html[data-motion="reduced"] *::after {
 
 .news-more {
     color: var(--accent-text);
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-
-.news-back {
-    display: inline-block;
-    margin-bottom: var(--padding-md);
-    color: var(--accent-text);
-    font-weight: var(--text-semibold);
-    text-decoration: none;
-}
-
-.news-back:hover {
-    color: var(--text-primary);
-}
-
-.news-article {
-    padding: var(--padding-big);
-    background: var(--bg-secondary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-}
-
-.news-article-title {
-    margin: 0 0 var(--padding-md);
-    color: var(--text-primary);
-    font-family: var(--font-display);
-    font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-normal);
-    line-height: 1.25;
-}
-
-.news-article-image {
-    display: block;
-    width: 100%;
-    max-height: 420px;
-    margin-bottom: var(--padding-md);
-    border-radius: var(--radius-sm);
-    object-fit: cover;
-}
-
-.news-description a {
-    color: var(--accent-text);
-    overflow-wrap: anywhere;
-}
-
-.news-draft {
-    margin: 0 0 var(--padding-sm2);
-    padding: 9px 14px;
-    color: var(--warning);
-    border: 2px solid rgba(255, 171, 0, 0.3);
-    border-radius: var(--radius-sm);
-    font-size: calc(14px * var(--font-scale, 1));
-}
-
-.news-neighbours {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: var(--padding-sm2);
-    margin-top: var(--padding-md);
-}
-
-.news-neighbour {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: var(--padding-sm2);
-    color: var(--text-primary);
-    background: var(--bg-secondary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-    font-weight: var(--text-semibold);
-    text-decoration: none;
-    transition: background 0.3s, border-color 0.3s;
-}
-
-.news-neighbour:hover {
-    background: var(--bg-surface);
-    border-color: var(--border-accent);
-}
-
-.news-neighbour span {
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-}
-
-.news-neighbour-next {
-    text-align: right;
-}
-
-@media (max-width: 768px) {
-    .news-container {
-        padding: 15px 0;
-    }
-
-    .news-card {
-        flex-direction: column;
-    }
-
-    .news-card-image {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 16 / 9;
-    }
-
-    .news-article {
-        padding: var(--padding-md);
-    }
-
-    .purchase-actions {
-        justify-content: stretch;
-    }
-}
-
-/* Игра, запущенная прямо сейчас, в недавней активности профиля */
-.activity-playing {
-    color: var(--success);
+    font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
 }
 
@@ -4446,7 +2783,7 @@ html[data-motion="reduced"] *::after {
     max-width: 36ch;
     margin: var(--space-3) 0 0;
     color: var(--text-muted);
-    font-weight: var(--text-normal);
+    font-weight: var(--text-regular);
     font-size: calc(14px * var(--font-scale, 1));
     line-height: 1.5;
 }
@@ -4489,90 +2826,14 @@ html[data-motion="reduced"] *::after {
     font-size: calc(14px * var(--font-scale, 1));
 }
 
-@media (max-width: 768px) {
-    .site-footer-inner {
-        grid-template-columns: 1fr 1fr;
-        gap: var(--space-5);
-    }
-
-    .site-footer-brand {
-        grid-column: 1 / -1;
-    }
-}
-
 /* =========================
    ПРОФИЛЬ НА ТЕЛЕФОНЕ
 ========================= */
 
 @media (max-width: 600px) {
-    /* Шапка профиля: аватар и имя в строку, кнопка — отдельной строкой во всю ширину; ничего не уходит за край */
-    .profile-main {
-        flex-wrap: wrap;
-        gap: var(--space-3) var(--space-4);
-        padding: 0 var(--space-4) var(--space-4);
-    }
-
-    .profile-avatar-wrapper,
-    .profile-avatar {
-        width: 96px;
-        height: 96px;
-        min-width: 96px;
-    }
-
-    .profile-avatar {
-        font-size: calc(48px * var(--font-scale, 1));
-    }
-
     .profile-info {
         flex: 1 1 0;
         min-width: 0;
-    }
-
-    .profile-title {
-        overflow-wrap: anywhere;
-    }
-
-    .profile-actions {
-        flex-basis: 100%;
-    }
-
-    .profile-actions .buy-button,
-    .profile-actions > div {
-        width: 100%;
-        margin: 0;
-    }
-
-    /* Недавняя активность: обложка поменьше, время — под названием, а не узкой колонкой справа */
-    .activity-item {
-        flex-wrap: wrap;
-        gap: var(--space-2) var(--space-3);
-        min-height: 0;
-        max-height: none;
-    }
-
-    .activity-cover {
-        width: 120px;
-        height: 60px;
-    }
-
-    .activity-info-game {
-        flex: 1 1 0;
-        min-width: 0;
-        margin-left: 0;
-    }
-
-    .activity-info-game h3 {
-        font-size: calc(16px * var(--font-scale, 1));
-    }
-
-    .activity-info-t,
-    .activity-time {
-        font-size: calc(14px * var(--font-scale, 1));
-    }
-
-    .activity-time {
-        flex-basis: 100%;
-        margin-left: 0;
     }
 }
 
@@ -4593,17 +2854,39 @@ html[data-motion="reduced"] *::after {
     background: var(--media-loader) center / 30px 30px no-repeat, var(--bg-secondary);
 }
 
-/* Видео встало на подгрузку во время просмотра — тот же индикатор поверх кадра */
-.main-image-box {
+/* =========================
+   НЕПРИЯТНЫЙ КОНТЕНТ (жестокость, нагота — отмечается в админке)
+   Кадр размыт, пока посетитель сам не нажмёт «Показать»
+========================= */
+
+/* Скриншоты-ссылки (библиотека) */
+.sensitive-media {
     position: relative;
+    overflow: hidden;
 }
 
-.main-image-box.is-buffering::after {
-    content: '';
+.sensitive-media.sensitive-media:not(.is-revealed) img { /* двойной класс: сильнее эффекта наведения в library.css */
+    filter: blur(25px) brightness(0.5);
+    transform: scale(1.15);
+}
+
+.sensitive-label {
     position: absolute;
     inset: 0;
-    background: var(--media-loader) center / 30px 30px no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-2);
+    color: var(--text-primary);
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    line-height: 1.4;
+    text-align: center;
     pointer-events: none;
+}
+
+.sensitive-media.is-revealed .sensitive-label {
+    display: none;
 }
 
 /* =========================
@@ -4621,14 +2904,23 @@ html[data-motion="reduced"] *::after {
     white-space: nowrap;
 }
 
-.game-detail-title h1 {
-    flex: 0 1 auto;
+/* Длинные слова без пробелов (ссылка в описании, ник или «О себе» из одних букв) переносятся,
+   а не растягивают страницу и не обрезаются краем карточки */
+:is(.game-short-description, .library-about-text, .description-box, .featured-info p,
+    .news-article, .news-card, .profile-title, .profile-status, .review) {
+    overflow-wrap: anywhere;
 }
 
-.game-detail-title .badge,
-.game-detail-title .badge-with-hint,
-.game-detail-title .hint {
-    flex: none;
+/* Имя и описание в шапке профиля могут сжиматься рядом с аватаром */
+.profile-info {
+    min-width: 0;
+}
+
+/* Плашка жанра не шире своего блока: длинное название обрезается многоточием */
+.chip {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* =========================
@@ -4670,9 +2962,6 @@ html[data-motion="reduced"] *::after {
     color: var(--text-primary);
     font-size: calc(24px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
-}
-
-.library-about summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -4723,12 +3012,12 @@ html[data-motion="reduced"] *::after {
     display: inline-grid;
     flex: 0 0 22.5px;          /* в flex-строке не сжимается и не растягивается */
     place-items: center;
-    width: 22.5px;
-    min-width: 22.5px;
-    max-width: 22.5px;
-    height: 22.5px;
-    min-height: 22.5px;
-    max-height: 22.5px;
+    width: var(--icon-md);
+    min-width: var(--icon-md);
+    max-width: var(--icon-md);
+    height: var(--icon-md);
+    min-height: var(--icon-md);
+    max-height: var(--icon-md);
     aspect-ratio: 1;
     padding: 0;
     margin-left: 8px;
@@ -4737,24 +3026,39 @@ html[data-motion="reduced"] *::after {
     vertical-align: middle;
     color: #fff;
     background: var(--accent);
-    border: var(accent) 2px solid;
     border-radius: 50%;
-    font-family: var(--font-body, inherit);
+    font-family: var(--font-display, inherit);
     font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-weight: var(--text-normal);
     font-style: normal;
     line-height: 1;
     letter-spacing: 0;
     text-transform: none;
     cursor: help;
     user-select: none;
-    transition: filter 0.2s;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.175s ease-out;
 }
 
+/* Тёмный знак на белом браузер рисует тоньше светлого на тёмном — «?» казался меньше.
+   Тонкая обводка возвращает ему ту же толщину, что в покое. Жирность не меняем:
+   более жирный «?» шире, и при наведении он заметно сдвигался */
 .hint:hover,
 .hint:focus-visible,
 .hint.hint-open {
-    filter: brightness(1.2);
+    color: var(--accent);
+    background: #fff;
+    -webkit-text-stroke: 0.3px currentColor;
+}
+
+.hint:hover {
+    transform: scale(1.1);
+}
+
+/* Строка роли в профиле обрезает лишнее (для многоточия) и ровно по высоте «?» —
+   запас в 3px сверху и снизу, чтобы увеличенный при наведении кружок не срезался */
+.profile-status:has(> .hint) {
+    padding-block: 3px;
+    margin-block: -3px;
 }
 
 html[data-hints="off"] .hint {
@@ -4774,7 +3078,7 @@ html[data-hints="off"] .hint {
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     font-size: calc(14px * var(--font-scale, 1));
-    font-weight: 500;
+    font-weight: var(--text-regular);
     line-height: 1.5;
     opacity: 0;
     visibility: hidden;
@@ -4795,27 +3099,12 @@ html[data-hints="off"] .hint {
     background: var(--bg-card);
     border-bottom: 1px solid var(--border-subtle);
     font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-weight: var(--text-normal);
     text-align: center;
 }
 
 .hint-bubble-text {
     padding: 10px 15px;
-}
-
-/* Значок и его «?» не разъезжаются по разным строкам */
-.badge-with-hint {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-}
-
-/* Аватарка автора отзыва — того же размера, что у создателей в «О сайте» (50px) */
-.review-user {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
 }
 
 .review-avatar {
@@ -4828,7 +3117,9 @@ html[data-hints="off"] .hint {
     color: var(--text-primary);
     background: var(--accent);
     border-radius: 50%;
-    font-family: var(--font-display);
+    /* Буква вместо аватара — везде основным шрифтом и одной толщины (раньше было шесть
+       вариантов: от 400 до 800, то Inter, то Unbounded) */
+    font-weight: var(--text-semibold);
     font-size: calc(20px * var(--font-scale, 1));
     text-decoration: none;
 }
@@ -4839,51 +3130,14 @@ html[data-hints="off"] .hint {
     object-fit: cover;
 }
 
-/* Поля ника и описания в режиме редактирования профиля */
-.profile-edit-input {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 360px;
-    margin: 0 0 var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    color: var(--text-primary);
-    background: var(--bg-secondary);
-    border: 2px solid var(--border-accent);
-    border-radius: var(--radius-sm);
-    font: inherit;
-    font-size: calc(14px * var(--font-scale, 1));
-    outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.profile-edit-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
 [data-profile-view][hidden],
 .profile-edit-input[hidden] {
     display: none;
 }
 
-.profile-edit-name {
-    font-family: var(--font-display);
-    font-size: calc(18px * var(--font-scale, 1));
-}
-
-.profile-edit-bio {
-    resize: vertical;
-    min-height: 60px;
-}
-
 /* =========================
    ПРОСМОТР КАРТИНОК НА ВЕСЬ ЭКРАН (store.js, gsLightbox)
 ========================= */
-
-#currentImage {
-    cursor: zoom-in;
-}
 
 .lightbox {
     position: fixed;
@@ -4959,26 +3213,6 @@ html[data-hints="off"] .hint {
     transform: translateX(-50%);
 }
 
-@media (max-width: 600px) {
-    .lightbox {
-        padding: 56px 8px;
-    }
-
-    .lightbox-prev,
-    .lightbox-next {
-        top: auto;
-        bottom: 8px;
-    }
-
-    .lightbox-prev {
-        left: 16px;
-    }
-
-    .lightbox-next {
-        right: 16px;
-    }
-}
-
 /* Отзыв: аватарка слева, ник, текст и дата — плотной колонкой справа от неё */
 .review.review {
     flex-direction: row;
@@ -5003,24 +3237,46 @@ html[data-hints="off"] .hint {
     margin: 0 0 2px;
 }
 
+/* Свои значки вместо эмодзи (store/_icon.html): размер по шрифту, цвет — цвет текста */
+.ui-icon {
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+}
+
+/* Фотоаппарат поверх аватарки и баннера при смене картинки: один размер и цвет в профиле и настройках */
+.avatar-overlay .ui-icon,
+.banner-overlay .ui-icon {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+    color: var(--text-muted);
+}
+
+/* Значки в кнопках и шапке: шестерёнка в библиотеке, лупа поиска, корзина на телефоне, устройства */
+.settings-btn .ui-icon,
+.search-btn-icon,
+.nav-cart-mobile svg,
+.device-icon svg {
+    width: var(--icon-md);
+    height: var(--icon-md);
+}
+
 /* Значки ролей (спрайт _role_icons.html) */
 .role-icon {
     display: inline-block;
     flex: none;
-    width: 1.25em;   /* на ~13% крупнее прежних 1.1em */
-    height: 1.25em;
+    width: var(--icon-inline);   /* 20px, как остальные значки внутри текста */
+    height: var(--icon-inline);
     margin-right: 0.35em;
     vertical-align: -0.25em;
 }
 
 .role-icon-creator { color: var(--rating); }
 .role-icon-admin { color: var(--role-admin); }
+.role-icon-developer { color: var(--role-developer); }
 .role-icon-user { color: var(--accent-text); }
-
-/* Поле ника и описания: фокус показывает своя рамка, вторая обводка не нужна */
-.profile-edit-input:focus-visible {
-    outline: none;
-}
 
 /* Подсказка с колонками (например, роли) — окошко шире */
 .hint-bubble.hint-bubble-wide {
@@ -5035,7 +3291,7 @@ html[data-hints="off"] .hint {
     padding: 0 15px 12px;
     color: var(--text-secondary);
     font-size: calc(13px * var(--font-scale, 1));
-    line-height: 1.4;
+    line-height: 1.25;
 }
 
 .hint-bubble-cols > div {
@@ -5046,7 +3302,539 @@ html[data-hints="off"] .hint {
 
 .hint-bubble-cols strong {
     display: block;
-    margin-bottom: 2px;
+    margin-bottom: 5px;
     color: var(--text-primary);
+    font-weight: var(--text-regular);
+}
+
+/* =========================
+   ЗАГОЛОВКИ СТРАНИЦ НА ТЕЛЕФОНЕ
+   Один размер на всех страницах: раньше «Магазин игр» был 24px, а «Каталог», «Корзина»
+   и «Настройки» — 32px. Селекторы с main — чтобы перекрыть правила страниц (cart.css и др.)
+========================= */
+@media (max-width: 600px) {
+    main .search-area h1,
+    main .catalog-header h1,
+    main .game-detail-title h1,
+    main .cart-title h1,
+    main .news-title,
+    main.settings-page > h1 {
+        font-size: calc(28px * var(--font-scale, 1));
+    }
+}
+
+/* Окно-диалог: «Подарить другу» на странице игры, «Ник друга» в профиле */
+.gift-dialog {
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: var(--padding-md);
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+}
+
+.gift-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.gift-dialog h2 {
+    margin: 0 0 var(--padding-sm2);
+    font-size: calc(20px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
+    overflow-wrap: anywhere;
+}
+
+.gift-label {
+    display: block;
+    margin: 0 0 6px;
+    color: var(--text-secondary);
+    font-size: calc(14px * var(--font-scale, 1));
+}
+
+/* Поля ввода в окне */
+.gift-dialog input[type="text"],
+.gift-dialog input[type="datetime-local"] {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    color: var(--text-primary);
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    color-scheme: dark;
+    outline: none;
+}
+
+.gift-dialog input[type="text"]:focus,
+.gift-dialog input[type="datetime-local"]:focus {
+    border-color: var(--accent);
+}
+
+/* Настоящее имя рядом со своим ником друга */
+.nick-original {
+    color: var(--text-muted);
+    font-weight: var(--text-regular);
+}
+
+.gift-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--padding-sm2);
+}
+
+.gift-actions .buy-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Окно «Вам подарили игру» у получателя */
+.gift-popup {
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: var(--padding-md);
+    color: var(--text-primary);
+    text-align: center;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    animation: gift-popup-in 0.35s ease-out;
+}
+
+/* При открытии фокус встаёт на само окно (а не на ник дарителя), рамка вокруг окна не нужна */
+.gift-popup:focus {
+    outline: none;
+}
+
+.gift-popup::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+@keyframes gift-popup-in {
+    from { opacity: 0; transform: translateY(16px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+}
+
+.gift-popup-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: var(--padding-sm);
+    color: var(--accent-text);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    border-radius: 50%;
+}
+
+.gift-popup-icon .heart-icon {
+    width: 28px;
+    height: 28px;
+}
+
+.gift-popup h2 {
+    margin: 0 0 var(--padding-sm2);
+    font-size: calc(22px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+}
+
+.gift-popup-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--padding-sm2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gift-popup-item {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+}
+
+/* Полупрозрачная рамка при наведении, как у карточек игр в магазине и каталоге */
+.gift-popup-item::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid transparent;
+    border-radius: inherit;
+    transition: border-color 0.3s;
+    pointer-events: none;
+}
+
+.gift-popup-item:hover::after {
+    border-color: var(--border);
+}
+
+.gift-popup-cover-link {
+    display: block;
+}
+
+.gift-popup-cover-link:hover .gift-popup-cover {
+    filter: brightness(1.1);
+}
+
+.gift-popup-cover {
+    transition: filter 0.3s;
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+}
+
+.gift-popup-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--padding-sm2);
+}
+
+.gift-popup-game {
+    font-size: calc(18px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    overflow-wrap: anywhere;
+}
+
+.gift-popup-from {
+    color: var(--text-secondary);
+}
+
+.gift-popup-message {
+    margin: 6px 0 0;
+    padding: 10px 14px;
+    color: var(--text-secondary);
+    background: var(--bg-card-hover);
+    border-radius: var(--radius-sm);
+    font-style: italic;
+    overflow-wrap: anywhere;
+}
+
+.gift-popup .gift-actions {
+    justify-content: center;
+}
+
+/* Точка на кнопке меню: в меню есть новые игры библиотеки */
+.nav-toggle-dot {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    :root {
+        --title-gap: 16px;
+        --section-gap: 40px;
+    }
+
+    /* Игра недели */
+    .featured {
+        grid-template-columns: 1fr;
+        min-height: 0;
+        max-height: none;
+    }
+
+    a.game-card {
+        min-width: 0;
+        max-width: none;
+    }
+
+    /* Отключаем "прыжок" карточки при наведении на тач-экранах */
+    a.game-card:hover {
+        transform: none;
+    }
+
+    .news-card {
+        flex-direction: column;
+    }
+
+    .news-card-image {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+    }
+
+    .site-footer-inner {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-5);
+    }
+
+    .site-footer-brand {
+        grid-column: 1 / -1;
+    }
+
+    .nav-toggle {
+        position: relative;
+    }
+
+    .nav-toggle-dot:not([hidden]) {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        display: block;
+        width: 10px;
+        height: 10px;
+        background: var(--accent);
+        border: 2px solid var(--bg-primary);
+        border-radius: 50%;
+    }
+}
+
+/* Обводка аватарок — как у карточек игр: полупрозрачная светлая рамка отдельным слоем (::after)
+   лежит поверх края фото, фото просвечивает сквозь неё */
+:is(.profile-avatar, .settings-avatar, .activity-cover-2, .review-avatar, span.library-friend-avatar,
+    span.gift-friend-avatar, .search-avatar-ph) {
+    position: relative;
+}
+
+:is(.profile-avatar, .settings-avatar, .activity-cover-2, .review-avatar, span.library-friend-avatar,
+    span.gift-friend-avatar, .search-avatar-ph)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--border);
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+/* У <img> нет ::after — та же рамка через outline внутрь картинки */
+:is(img.library-friend-avatar, img.gift-friend-avatar, img.search-avatar) {
+    outline: 2px solid var(--border);
+    outline-offset: -2px;
+}
+
+/* Затемнение с фотоаппаратом на 1px шире аватарки: иначе сглаженный край фото
+   выглядывал из-под размытия тонкой светлой линией */
+:is(.profile-avatar-wrapper, .avatar-wrapper) > .avatar-overlay {
+    inset: -1px;
+    width: auto;
+    height: auto;
+}
+
+/* Кнопка «Удалить аватарку» в режиме правки профиля */
+.avatar-remove {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--text-primary);
+    background: var(--danger);
+    border: 2px solid var(--bg-surface);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.avatar-remove:hover {
+    transform: scale(1.08);
+}
+
+.avatar-remove[hidden] {
+    display: none;
+}
+
+/* Переключатель со счётчиком: лайк новости, «Полезно» у отзыва. Выглядит как кнопка «В желаемое» в каталоге */
+.count-toggle {
+    position: relative;
+    z-index: 2; /* над растянутой ссылкой карточки новости */
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    line-height: 1;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: transform 0.175s ease-out, color 0.2s, border-color 0.2s;
+}
+
+.count-toggle:hover:not(:disabled) {
+    transform: scale(1.1);
+    border-color: var(--accent);
+}
+
+.count-toggle:active:not(:disabled) {
+    transform: scale(0.9);
+}
+
+.count-toggle.active {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.count-toggle.active .js-count,
+.count-toggle.active span {
+    color: var(--text-primary); /* закрашен только значок, число остаётся белым и читаемым */
+}
+
+.count-toggle .heart-icon,
+.count-toggle .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.count-toggle:disabled {
+    cursor: default;
+}
+
+.news-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+/* Срок скидки: короткая дата в карточке и окошко под ценой на странице игры и у игры недели */
+.discount-until {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-regular);
+    white-space: nowrap;
+}
+
+.purchase-price-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+/* Окошко как у подсказки «?»: плашка-заголовок шрифтом заголовков и строка под ней */
+.discount-deadline {
+    overflow: hidden;
+    min-width: 200px;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border-accent);
+    border-radius: var(--radius-md);
+    font-size: calc(14px * var(--font-scale, 1));
+    line-height: 1.5;
+}
+
+.discount-deadline-title {
+    padding: 2px 15px;
+    color: var(--success);
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+    text-align: center;
+}
+
+.discount-deadline-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 15px;
+    color: var(--text-primary);
+    font-weight: var(--text-regular);
+}
+
+.discount-deadline-icon {
+    flex-shrink: 0;
+    color: var(--accent-text);
+}
+
+@media (max-width: 600px) {
+    .container {
+        width: 92%;
+        padding-top: 15px;
+    }
+
+    /* Выпадающие результаты поиска: обложка и отступы поменьше */
+    .search-result-item {
+        gap: 10px;
+        padding: 8px;
+    }
+
+    .search-cover-wrapper {
+        flex-basis: 88px;
+        height: 41px;
+    }
+
+    .search-price-block .old-price {
+        display: none;
+    }
+
+    .price-block-lg .price {
+        font-size: calc(18px * var(--font-scale, 1));
+    }
+
+    .price-block-lg .old-price {
+        font-size: calc(14px * var(--font-scale, 1));
+    }
+
+    .featured .buy-button,
+    .js-add-to-cart {
+        width: 100%;
+    }
+
+    /* ----- Сетка карточек: 1 колонка ----- */
+    .games-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .game-info {
+        padding: 12px;
+    }
+
+    .game-genres {
+        font-size: 14px;
+    }
+
+    .release-date {
+        font-size: 14px;
+        margin-bottom: 15px;
+    }
+
+    .profile-avatar-wrapper,
+    .profile-avatar {
+        width: 96px;
+        height: 96px;
+        min-width: 96px;
+    }
+
+    .profile-avatar {
+        font-size: calc(48px * var(--font-scale, 1));
+    }
+
+    .lightbox {
+        padding: 56px 8px;
+    }
+
+    .lightbox-prev,
+    .lightbox-next {
+        top: auto;
+        bottom: 8px;
+    }
+
+    .lightbox-prev {
+        left: 16px;
+    }
+
+    .lightbox-next {
+        right: 16px;
+    }
+
+    .purchase-price-col {
+        align-items: stretch; /* на телефоне цена и окошко срока — во всю ширину, как кнопки */
+    }
 }

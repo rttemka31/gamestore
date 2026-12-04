@@ -1,0 +1,4 @@
+{% comment %}
+Имя друга так, как его видит текущий пользователь: свой ник, а в скобках настоящее имя.
+{% include 'users/_friend_name.html' with profile=… %} — profile.custom_nickname проставляет _with_nicknames().
+{% endcomment %}{% if profile.custom_nickname %}{{ profile.custom_nickname }} <span class="nick-original">({{ profile.user.username }})</span>{% else %}{{ profile.nickname|default:profile.user.username }}{% endif %}

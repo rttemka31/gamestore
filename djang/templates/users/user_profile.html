@@ -1,9 +1,11 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load store_extras %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=5">{% endblock %}
 
-{% block title %}GameStore | {{ target.nickname|default:target.user.username }}{% endblock %}
+{% block title %}GameStore ➜ {{ target.nickname|default:target.user.username }}{% endblock %}
 
+{% block back_link %}{% endblock %}
 {% block content %}
 <main class="container profile-container">
 
@@ -11,6 +13,13 @@
 
         <!-- Левое меню -->
         <aside class="profile-sidebar">
+            <!-- Назад туда, откуда пришли; черта под ней — отдельным элементом, чтобы не ездила вместе со ссылкой -->
+            <a href="{% url 'mfs:profile' %}#friends" class="settings-nav-link profile-back" id="profileBack" data-back>
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                Назад
+            </a>
+            <hr class="profile-sidebar-sep">
+
             <!-- Вкладка профиля этого пользователя (свой профиль — в меню под ником в шапке) -->
             <a href="#profile" class="settings-nav-link" data-tab="profile">
                 <img src="{% static 'img/icons/profile.png' %}"
@@ -26,6 +35,7 @@
                     <img src="{% static 'img/icons/friends.png' %}"
                          alt="" class="nav-icon">
                     Друзья
+                    <span>({{ friends|length }})</span>
                 </a>
             {% endif %}
         </aside>
@@ -61,14 +71,16 @@
 
                         <div class="profile-info">
                             <h1 class="profile-title">
-                                {{ target.nickname|default:target.user.username }}
+                                {% include 'users/_friend_name.html' with profile=target %}
                             </h1>
                             
+                            <!-- Роль видна всегда (она и так показана везде на сайте), описание — только если профиль открыт -->
+                            <p class="profile-status">
+                                {{ target.user|user_status }}
+                                {% include 'store/_hint.html' with title="Роли на сайте" text="Роль показывает, кто человек на сайте.||{creator}Создатель — автор и владелец GameStore||{admin}Админ — добавляет игры и новости, следит за порядком||{developer}Разработчик — автор игр в магазине||{user}Пользователь — игрок с библиотекой, друзьями и отзывами" %}
+                            </p>
+
                             {% if not restricted %}
-                                <p class="profile-status">
-                                    {{ target.user|user_status }}
-                                    {% include 'store/_hint.html' with title="Роли на сайте" text="Роль показывает, кто человек на сайте.||{creator}Создатель — автор и владелец GameStore||{admin}Админ — добавляет игры и новости, следит за порядком||{user}Пользователь — игрок с библиотекой, друзьями и отзывами" %}
-                                </p>
 
                                 <p class="profile-status">
                                     {% if target.bio and target.bio != "None" %}
@@ -87,16 +99,24 @@
                             </p>
                             {% endif %}
                         </div>
-                        {% if not restricted or target.profile_visibility == 'friends' %}
+                        {% if state == 'blocked' %}
+                            <div class="profile-actions">
+                                <form method="post" action="{% url 'mfs:user_unblock' target.user.username %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="buy-button btn-muted">Разблокировать</button>
+                                </form>
+                            </div>
+                        {% elif not blocked_me %}
+                            <!-- Кнопки видны и у скрытого профиля: другу нужно меню «Вы друзья ▾», остальным — «⋯» с блокировкой -->
                             <div class="profile-actions">
                                 {% if state == 'self' %}
                                     <a href="{% url 'mfs:profile' %}"
                                        class="buy-button">
                                         Мой профиль
                                     </a>
-                                {% elif state == 'none' and not target.allow_friend_requests %}
+                                {% elif state == 'none' and not target.allow_friend_requests or state == 'none' and target.profile_visibility == 'private' %}
                                     <button type="button"
-                                            class="buy-button" style="background: var(--bg-card-hover);" disabled>
+                                            class="buy-button btn-muted" disabled>
                                         Не принимает заявки
                                     </button>
                                 {% elif state == 'none' %}
@@ -116,13 +136,47 @@
                                        class="buy-button">
                                         Ответить на заявку
                                     </a>
-                                {% elif state == 'friends' %}
-                                    <button type="button"
-                                            class="buy-button" style="background: var(--bg-card-hover);" disabled>
-                                        Вы друзья
-                                    </button>
+                                {% endif %}
+
+                                {% if state != 'self' %}
+                                    <!-- Меню: у друга — «Вы друзья ▾» (ник, удаление), у остальных — «⋯». Опасное — только после подтверждения -->
+                                    <div class="friend-menu">
+                                        <button type="button" class="buy-button btn-muted friend-menu-toggle" id="friendMenuBtn"
+                                                aria-expanded="false" aria-controls="friendMenu"{% if state != 'friends' %} aria-label="Ещё"{% endif %}>
+                                            {% if state == 'friends' %}Вы друзья<svg class="friend-menu-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>{% else %}⋯{% endif %}
+                                        </button>
+                                        <div class="friend-menu-list" id="friendMenu" hidden>
+                                            {% if state == 'friends' %}
+                                                <button type="button" class="friend-menu-item" id="nicknameOpen">Изменить ник</button>
+                                                <button type="button" class="friend-menu-danger" id="removeFriendBtn"
+                                                        data-url="{% url 'mfs:friend_remove' friendship_id %}"
+                                                        data-name="{{ target.user.username }}">Удалить из друзей</button>
+                                            {% endif %}
+                                            <form method="post" action="{% url 'mfs:user_block' target.user.username %}"
+                                                  data-confirm="Заблокировать {{ target.user.username }}? Он пропадёт из друзей и больше не сможет отправить заявку, подарить игру или написать вам комментарий.">
+                                                {% csrf_token %}
+                                                <button type="submit" class="friend-menu-danger">Заблокировать</button>
+                                            </form>
+                                        </div>
+                                    </div>
                                 {% endif %}
                             </div>
+                            {% if state == 'friends' %}
+                            <!-- Свой ник для друга: видите только вы, настоящее имя остаётся в скобках -->
+                            <dialog class="gift-dialog" id="nicknameDialog" aria-labelledby="nicknameTitle">
+                                <form method="post" action="{% url 'mfs:friend_nickname' target.user.username %}">
+                                    {% csrf_token %}
+                                    <h2 id="nicknameTitle">Ник для {{ target.user.username }}</h2>
+                                    <label class="gift-label" for="nicknameInput">Его увидите только вы. Оставьте поле пустым, чтобы вернуть настоящее имя.</label>
+                                    <input type="text" name="nickname" id="nicknameInput" maxlength="30"
+                                           value="{{ target.custom_nickname }}" placeholder="{{ target.user.username }}">
+                                    <div class="gift-actions">
+                                        <button type="button" class="buy-button btn-muted" data-dialog-close>Отмена</button>
+                                        <button type="submit" class="buy-button">Сохранить</button>
+                                    </div>
+                                </form>
+                            </dialog>
+                            {% endif %}
                         {% endif %}
                     </div>
 
@@ -141,7 +195,12 @@
                             {% endif %}
 
                             <div class="profile-stat">
-                                <strong>{{ target.user.date_joined|date:"b. Yг." }}</strong>
+                                <strong>{{ friends|length }}</strong>
+                                <span>Друзей</span>
+                            </div>
+
+                            <div class="profile-stat">
+                                <strong>{{ target.user.date_joined|date:"d b. Yг." }}</strong>
                                 <span>Участник с</span>
                             </div>
                         </div>
@@ -151,17 +210,11 @@
 
             {% if restricted %}
                 <section class="profile-section">
-                    <div class="profile-empty">
-                        <div class="profile-empty-icon">🔒</div>
-                        <h3>Профиль скрыт</h3>
-                        <p>
-                            {% if target.profile_visibility == 'friends' %}
-                                Этот профиль видят только друзья.
-                            {% else %}
-                                Пользователь закрыл свой профиль.
-                            {% endif %}
-                        </p>
-                    </div>
+                    {% if target.profile_visibility == 'friends' and not blocked_me %}
+                        {% include 'store/_empty_state.html' with icon='lock' title='Профиль скрыт' text='Этот профиль видят только друзья.' %}
+                    {% else %}
+                        {% include 'store/_empty_state.html' with icon='lock' title='Профиль скрыт' text='Пользователь закрыл свой профиль.' %}
+                    {% endif %}
                 </section>
             {% else %}
 
@@ -180,7 +233,7 @@
                                             <img src="{{ item.game.cover.url }}"
                                                  alt="{{ item.game.title }}" loading="lazy" decoding="async">
                                             {% else %}
-                                            <span>🎮</span>
+                                            <span>{% include 'store/_icon.html' with name='gamepad' %}</span>
                                             {% endif %}
                                         </div>      
                                         <div class="activity-info-game">
@@ -195,13 +248,11 @@
                                     </div>
                                 </a>
                                 {% empty %}
-                                <p class="empty-activity">
-                                    Пользователь пока не запускал игры
-                                </p>
+                                {% include 'store/_empty_state.html' with icon='gamepad' compact=True title='Пользователь пока не запускал игры' %}
                                 {% endfor %}
                             </div>
                         {% else %}
-                            <p class="empty-activity">Пользователь скрыл свою библиотеку.</p>
+                            {% include 'store/_empty_state.html' with icon='lock' compact=True title='Пользователь скрыл свою библиотеку' %}
                         {% endif %}
                     </section>
 
@@ -214,11 +265,7 @@
                         {% if favorites %}
                             {% include 'users/_favorites.html' %}
                         {% else %}
-                            <div class="profile-empty">
-                                <div class="profile-empty-icon">★</div>
-                                <h3>Здесь появятся любимые игры</h3>
-                                <p>Пользователь пока не добавил игры в избранное.</p>
-                            </div>
+                            {% include 'store/_empty_state.html' with icon='star' title='Здесь появятся любимые игры' text='Пользователь пока не добавил игры в избранное.' %}
                         {% endif %}
                     </section>
 
@@ -236,6 +283,8 @@
                     </section>
                     {% endif %}
                     {% endif %}
+
+                    {% include 'users/_wall.html' %}
                 {% endif %}
             </div>
 
@@ -265,9 +314,7 @@
                                 </div>
                             </a>
                             {% empty %}
-                            <p class="empty-activity">
-                                У пользователя пока нет друзей.
-                            </p>
+                            {% include 'store/_empty_state.html' with icon='users' compact=True title='У пользователя пока нет друзей' %}
                             {% endfor %}
                         </div>
                     </section>
@@ -311,6 +358,62 @@ document.addEventListener('DOMContentLoaded', () => {
     switchSection(
         window.location.hash === '#friends' ? 'friends' : 'profile'
     );
+});
+</script>
+<script>
+// Меню «Вы друзья ▾»: удаление из друзей только после подтверждения
+document.addEventListener('DOMContentLoaded', () => {
+    const toggle = document.getElementById('friendMenuBtn');
+    const menu = document.getElementById('friendMenu');
+    const remove = document.getElementById('removeFriendBtn');
+    if (!toggle || !menu) return;
+
+    menu.querySelectorAll('form[data-confirm]').forEach(form => form.addEventListener('submit', e => {
+        if (!confirm(form.dataset.confirm)) e.preventDefault();
+    }));
+
+    // Окно «Ник для друга»
+    const nickDialog = document.getElementById('nicknameDialog');
+    document.getElementById('nicknameOpen')?.addEventListener('click', () => {
+        menu.hidden = true;
+        nickDialog.showModal();
+        nickDialog.querySelector('input[name="nickname"]').select();
+    });
+    nickDialog?.querySelector('[data-dialog-close]').addEventListener('click', () => nickDialog.close());
+    nickDialog?.addEventListener('click', e => { if (e.target === nickDialog) nickDialog.close(); });
+
+    const setOpen = open => {
+        menu.hidden = !open;
+        toggle.setAttribute('aria-expanded', open);
+    };
+    toggle.addEventListener('click', () => setOpen(menu.hidden));
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.friend-menu')) setOpen(false);
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') setOpen(false);
+    });
+
+    remove?.addEventListener('click', async () => {
+        if (!confirm(`Удалить ${remove.dataset.name} из друзей?`)) return;
+        remove.disabled = true;
+        try {
+            const r = await fetch(remove.dataset.url, {
+                method: 'POST',
+                headers: {'X-CSRFToken': '{{ csrf_token }}'},
+            });
+            const res = await r.json();
+            if (res.status === 'success') {
+                location.reload();
+                return;
+            }
+            alert(res.message || 'Ошибка');
+        } catch (e) {
+            console.error(e);
+            alert('Не удалось удалить из друзей');
+        }
+        remove.disabled = false;
+    });
 });
 </script>
 <script>

@@ -10,10 +10,11 @@
 - Фронтенд — шаблоны Django + чистые CSS/JS, без сборщика и без npm
 
 ## Команды
-Запускать через venv проекта (`venv\Scripts\python.exe`):
-- Сервер: `python manage.py runserver`
-- Тесты: `python manage.py test mfs` (~100 тестов, около 2 минут)
-- Миграции: `python manage.py makemigrations mfs` → `python manage.py migrate`
+Окружение — через uv (`pyproject.toml` + `uv.lock`, окружение в `.venv\`). После клонирования или правки зависимостей: `uv sync`.
+- Сервер: `uv run manage.py runserver`
+- Тесты: `uv run manage.py test mfs` (~156 тестов, около 2 минут)
+- Миграции: `uv run manage.py makemigrations mfs` → `uv run manage.py migrate`
+- Новая зависимость: `uv add <пакет>` (не через pip). Старая папка `venv\` и `requirements.txt` остались от прежней схемы.
 
 Настройки берутся из `.env` (образец — `example.env`). Для разработки `DJANGO_DEBUG=1`, `DJANGO_HTTPS=0`. Для публичного запуска через Cloudflare Tunnel — `DJANGO_DEBUG=0`, `DJANGO_HTTPS=1` и `runserver --insecure` (подробно в README).
 
@@ -29,6 +30,7 @@
   - `tests/` — тесты разложены так же, как `views/`; общая база в `tests/base.py`
 - `djang/templates/` — `base.html`, `base_mini.html`, `store/`, `users/`, `admin/`; частичные шаблоны начинаются с `_`
 - `djang/static/` — `css/style.css` (общие стили и токены в `:root`), отдельные CSS для страниц, `js/`, сезонные темы в `css/event/` и `js/event/`
+  - стили, которые нужны только одной странице, — в её файл: `profile.css`, `game.css`, `home.css`, `auth.css`, `news.css` (подключаются блоком `{% block page_css %}` — сразу после `style.css` и до тем) или `cart.css`, `library.css`, `settings.css` (блок `extra_head`, после тем)
 - `djang/media/` — загруженные файлы (в git не попадают)
 - `backups/` — копии базы перед миграциями (`db.backup-before-00NN.sqlite3`)
 
