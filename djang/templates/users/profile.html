@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load store_extras %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=1">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=5">{% endblock %}
 
-{% block title %}GameStore | Профиль{% endblock %}
+{% block title %}GameStore ➜ Профиль{% endblock %}
 
+{% block back_link %}{% endblock %}
 {% block content %}
 
 <main class="container profile-container">
@@ -12,6 +13,12 @@
  
         <!-- ===== МЕНЮ СЛЕВА ===== -->
         <aside class="profile-sidebar">
+            <!-- Назад туда, откуда пришли; черта под ней — отдельным элементом, чтобы не ездила вместе со ссылкой -->
+            <a href="{% url 'mfs:index' %}" class="settings-nav-link profile-back" id="profileBack" data-back>
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                Назад
+            </a>
+            <hr class="profile-sidebar-sep">
             <a href="#profile" class="settings-nav-link active" data-tab="profile">
                 <img src="{% static 'img/icons/profile.png' %}" alt="" class="nav-icon">
                 Профиль
@@ -61,7 +68,7 @@
                                 <!-- Удалить аватарку: видна в режиме правки, если аватарка есть; удаляется при «Сохранить» -->
                                 <input type="hidden" name="avatar_clear" id="avatarClear" value="">
                                 <button type="button" class="avatar-remove" id="avatarRemove" data-letter="{{ user.username|first|upper }}"
-                                        title="Удалить аватарку" aria-label="Удалить аватарку" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+                                        title="Удалить аватарку" aria-label="Удалить аватарку" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
                             </div>
  
                             <div class="profile-info">
@@ -299,7 +306,7 @@
                                     {% else %}<span>{{ item.profile.user.username|first|upper }}</span>{% endif %}
                                 </div>
                                 <div class="activity-info">
-                                    <h3>{{ item.profile.user.username }}</h3>
+                                    <h3>{% include 'users/_friend_name.html' with profile=item.profile %}</h3>
                                     <p class="profile-status">{{ item.profile.user|user_status }}</p>
                                 </div>
                                 <!-- Удалить из друзей — в профиле друга (кнопка «Вы друзья»), чтобы не нажать случайно -->
@@ -338,7 +345,33 @@
                     </div>
                 </section>
                 {% endif %}
- 
+
+                <!-- Заблокированные: разблокировать можно прямо здесь (и в настройках приватности) -->
+                <section class="profile-section" id="blocked">
+                    <div class="section-header"><h2>Заблокированные</h2></div>
+                    <div class="activity-list blocked-list">
+                        {% for block in blocked_users %}
+                        <div class="activity-item">
+                            <a href="{% url 'mfs:user_profile' block.blocked.username %}" class="activity-cover-2">
+                                {% if block.blocked.profile.avatar %}<img src="{{ block.blocked.profile.avatar.url }}" alt="" data-letter="{{ block.blocked.username|first|upper }}">
+                                {% else %}<span>{{ block.blocked.username|first|upper }}</span>{% endif %}
+                            </a>
+                            <a href="{% url 'mfs:user_profile' block.blocked.username %}" class="activity-info">
+                                <h3>{{ block.blocked.username }}</h3>
+                                <p class="profile-status">Заблокирован {{ block.created_at|date:"d b. Yг." }}</p>
+                            </a>
+                            <form method="post" action="{% url 'mfs:user_unblock' block.blocked.username %}" class="activity-time">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{% url 'mfs:profile' %}#friends">
+                                <button type="submit" class="buy-button btn-muted">Разблокировать</button>
+                            </form>
+                        </div>
+                        {% empty %}
+                        <p class="profile-status blocked-empty">Вы никого не блокировали. Заблокировать можно в меню на странице пользователя.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+
             </div>
             <!-- ================= /ДРУЗЬЯ ================= -->
  
@@ -639,7 +672,7 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const navLinks = document.querySelectorAll('.settings-nav-link');
+    const navLinks = document.querySelectorAll('.settings-nav-link[data-tab]');
     const tabs = document.querySelectorAll('.profile-tab');
 
     function switchTab(targetHash) {
@@ -650,7 +683,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Формируем правильный селектор: '#profile' -> '#tab-profile'
         const tabId = '#tab-' + targetHash.replace('#', '');
         
-        const activeLink = document.querySelector(`.settings-nav-link[href="${targetHash}"]`);
+        const activeLink = document.querySelector(`.settings-nav-link[data-tab][href="${targetHash}"]`);
         const activeTab = document.querySelector(tabId);
 
         if (activeLink && activeTab) {
@@ -703,6 +736,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const esc = s => String(s).replace(/[&<>"']/g, c =>
         ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+    // Ник с подсвеченным совпадением с запросом
+    function highlightMatch(text, query) {
+        const at = text.toLowerCase().indexOf(query.toLowerCase());
+        if (at < 0) return esc(text);
+        return esc(text.slice(0, at)) + `<mark>${esc(text.slice(at, at + query.length))}</mark>`
+            + esc(text.slice(at + query.length));
+    }
+
     async function post(url, data = {}) {
         const r = await fetch(url, {
             method: 'POST',
@@ -720,6 +761,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sent:     '<span class="search-badge-muted">Заявка отправлена</span>',
         received: '<span class="search-badge-muted">Хочет дружить</span>',
         friends:  '<span class="search-badge-muted">Уже друзья</span>',
+        blocked:  '<span class="search-badge-muted">Заблокирован</span>',
         closed:   '<span class="search-badge-muted">Не принимает заявки</span>',
     };
 
@@ -785,7 +827,6 @@ async function runSearch(q) {
 
         dropdown.innerHTML = data.users.map(u => {
             const username = esc(u.username);
-            const nickname = esc(u.nickname || u.username);
             const avatar = u.avatar
                 ? `<img src="${esc(u.avatar)}"
                         alt=""
@@ -803,7 +844,7 @@ async function runSearch(q) {
                         ${avatar}
 
                         <div class="search-result-info">
-                            <span class="search-title">${nickname}</span>
+                            <span class="search-title">${highlightMatch(u.nickname || u.username, q)}</span>
                             <span class="search-sub">@${username}</span>
                         </div>
                     </a>

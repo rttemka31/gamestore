@@ -202,8 +202,8 @@ class ReviewAdmin(admin.ModelAdmin):
 
 @admin.register(Gift)
 class GiftAdmin(admin.ModelAdmin):
-    list_display = ('game', 'sender', 'receiver', 'created_at', 'seen')
-    list_filter = ('seen',)
+    list_display = ('game', 'sender', 'receiver', 'created_at', 'deliver_at', 'delivered', 'seen')
+    list_filter = ('delivered', 'seen')
     search_fields = ('game__title', 'sender__username', 'receiver__username')
     list_select_related = ('game', 'sender', 'receiver')
     readonly_fields = ('created_at',)

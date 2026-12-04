@@ -135,28 +135,6 @@ body {
     justify-content: center;
 }
 
-.buy-button {
-    border: none;
-    background: var(--accent);
-    color: white;
-    padding: 11px 27px;
-    border-radius: var(--radius-sm);
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    cursor: pointer;
-    transition: transform var(--transition);
-    text-decoration: none;
-    outline: 1px solid transparent;
-
-    transition: transform 0.175s ease-out;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-}
-
-.buy-button:hover {
-    transform: scale(1.1);
-}
-
 @media (max-width: 900px) {
     .navbar {
         padding: 0 4%;

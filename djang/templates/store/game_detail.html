@@ -1,9 +1,9 @@
 {% extends 'base.html' %}
 {% load store_extras %}
 {% load static %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}?v=1">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}?v=3">{% endblock %}
 
-{% block title %}GameStore | {{ game.title }}{% endblock %}
+{% block title %}GameStore ➜ {{ game.title }}{% endblock %}
 
 {% block og_title %}{{ game.title }} — {% if game.discounted_price == 0 %}бесплатно{% else %}{{ game.discounted_price|floatformat:0 }}₴{% if game.discount > 0 %} (−{{ game.discount }}%){% endif %}{% endif %}{% endblock %}
 {% block og_description %}{% if game.discount > 0 %}Скидка {{ game.discount }}%: {{ game.discounted_price|floatformat:0 }}₴ вместо {{ game.price|floatformat:0 }}₴{% if game.discount_until %}, до {{ game.discount_until|date:"j E" }}{% endif %}. {% endif %}{{ game.description|truncatechars:200 }}{% endblock %}
@@ -190,31 +190,50 @@
             </div>
 
             {% if can_gift %}
-            <!-- Окно «Подарить другу»: игра сразу попадает в библиотеку друга -->
+            <!-- Окно «Подарить другу»: игра попадает в библиотеку друга сразу или в выбранное время -->
             <dialog class="gift-dialog" id="giftDialog" aria-labelledby="giftTitle">
                 <form method="post" action="{% url 'mfs:gift_game' game.id %}">
                     {% csrf_token %}
                     <h2 id="giftTitle">Подарить «{{ game.title }}»</h2>
+                    {% if scheduled_gifts %}
+                        <p class="gift-label">Запланированные подарки</p>
+                        <ul class="gift-scheduled">
+                            {% for gift in scheduled_gifts %}
+                                <li>
+                                    <span>{{ gift.receiver.username }} получит {{ gift.deliver_at|date:"j E в H:i" }}</span>
+                                    <button type="submit" class="gift-scheduled-cancel" form="giftCancel{{ gift.pk }}">Отменить</button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
                     {% if gift_friends %}
                         <p class="gift-label" id="giftFriendsLabel">Кому</p>
                         <div class="gift-friends" role="radiogroup" aria-labelledby="giftFriendsLabel">
                             {% for friend in gift_friends %}
                                 {% with profile=friend.profile %}
-                                <label class="gift-friend{% if friend.owns %} is-disabled{% endif %}">
-                                    <input type="radio" name="friend" value="{{ profile.user_id }}"{% if friend.owns %} disabled{% else %} required{% endif %}>
+                                <label class="gift-friend{% if friend.owns or friend.scheduled %} is-disabled{% endif %}">
+                                    <input type="radio" name="friend" value="{{ profile.user_id }}"{% if friend.owns or friend.scheduled %} disabled{% else %} required{% endif %}>
                                     {% if profile.avatar %}
                                         <img src="{{ profile.avatar.url }}" alt="" class="gift-friend-avatar" loading="lazy">
                                     {% else %}
                                         <span class="gift-friend-avatar" aria-hidden="true">{{ profile.user.username|first|upper }}</span>
                                     {% endif %}
-                                    <span class="gift-friend-name">{{ profile.nickname|default:profile.user.username }}</span>
-                                    {% if friend.owns %}<span class="gift-friend-note">Уже есть</span>{% endif %}
+                                    <span class="gift-friend-name">{% include 'users/_friend_name.html' %}</span>
+                                    {% if friend.owns %}<span class="gift-friend-note">Уже есть</span>
+                                    {% elif friend.scheduled %}<span class="gift-friend-note">Уже запланирован</span>{% endif %}
                                 </label>
                                 {% endwith %}
                             {% endfor %}
                         </div>
                         <label class="gift-label" for="giftMessage">Сообщение (необязательно)</label>
                         <textarea name="message" id="giftMessage" rows="3" maxlength="200" placeholder="Например: «С днём рождения!»"></textarea>
+                        <!-- Необязательно: вручить в выбранный день и час (время — киевское) -->
+                        <label class="gift-later">
+                            <input type="checkbox" id="giftLater" class="ui-check">
+                            Вручить позже
+                        </label>
+                        <input type="datetime-local" name="deliver_at" id="giftDeliverAt" class="gift-deliver-at"
+                               min="{{ gift_min_time }}" aria-label="Когда вручить подарок" hidden>
                         <div class="gift-actions">
                             <button type="button" class="buy-button btn-muted" data-gift-close>Отмена</button>
                             <button type="submit" class="buy-button"{% if not gift_available %} disabled{% endif %}>Подарить за {{ game.discounted_price|floatformat:0 }}₴</button>
@@ -227,6 +246,9 @@
                         </div>
                     {% endif %}
                 </form>
+                {% for gift in scheduled_gifts %}
+                    <form method="post" action="{% url 'mfs:gift_cancel' gift.pk %}" id="giftCancel{{ gift.pk }}" hidden>{% csrf_token %}</form>
+                {% endfor %}
             </dialog>
             {% endif %}
         </div>
@@ -351,6 +373,18 @@
         open.addEventListener('click', () => dialog.showModal());
         dialog.querySelectorAll('[data-gift-close]').forEach(btn => btn.addEventListener('click', () => dialog.close()));
         dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+
+        // «Вручить позже» показывает поле даты; без галочки подарок приходит сразу
+        const later = document.getElementById('giftLater');
+        const deliverAt = document.getElementById('giftDeliverAt');
+        if (later && deliverAt) {
+            later.addEventListener('change', () => {
+                deliverAt.hidden = !later.checked;
+                deliverAt.required = later.checked;
+                if (later.checked) deliverAt.focus();
+                else deliverAt.value = '';
+            });
+        }
     })();
 
     // Кнопки плеера показываем, когда видео подгрузило данные: иначе поверх нашего индикатора

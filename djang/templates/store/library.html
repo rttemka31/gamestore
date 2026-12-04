@@ -1,12 +1,13 @@
 {% extends 'base.html' %}
 {% load static store_extras %}
 
-{% block title %}GameStore | Библиотека{% endblock %}
+{% block title %}GameStore ➜ Библиотека{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/library.css' %}?v=44">
+    <link rel="stylesheet" href="{% static 'css/library.css' %}?v=46">
 {% endblock %}
 
+{% block back_link %}{% endblock %}{# библиотека — на весь экран, как приложение: строка «Назад» сдвинула бы её #}
 {% block content %}
 <div class="steam-container">
 

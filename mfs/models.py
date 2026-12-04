@@ -1,5 +1,5 @@
 from decimal import Decimal
-from django.db import models
+from django.db import models, transaction
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.urls import reverse
@@ -158,9 +158,10 @@ def expire_discounts(now=None):
         model.objects.filter(discount_until__lte=now).update(discount=0, discount_until=None)
 
 
-class DiscountExpiryMiddleware:
-    """Проверяет сроки скидок не чаще раза в минуту, чтобы не тратить запрос на каждую страницу."""
-    CACHE_KEY = 'discounts-checked'
+class ScheduledTasksMiddleware:
+    """Не чаще раза в минуту снимает истёкшие скидки и вручает подарки, время которых пришло.
+    Так не тратится запрос на каждую страницу, а отдельный планировщик не нужен."""
+    CACHE_KEY = 'scheduled-tasks-checked'
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -169,6 +170,7 @@ class DiscountExpiryMiddleware:
         from django.core.cache import cache
         if cache.add(self.CACHE_KEY, True, 60):
             expire_discounts()
+            deliver_due_gifts()
         return self.get_response(request)
 
 
@@ -424,6 +426,10 @@ class Gift(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Подарено")
     # Получатель ещё не видел уведомление о подарке
     seen = models.BooleanField(default=False, verbose_name="Просмотрен")
+    # Отложенный подарок: до deliver_at игры у получателя нет, вручает его deliver_due_gifts()
+    deliver_at = models.DateTimeField(null=True, blank=True, verbose_name="Вручить")
+    delivered = models.BooleanField(default=True, verbose_name="Вручён")
+    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Цена")
 
     class Meta:
         verbose_name = 'Подарок'
@@ -433,3 +439,76 @@ class Gift(models.Model):
     def __str__(self):
         sender = self.sender.username if self.sender else 'удалённый пользователь'
         return f'{sender} → {self.receiver.username}: {self.game.title}'
+
+    def deliver(self):
+        """Кладёт игру в библиотеку получателя. Вызывать внутри transaction.atomic()."""
+        self.game.owners.add(self.receiver)
+        UserLibrary.objects.get_or_create(
+            user=self.receiver, game=self.game, defaults={'price_paid': self.price},
+        )
+        Wishlist.games.through.objects.filter(wishlist__user=self.receiver, game=self.game).delete()
+
+
+def deliver_due_gifts(now=None):
+    """Вручает отложенные подарки, время которых пришло. Если игра у получателя к этому времени
+    уже есть или кто-то из двоих заблокировал другого, подарок отменяется."""
+    now = now or timezone.now()
+    due = Gift.objects.filter(delivered=False, deliver_at__lte=now).select_related('game', 'receiver')
+    for gift in due:
+        with transaction.atomic():
+            owned = gift.game.owners.filter(pk=gift.receiver_id).exists()
+            if owned or Block.between(gift.sender_id, gift.receiver_id):
+                gift.delete()
+                continue
+            gift.deliver()
+            gift.delivered = True
+            gift.seen = False
+            gift.save(update_fields=['delivered', 'seen'])
+
+
+class Block(models.Model):
+    """Блокировка: заблокированный не может добавить в друзья, подарить игру или написать
+    комментарий, а профиль того, кто его заблокировал, видит закрытым."""
+    blocker = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='blocks_made', verbose_name="Кто",
+    )
+    blocked = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='blocks_received', verbose_name="Кого",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Блокировка'
+        verbose_name_plural = 'Блокировки'
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(fields=['blocker', 'blocked'], name='unique_block'),
+        ]
+
+    def __str__(self):
+        return f'{self.blocker} ⛔ {self.blocked}'
+
+    @classmethod
+    def between(cls, user_a_id, user_b_id):
+        """Заблокировал ли кто-то из двоих другого."""
+        return cls.objects.filter(
+            models.Q(blocker_id=user_a_id, blocked_id=user_b_id)
+            | models.Q(blocker_id=user_b_id, blocked_id=user_a_id)
+        ).exists()
+
+
+class FriendNickname(models.Model):
+    """Свой ник для друга: его видит только тот, кто задал, рядом в скобках — настоящее имя."""
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='friend_nicknames')
+    friend = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    nickname = models.CharField(max_length=30, verbose_name="Ник")
+
+    class Meta:
+        verbose_name = 'Ник друга'
+        verbose_name_plural = 'Ники друзей'
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'friend'], name='unique_friend_nickname'),
+        ]
+
+    def __str__(self):
+        return f'{self.owner}: {self.friend} → {self.nickname}'

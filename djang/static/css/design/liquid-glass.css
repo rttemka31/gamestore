@@ -205,10 +205,21 @@ html[data-design="glass"] {
         color: #fff;
     }
 
-    /* При наведении стекло только светлеет — увеличение остаётся родным */
+    /* При наведении стекло светлеет, а вокруг появляется то же кольцо, что у всех кнопок.
+       Тень капли (--lg-drop) сохраняется: кольцо добавляется к ней, а не заменяет её */
     & .wishlist-btn:hover,
     & .lightbox-btn:not(.lightbox-close):hover {
         background: var(--lg-sheen), var(--lg-tint-hover);
+    }
+
+    @media (hover: hover) {
+        & :is(.wishlist-btn, .lightbox-btn:not(.lightbox-close)):hover {
+            box-shadow: 0 0 0 var(--btn-ring-width) var(--ring), var(--lg-drop);
+        }
+    }
+
+    & :is(.wishlist-btn, .lightbox-btn:not(.lightbox-close)):active {
+        box-shadow: 0 0 0 2px var(--ring-pressed), var(--lg-drop);
     }
 
     /* ---------- 2. Тёмное стекло: плашки поверх картинок и тёмных карточек ---------- */

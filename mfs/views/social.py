@@ -7,10 +7,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from ..models import Friendship, Game, Profile, ProfileComment, Review, ReviewVote, UserLibrary
-from .common import _favorites, _library_stats, _my_profile, _wall_context, _wishlist_games
+from ..models import (
+    Block, FriendNickname, Friendship, Game, Gift, Profile, ProfileComment, Review, ReviewVote, UserLibrary,
+)
+from .common import _favorites, _library_stats, _my_profile, _safe_url, _wall_context, _wishlist_games
 
 WALL_TEXT_LENGTH = 150
+NICKNAME_LENGTH = 30
 
 
 def _get_relation(me, other):
@@ -39,6 +42,11 @@ def friends_search(request):
         .order_by('user__username')[:8]
     )
 
+    # Кого я заблокировал — «Заблокирован»; кто заблокировал меня — для меня «не принимает заявки»
+    blocked_by_me = set(Block.objects.filter(blocker=request.user).values_list('blocked_id', flat=True))
+    blocked_me = set(Block.objects.filter(blocked=request.user).values_list('blocker_id', flat=True))
+    nicknames = dict(FriendNickname.objects.filter(owner=request.user).values_list('friend_id', 'nickname'))
+
     relations = {}
 
     for f in Friendship.objects.filter(
@@ -55,7 +63,11 @@ def friends_search(request):
     for p in profiles:
         f = relations.get(p.pk)
 
-        if f is None or f.status == Friendship.Status.REJECTED:
+        if p.user_id in blocked_by_me:
+            state = 'blocked'
+        elif p.user_id in blocked_me:
+            state = 'closed'
+        elif f is None or f.status == Friendship.Status.REJECTED:
             state = 'none' if p.allow_friend_requests else 'closed'
         elif f.status == Friendship.Status.ACCEPTED:
             state = 'friends'
@@ -64,7 +76,7 @@ def friends_search(request):
 
         users.append({
             'username': p.user.username,
-            'nickname': p.nickname or p.user.username,
+            'nickname': nicknames.get(p.user_id) or p.nickname or p.user.username,
             'avatar': p.avatar.url if p.avatar else '',
             'color': p.avatar_color or '#2a2a2a',
             'url': reverse('mfs:user_profile', args=[p.user.username]),
@@ -84,7 +96,7 @@ def friend_request(request):
     if not target or target.pk == me.pk:
         return JsonResponse({'status': 'error', 'message': 'Пользователь не найден.'}, status=400)
 
-    if target.profile_visibility == 'private':
+    if target.profile_visibility == 'private' or Block.between(me.user_id, target.user_id):
         return JsonResponse({'status': 'error', 'message': 'Пользователь не принимает заявки.'}, status=400)
 
     f = _get_relation(me, target)
@@ -135,8 +147,70 @@ def friend_remove(request, pk):
     """Удалить из друзей или отменить исходящую заявку."""
     me = _my_profile(request)
     f = get_object_or_404(Friendship, Q(sender=me) | Q(receiver=me), pk=pk)
+    other = f.receiver if f.sender_id == me.pk else f.sender
     f.delete()
+    _forget_nicknames(me.user_id, other.user_id)
     return JsonResponse({'status': 'success'})
+
+
+def _forget_nicknames(user_a_id, user_b_id):
+    """Ники, которые двое дали друг другу, — после удаления из друзей или блокировки они не нужны."""
+    FriendNickname.objects.filter(
+        Q(owner_id=user_a_id, friend_id=user_b_id) | Q(owner_id=user_b_id, friend_id=user_a_id)
+    ).delete()
+
+
+@login_required
+@require_POST
+def user_block(request, username):
+    """Заблокировать пользователя: дружба и заявки удаляются, отложенные подарки между вами отменяются."""
+    target = get_object_or_404(Profile.objects.select_related('user'), user__username=username)
+    back = reverse('mfs:user_profile', args=[target.user.username])
+    if target.user_id == request.user.pk:
+        return redirect(back)
+
+    me = _my_profile(request)
+    Block.objects.get_or_create(blocker=request.user, blocked=target.user)
+    Friendship.objects.filter(Q(sender=me, receiver=target) | Q(sender=target, receiver=me)).delete()
+    _forget_nicknames(request.user.pk, target.user_id)
+    Gift.objects.filter(
+        Q(sender=request.user, receiver=target.user) | Q(sender=target.user, receiver=request.user),
+        delivered=False,
+    ).delete()
+    messages.success(request, f'{target.user.username} заблокирован. Разблокировать можно в своём профиле, во вкладке «Друзья».')
+    return redirect(back)
+
+
+@login_required
+@require_POST
+def user_unblock(request, username):
+    target = get_object_or_404(Profile.objects.select_related('user'), user__username=username)
+    Block.objects.filter(blocker=request.user, blocked=target.user).delete()
+    messages.success(request, f'{target.user.username} разблокирован.')
+    return redirect(_safe_url(request, request.POST.get('next'), reverse('mfs:user_profile', args=[username])))
+
+
+@login_required
+@require_POST
+def friend_nickname(request, username):
+    """Свой ник для друга (видите только вы). Пустое поле возвращает настоящее имя."""
+    target = get_object_or_404(Profile.objects.select_related('user'), user__username=username)
+    back = reverse('mfs:user_profile', args=[target.user.username])
+    relation = _get_relation(_my_profile(request), target)
+    if relation is None or relation.status != Friendship.Status.ACCEPTED:
+        messages.error(request, 'Ник можно задать только другу.')
+        return redirect(back)
+
+    nickname = request.POST.get('nickname', '').strip()[:NICKNAME_LENGTH]
+    if nickname and nickname != target.user.username:
+        FriendNickname.objects.update_or_create(
+            owner=request.user, friend=target.user, defaults={'nickname': nickname},
+        )
+        messages.success(request, f'Теперь {target.user.username} у вас подписан как «{nickname}».')
+    else:
+        FriendNickname.objects.filter(owner=request.user, friend=target.user).delete()
+        messages.success(request, f'Возвращено настоящее имя: {target.user.username}.')
+    return redirect(back)
 
 
 @login_required
@@ -168,6 +242,16 @@ def user_profile(request, username):
     is_self = (state == 'self')
     visibility = target.profile_visibility
 
+    # Тот, кого заблокировали, видит профиль закрытым; тот, кто заблокировал, — кнопку «Разблокировать»
+    blocked_me = not is_self and Block.objects.filter(blocker=target.user, blocked=request.user).exists()
+    if not is_self and Block.objects.filter(blocker=request.user, blocked=target.user).exists():
+        state = 'blocked'
+    target.custom_nickname = ''
+    if state == 'friends':
+        target.custom_nickname = FriendNickname.objects.filter(
+            owner=request.user, friend=target.user,
+        ).values_list('nickname', flat=True).first() or ''
+
     # «Только я» значит только сам пользователь: администратор этот режим не обходит
     can_view = (
         is_self
@@ -176,12 +260,13 @@ def user_profile(request, username):
         or (visibility == 'friends' and state == 'friends')
     )
 
-    if not can_view:
+    if not can_view or blocked_me:
         return render(request, 'users/user_profile.html', {
             'target': target,
             'state': state,
             'friendship_id': relation.pk if relation else None,
             'restricted': True,
+            'blocked_me': blocked_me,
         })
 
     show_library = is_self or target.show_library

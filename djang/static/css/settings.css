@@ -610,30 +610,48 @@ h1 {
     margin-top: 20px;
 }
 
-.settings-slider {
+/* Тонкая дорожка и кружок. Через .settings-field — иначе перебивает общий стиль полей (высота 42px, рамка) */
+.settings-field .settings-slider {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
-    height: 5px;
-    margin-top: 10px;
+    height: 6px;
+    margin: 18px 0 4px;
+    padding: 0;
+    border: none;
     border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, .15);
+    background: rgba(255, 255, 255, .15); /* JS заливает акцентом до значения */
     outline: none;
+    cursor: pointer;
+}
+.settings-field .settings-slider:focus {
+    box-shadow: none;
 }
 .settings-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 22.5px; height: 22.5px;
+    width: 18px; height: 18px;
     border-radius: 50%;
     background: var(--text-primary);
     border: 3px solid var(--accent);
     cursor: pointer;
+    transition: transform 0.15s;
 }
 .settings-slider::-moz-range-thumb {
-    width: 22.5px; height: 22.5px;
+    width: 18px; height: 18px;
+    box-sizing: border-box;
     border-radius: 50%;
     background: var(--text-primary);
     border: 3px solid var(--accent);
     cursor: pointer;
+    transition: transform 0.15s;
+}
+.settings-slider:hover::-webkit-slider-thumb,
+.settings-slider:focus-visible::-webkit-slider-thumb {
+    transform: scale(1.2);
+}
+.settings-slider:hover::-moz-range-thumb,
+.settings-slider:focus-visible::-moz-range-thumb {
+    transform: scale(1.2);
 }
 .slider-labels {
     display: flex;
@@ -815,6 +833,35 @@ h1 {
     color: var(--text-secondary);
     background: var(--bg-card);
     border-radius: var(--radius-sm);
+}
+
+/* Значки Discord и Google — скругляются вместе с остальным сайтом (настройка «Скругление элементов») */
+.device-icon img {
+    border-radius: var(--radius-verysm);
+}
+
+/* Заблокированные: аватарка вместо значка устройства */
+.device-icon-avatar {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-weight: var(--text-semibold);
+    border-radius: 50%;
+}
+
+.device-icon-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
+}
+
+a.device-name {
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+a.device-name:hover {
+    color: var(--accent-text);
 }
 
 .device-icon-legacy {

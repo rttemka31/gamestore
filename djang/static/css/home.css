@@ -100,37 +100,99 @@
    АДАПТИВ
 ========================= */
 
-@media (max-width: 900px) {
-    .search-area {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px;
-    }
-}
-
 /* =========================
-   SEARCH
+   ПАНЕЛЬ МАГАЗИНА: разделы каталога слева, поиск справа
 ========================= */
 
-.search-box-container {
-    position: relative;
-    width: 100%;
-    max-width: 500px; /* Ограничиваем максимальную ширину строки поиска */
-    margin-bottom: -20px; /* Добавляем отступ снизу для визуального разделения */
-}
-
-.search-area {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: var(--title-gap);
-}
-
-.search-area h1 {
-    margin: 0;
-    color: white;
+.store-title {
+    margin: 0 0 var(--title-gap);
+    color: var(--text-primary);
     font-size: calc(32px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
+}
+
+.store-bar {
+    position: relative;
+    z-index: 5; /* выпадающий поиск — поверх «Игры недели» */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--padding-md);
+    padding: 8px;
+    background: var(--bg-card);
+    border: 2px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.store-bar-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+/* Раздел — высотой с поле поиска, со значком; при наведении — акцентный цвет, как ссылки в шапке */
+.store-bar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 16px;
+    color: var(--text-secondary);
+    font-size: calc(15px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    transition: background 0.2s, color 0.2s;
+}
+
+.store-bar-link .ui-icon {
+    width: 16px;
+    height: 16px;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.store-bar-link:hover,
+.store-bar-link:focus-visible {
+    color: var(--accent-text);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.store-bar-link:hover .ui-icon,
+.store-bar-link:focus-visible .ui-icon {
+    opacity: 1;
+}
+
+.store-bar .search-box-container {
+    position: relative;
+    flex: 0 1 420px;
+    min-width: 0;
+}
+
+.store-bar .search-box {
+    width: 100%;
+    box-shadow: none;
+}
+
+/* Результаты шире самого поля, чтобы названия не обрезались; прижаты к правому краю */
+.store-bar .search-results {
+    left: auto;
+    right: 0;
+    width: max(100%, min(580px, calc(100vw - 32px)));
+}
+
+@media (max-width: 900px) {
+    .store-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .store-bar .search-box-container {
+        flex-basis: auto;
+    }
 }
 
 /* =========================
@@ -198,20 +260,19 @@
 ========================================================= */
 
 @media (max-width: 768px) {
-    /* Поиск */
-    .search-area {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-    }
-
-    .search-area h1 {
+    .store-title {
         font-size: calc(24px * var(--font-scale, 1));
     }
 
-    .search-box-container {
-        max-width: 100%;
-        margin-bottom: 0;
+    /* Разделы — в одну строку с прокруткой, чтобы панель не разрасталась */
+    .store-bar-links {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .store-bar-link {
+        flex-shrink: 0;
     }
 
     .featured-info {
@@ -232,8 +293,7 @@
 }
 
 @media (max-width: 600px) {
-    /* ----- Поиск ----- */
-    .search-area h1 {
+    .store-title {
         font-size: 24px;
     }
 
@@ -301,7 +361,7 @@
 }
 
 @media (max-width: 380px) {
-    .search-area h1 {
+    .store-title {
         font-size: 24px;
     }
 

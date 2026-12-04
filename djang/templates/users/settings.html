@@ -2,10 +2,10 @@
 {% load static socialaccount %}
 {% load l10n %}
 
-{% block title %}GameStore | Настройки{% endblock %}
+{% block title %}GameStore ➜ Настройки{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/settings.css' %}?v=28">
+    <link rel="stylesheet" href="{% static 'css/settings.css' %}?v=30">
 
     {% if user.is_authenticated and user.profile.accent_color %}
     <style>
@@ -157,7 +157,7 @@
                             
                                 <label for="avatarInput" class="avatar-overlay" id="avatarOverlay" style="font-size: 24px;" aria-label="Сменить аватарку">{% include 'store/_icon.html' with name='camera' %}</label>
                                 <button type="button" class="avatar-remove" id="avatarRemove" data-letter="{{ user.username|first|upper }}"
-                                        title="Удалить аватарку" aria-label="Удалить аватарку"{% if not user.profile.avatar %} hidden{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+                                        title="Удалить аватарку" aria-label="Удалить аватарку"{% if not user.profile.avatar %} hidden{% endif %}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
                             </div>
                             <input type="file" name="avatar" id="avatarInput" accept="image/*" style="display: none;">
                             <input type="hidden" name="avatar_clear" id="avatarClear" value="">

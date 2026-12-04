@@ -241,6 +241,44 @@ textarea {
     padding: 20px 0 100px;
 }
 
+/* «Назад» над страницей: строка без нижнего отступа, сама страница начинается чуть ближе */
+.page-back-row {
+    padding: 16px 0 0;
+}
+
+.page-back-row + .container {
+    padding-top: 8px;
+}
+
+.page-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px 6px 4px;
+    color: var(--text-secondary);
+    font-size: calc(15px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    transition: color 0.2s, background 0.2s;
+}
+
+.page-back-icon {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.2s;
+}
+
+.page-back:hover,
+.page-back:focus-visible {
+    color: var(--accent-text);
+    background: var(--bg-card);
+}
+
+.page-back:hover .page-back-icon {
+    transform: translateX(-3px);
+}
+
 /* =========================
    FEATURED GAME
 ========================= */
@@ -720,37 +758,58 @@ html[data-motion="reduced"] .auth-showcase-track {
     transform: translateX(-50%) translateY(6px);
 }
 
-.user-dropdown-menu .logout-item {
-    display: block;
-    padding: 12px 16px;
-    color: var(--text-secondary);
-    text-decoration: none !important;
+/* Все выпадающие меню выглядят одинаково: меню пользователя в шапке, ⚙ в библиотеке, «Вы друзья ▾» в профиле.
+   Пункты — скруглённые плашки внутри рамки; опасные (выйти, удалить, заблокировать) — красным текстом,
+   при наведении заливаются красным */
+.user-dropdown-menu,
+.dropdown-menu,
+.friend-menu-list {
+    padding: 4px;
+    background-color: var(--bg-secondary);
+    border: 2px solid var(--border);
     border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-lg);
+}
+
+.user-dropdown-menu .admin-item,
+.user-dropdown-menu .logout-item,
+.dropdown-item,
+.friend-menu-item,
+.friend-menu-danger {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    border-radius: var(--radius-verysm);
+    font-family: inherit;
     font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-regular);
+    font-weight: var(--text-semibold);
+    text-decoration: none !important;
+    white-space: nowrap;
+    cursor: pointer;
     transition: background 0.2s, color 0.2s;
 }
 
-.user-dropdown-menu .logout-item:hover {
-    background-color: var(--danger);
+.user-dropdown-menu .admin-item:hover,
+.dropdown-item:hover,
+.friend-menu-item:hover {
     color: var(--text-primary);
-}
-
-.user-dropdown-menu .admin-item {
-    display: block;
-    padding: 12px 16px;
-    color: var(--text-secondary);
-    text-decoration: none !important;
-    border-radius: var(--radius-sm);
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-regular);
-    transition: background 0.2s, color 0.2s, filter 0.2s;
-}
-
-.user-dropdown-menu .admin-item:hover {
-    filter: brightness(1.10);
     background-color: var(--bg-card-hover);
+}
+
+.user-dropdown-menu .logout-item,
+.dropdown-item.delete-item,
+.friend-menu-danger {
+    color: var(--danger-text);
+}
+
+.user-dropdown-menu .logout-item:hover,
+.dropdown-item.delete-item:hover,
+.friend-menu-danger:hover {
     color: var(--text-primary);
+    background-color: var(--danger);
 }
 
 /* =========================
@@ -759,68 +818,155 @@ html[data-motion="reduced"] .auth-showcase-track {
 
 .search-results {
     position: absolute;
-    top: calc(100% + 5px);
+    top: calc(100% + 8px);
     left: 0;
-    width: 100%; /* Если нужно сделать ширину фиксированной (как в корзине), укажите: min-width: 600px; */
-    background-color: var(--bg-primary);
+    width: 100%;
+    max-height: min(480px, 70vh);
+    overflow-y: auto;
+    padding: 8px;
+    background-color: var(--bg-secondary);
     border: 2px solid var(--border);
     border-radius: var(--radius-md);
-    z-index: 3;
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    z-index: 30;
     box-sizing: border-box;
 }
 
+/* Строка результата: обложка/аватарка, название с подписью, справа цена или кнопка */
 .search-result-item {
-    height: 130px; /* Жесткая фиксированная высота */
-    background: var(--bg-surface);
-    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 10px;
     color: var(--text-secondary);
-    border-bottom: 2px solid var(--border);
-    box-sizing: border-box; /* Гарантирует, что padding входит в 130px высоты */
-}
-
-.search-result-item:last-child {
-    border-bottom: none;
-}
-
-.search-result-item:hover {
-    background: var(--bg-card);
-    filter: brightness(1.10);
-}
-
-.search-result-item img {
-    width: 200px;
-    height: 100px;
-    object-fit: cover;
+    text-decoration: none;
+    border: 2px solid transparent;
     border-radius: var(--radius-sm);
-    margin-right: 15px; /* Отступ до текста */
-    flex-shrink: 0;
+    transition: background 0.2s, border-color 0.2s;
 }
 
-.search-result-info h2 {
-    font-weight: var(--text-regular);
-    color: var(--text-primary);
-    /* Если название слишком длинное — оно скроется в три точки */
-    white-space: nowrap;
+.search-result-item + .search-result-item {
+    margin-top: 4px;
+}
+
+.search-result-item:hover,
+.search-result-item:focus-visible {
+    background: var(--bg-card);
+    border-color: var(--border);
+    outline: none;
+}
+
+.search-result-item.search-empty {
+    justify-content: center;
+    padding: 18px;
+    color: var(--text-muted);
+}
+
+.search-result-item.search-empty:hover {
+    background: none;
+    border-color: transparent;
+}
+
+.search-cover-wrapper {
+    flex: 0 0 120px;
+    height: 56px;
     overflow: hidden;
-    text-overflow: ellipsis;
-
-    margin:
-        0 0 8px;
-    font-size: calc(18px * var(--font-scale, 1));
+    background: var(--bg-card);
+    border-radius: var(--radius-sm);
 }
 
-.search-result-info .search-price {
-    color: white;
-    font-size: calc(18px * var(--font-scale, 1));
+.search-cover-wrapper img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+}
+
+.search-result-item:hover .search-cover-wrapper img {
+    transform: scale(1.06);
+}
+
+.search-result-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.search-title {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Совпадение с запросом в названии */
+.search-title mark {
+    color: var(--accent-text);
+    background: none;
+}
+
+.search-sub {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: calc(13px * var(--font-scale, 1));
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.search-price-block {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.search-price-block .badge.badge-discount {
+    padding: 3px 8px;
+    font-size: calc(13px * var(--font-scale, 1));
 }
 
 .search-price-block .search-price {
-    color: white;
-    font-size: calc(18px * var(--font-scale, 1));
+    color: var(--text-primary);
+    font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
+}
+
+/* Строка с кнопкой (поиск друзей): ссылкой служит левая часть */
+.search-result-link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* «Все результаты» внизу списка */
+.search-results-all {
+    display: block;
+    margin-top: 8px;
+    padding: 10px;
+    color: var(--accent-text);
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    text-align: center;
+    text-decoration: none;
+    background: var(--bg-card);
+    border-radius: var(--radius-sm);
+    transition: background 0.2s;
+}
+
+.search-results-all:hover {
+    background: var(--bg-card-hover);
 }
 
 .search-box .clear-search-btn {
@@ -853,19 +999,17 @@ html[data-motion="reduced"] .auth-showcase-track {
 }
 
 .search-price-block .old-price {
-    font-size: calc(12px * var(--font-scale, 1));
+    font-size: calc(13px * var(--font-scale, 1));
     color: var(--text-muted);
     text-decoration: line-through;
-    line-height: 1;
 }
 
-/* Правая часть (Бейджи и Цена) */
+/* Правая часть: цена или кнопка */
 .search-result-right {
-    margin-left: auto; /* Прижимает весь блок вправо */
-    flex-direction: column;
-    gap: 10px;
+    display: flex;
+    align-items: center;
     flex-shrink: 0;
-    padding-left: 15px;
+    margin-left: auto;
 }
 
 .search-box {
@@ -944,23 +1088,6 @@ html[data-motion="reduced"] .auth-showcase-track {
 
 .news-badge-container {
     margin-bottom: var(--padding-sm2);
-}
-
-.search-price-block {
-    display: flex;
-    flex-direction: column; /* Ставит старую цену над новой */
-    align-items: flex-end;  /* Выравнивает цены по правому краю */
-    justify-content: center;
-    flex: 1;
-    min-width: 0;
-    padding: 0 0px;
-    gap: 10px;
-}
-
-.search-badges {
-    display: flex;
-    align-items: center;
-    gap: 10px;
 }
 
 .search-box button {
@@ -1578,75 +1705,6 @@ body.no-blur * {
     opacity: 0.85;
 }
 
-/* ===== FRIEND SEARCH: выпадающий список результатов ===== */
-
-.search-result-item {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    width: 100%;
-    min-width: 0;
-    min-height: 60px;
-    padding: 9px 14px;
-    border-radius: var(--radius-md);
-    transition: background .15s;
-}
-
-.search-result-link {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex: 1 1 auto;
-    min-width: 0;
-    color: inherit;
-    text-decoration: none;
-}
-
-.search-result-info {
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    min-width: 0;
-}
-
-.search-title,
-.search-sub {
-    display: block;
-    overflow: hidden;
-    line-height: 1.5;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.search-title {
-    margin:
-        0 0 10px;
-    color: var(--text-primary);
-    font-size: calc(18px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-
-.search-result-right {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: flex-end;
-}
-
-.search-empty {
-    justify-content: center;
-    min-height: 48px;
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-    text-align: center;
-}
-
-@media (max-width: 480px) {
-    .search-result-item,
-    .search-result-link { gap: 8px; }
-}
 
 /* =========================================================
    МОБИЛЬНАЯ ВЕРСИЯ (только классы из index.html)
@@ -1682,12 +1740,6 @@ body.no-blur * {
 
     .search-box input {
         font-size: 16px; /* 16px — чтобы iOS не зумил страницу при фокусе */
-    }
-
-    .search-badges {
-        gap: 5px;
-        flex-wrap: wrap;
-        justify-content: flex-end;
     }
 
     /* ----- Игра недели ----- */
@@ -1960,7 +2012,8 @@ a.filter-option {
     margin: 0;
 }
 
-.filter-option input[type="checkbox"] {
+.filter-option input[type="checkbox"],
+.ui-check {
     appearance: none;
     -webkit-appearance: none;
     display: grid;
@@ -1974,11 +2027,14 @@ a.filter-option {
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.filter-option:hover input[type="checkbox"] {
+.filter-option:hover input[type="checkbox"],
+.ui-check:hover,
+label:hover > .ui-check {
     border-color: var(--accent);
 }
 
-.filter-option input[type="checkbox"]::after {
+.filter-option input[type="checkbox"]::after,
+.ui-check::after {
     content: '';
     width: 5px;
     height: 9px;
@@ -1990,12 +2046,14 @@ a.filter-option {
     transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.filter-option input[type="checkbox"]:checked {
+.filter-option input[type="checkbox"]:checked,
+.ui-check:checked {
     background: var(--accent);
     border-color: var(--accent);
 }
 
-.filter-option input[type="checkbox"]:checked::after {
+.filter-option input[type="checkbox"]:checked::after,
+.ui-check:checked::after {
     opacity: 1;
     transform: rotate(45deg) scale(1);
 }
@@ -2424,6 +2482,7 @@ html[data-motion="reduced"] *::after {
     .user-dropdown-menu {
         position: static;
         min-width: 0;
+        padding: 0;
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
@@ -3264,6 +3323,62 @@ html[data-hints="off"] .hint {
     }
 }
 
+/* Окно-диалог: «Подарить другу» на странице игры, «Ник друга» в профиле */
+.gift-dialog {
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: var(--padding-md);
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+}
+
+.gift-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.gift-dialog h2 {
+    margin: 0 0 var(--padding-sm2);
+    font-size: calc(20px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    overflow-wrap: anywhere;
+}
+
+.gift-label {
+    display: block;
+    margin: 0 0 6px;
+    color: var(--text-secondary);
+    font-size: calc(14px * var(--font-scale, 1));
+}
+
+/* Поля ввода в окне */
+.gift-dialog input[type="text"],
+.gift-dialog input[type="datetime-local"] {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    color: var(--text-primary);
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    color-scheme: dark;
+    outline: none;
+}
+
+.gift-dialog input[type="text"]:focus,
+.gift-dialog input[type="datetime-local"]:focus {
+    border-color: var(--accent);
+}
+
+/* Настоящее имя рядом со своим ником друга */
+.nick-original {
+    color: var(--text-muted);
+    font-weight: var(--text-regular);
+}
+
 .gift-actions {
     display: flex;
     flex-wrap: wrap;
@@ -3644,30 +3759,19 @@ html[data-hints="off"] .hint {
         padding-top: 15px;
     }
 
-    /* Выпадающие результаты поиска */
+    /* Выпадающие результаты поиска: обложка и отступы поменьше */
     .search-result-item {
-        height: auto;
-        min-height: 50px;
-        padding: var(--padding-sm);
-        gap: 8px;
+        gap: 10px;
+        padding: 8px;
     }
 
-    .search-title {
-        font-size: 14px;
-        margin: 0;
+    .search-cover-wrapper {
+        flex-basis: 88px;
+        height: 41px;
     }
 
-    .search-result-right {
-        padding-left: 6px;
-        gap: 6px;
-    }
-
-    .search-price-block {
-        gap: 5px;
-    }
-
-    .search-price-block .search-price {
-        font-size: 14px;
+    .search-price-block .old-price {
+        display: none;
     }
 
     .price-block-lg .price {

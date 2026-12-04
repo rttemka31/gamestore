@@ -9,8 +9,8 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from ..models import Collection, Game, Genre, News, NewsLike, Profile, ReviewVote
-from .common import _friend_profiles, _my_profile, _user_game_state, _with_likes
+from ..models import Collection, Game, Genre, Gift, News, NewsLike, Profile, ReviewVote
+from .common import _friend_profiles, _my_profile, _user_game_state, _with_likes, _with_nicknames
 
 
 CATALOG_PAGE_SIZE = 12
@@ -49,17 +49,30 @@ def _pick_featured_game(now=None):
     return Game.objects.get(pk=game_id), next_monday.isoformat()
 
 
+HOME_COLLECTION_SIZE = 6  # столько игр подборки на главной, все — в каталоге
+STORE_LINK_ICONS = {'free': 'gift', 'sale': 'tag', 'new': 'star'}  # разделы каталога в панели магазина
+
+
 def home(request):
     collections = Collection.objects.prefetch_related(
         Prefetch('game_products', queryset=Game.objects.prefetch_related('genres'))
     )
+    shown = []
+    for collection in collections:
+        games = list(collection.game_products.all())
+        if games:  # подборки без игр не показываем, чтобы не было пустых секций
+            collection.home_games = games[:HOME_COLLECTION_SIZE]
+            shown.append(collection)
     featured_game, next_rotation_iso = _pick_featured_game()
 
     return render(request, 'store/index.html', {
         'featured_game': featured_game,
         'next_rotation_iso': next_rotation_iso,
-        # Подборки без игр не показываем, чтобы не было пустых секций
-        'collections': [c for c in collections if c.game_products.all()],
+        'collections': shown,
+        'store_links': [('Все игры', '', 'grid')] + [
+            (label, key, STORE_LINK_ICONS[key])
+            for key, (label, _) in _catalog_categories().items() if key in STORE_LINK_ICONS
+        ],
         **_user_game_state(request),
     })
 
@@ -202,16 +215,23 @@ def game_detail(request, game_id):
     for review in reviews:
         review.user._is_developer = review.user_is_developer
 
-    # Подарить можно только платную игру; друзья, у которых она уже есть, показаны, но выбрать их нельзя
+    # Подарить можно только платную игру; друзья, у которых она уже есть (или уже запланирована
+    # в подарок), показаны, но выбрать их нельзя
     can_gift = request.user.is_authenticated and game.discounted_price > 0
-    gift_friends = []
+    gift_friends, scheduled_gifts = [], []
     if can_gift:
-        friends = _friend_profiles(_my_profile(request))
-        owners = set(game.owners.filter(pk__in=[p.user_id for p in friends]).values_list('pk', flat=True))
+        friends = _with_nicknames(request.user, _friend_profiles(_my_profile(request)))
+        ids = [p.user_id for p in friends]
+        owners = set(game.owners.filter(pk__in=ids).values_list('pk', flat=True))
+        pending = set(Gift.objects.filter(game=game, receiver_id__in=ids, delivered=False)
+                      .values_list('receiver_id', flat=True))
         gift_friends = sorted(
-            ({'profile': p, 'owns': p.user_id in owners} for p in friends),
-            key=lambda f: (f['owns'], (f['profile'].nickname or f['profile'].user.username).casefold()),
+            ({'profile': p, 'owns': p.user_id in owners, 'scheduled': p.user_id in pending} for p in friends),
+            key=lambda f: (f['owns'] or f['scheduled'],
+                           (f['profile'].custom_nickname or f['profile'].user.username).casefold()),
         )
+        scheduled_gifts = list(Gift.objects.filter(sender=request.user, game=game, delivered=False)
+                               .select_related('receiver').order_by('deliver_at'))
 
     return render(request, 'store/game_detail.html', {
         'game': game,
@@ -223,7 +243,9 @@ def game_detail(request, game_id):
         'my_review': my_review,
         'can_gift': can_gift,
         'gift_friends': gift_friends,
-        'gift_available': any(not f['owns'] for f in gift_friends),
+        'gift_available': any(not (f['owns'] or f['scheduled']) for f in gift_friends),
+        'scheduled_gifts': scheduled_gifts,
+        'gift_min_time': timezone.localtime().strftime('%Y-%m-%dT%H:%M'),
         **_user_game_state(request),
     })
 

@@ -1,19 +1,25 @@
 {% extends 'base.html' %}
 {% load static store_extras %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}?v=1">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}?v=3">{% endblock %}
 
-{% block title %}GameStore | Магазин{% endblock %}
+{% block title %}GameStore ➜ Магазин{% endblock %}
 
-    {% block content %}
+    {% block back_link %}{% endblock %}
+{% block content %}
     <!-- Основной контейнер -->
     <main class="container">
 
-        <!-- Поиск -->
-        <div class="search-area">
-    <h1>Магазин игр</h1>
-        <div class="search-box-container">
+        <h1 class="store-title">Магазин игр</h1>
 
-            <!-- 1. Сама поисковая строка (только инпут и кнопки) -->
+        <!-- Панель магазина: разделы каталога и поиск -->
+        <nav class="store-bar" aria-label="Разделы магазина">
+            <div class="store-bar-links">
+                {% for label, key, icon in store_links %}
+                    <a href="{% url 'mfs:catalog' %}{% if key %}?category={{ key }}{% endif %}" class="store-bar-link">{% include 'store/_icon.html' with name=icon %}{{ label }}</a>
+                {% endfor %}
+            </div>
+
+        <div class="search-box-container">
             <form class="search-box" action="{% url 'mfs:catalog' %}" method="get">
                 <input type="search" id="game-search-input" name="q" aria-label="Поиск по магазину" placeholder="Поиск по магазину..." autocomplete="off"
                        data-search-url="{% url 'mfs:game_search_ajax' %}">
@@ -26,11 +32,10 @@
                 </button>
             </form>
 
-            <!-- 2. Выпадающий блок (результаты вставляются СЮДА) -->
+            <!-- Выпадающий список результатов (store.js) -->
             <div id="search-results-dropdown" class="search-results" style="display: none;"></div>
-
         </div>
-    </div>
+        </nav>
 
         <!-- Игра недели -->
         {% if featured_game %}
@@ -107,7 +112,7 @@
             </div>
 
             <div class="games-grid">
-                {% for game in collection.game_products.all %}
+                {% for game in collection.home_games %}
                 {% include 'store/_game_card.html' %}
                 {% endfor %}
             </div>

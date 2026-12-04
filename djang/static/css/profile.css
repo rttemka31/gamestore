@@ -140,6 +140,38 @@ html[data-design="glass"] .profile-card::after {
 .profile-actions {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
+}
+
+/* «Вы друзья» — стрелка поворачивается, пока меню открыто; открытая кнопка подсвечена рамкой */
+.friend-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 2px solid transparent;
+}
+
+.friend-menu-caret {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.2s;
+}
+
+.friend-menu-toggle[aria-expanded="true"] {
+    border-color: var(--accent);
+}
+
+.friend-menu-toggle[aria-expanded="true"] .friend-menu-caret {
+    transform: rotate(180deg);
+}
+
+/* Кнопка «⋯» рядом с главной кнопкой — квадратная */
+.profile-actions .friend-menu-toggle[aria-label] {
+    min-width: 46px;
+    padding-inline: 12px;
+    font-size: calc(20px * var(--font-scale, 1));
+    line-height: 1;
 }
 
 .profile-stats {
@@ -218,6 +250,16 @@ html[data-design="glass"] .profile-card::after {
 .activity-item:hover {
     background: var(--bg-card-hover);
     box-shadow: var(--shadow-md);
+}
+
+/* «Отменить», «Принять», «Разблокировать» — темнее карточки, чтобы не сливаться с ней при наведении */
+.activity-item .buy-button.btn-muted {
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+}
+
+.activity-item .buy-button.btn-muted:hover {
+    border-color: var(--accent);
 }
 
 .activity-cover img,
@@ -366,120 +408,23 @@ html[data-design="glass"] .profile-card::after {
 }
 
 #friendSearchResults {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-height: 340px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    box-sizing: border-box;
-
-    display: none;
-    padding: var(--space-2);
-    background: var(--bg-primary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
-
-    z-index: 50; /* Выше содержимого страницы, но ниже шапки сайта */
-}
-
-#friendSearchResults[style*="display: block"] {
-    display: block;
-}
-
-#friendSearchResults .search-result-item {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-width: 0;
-    min-height: 130px;
-    box-sizing: border-box;
-    border-radius: var(--radius-md);
-    transition: background .15s;
-}
-
-#friendSearchResults .search-result-link {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex: 1;
-    min-width: 0;
-    color: inherit;
-    text-decoration: none;
-}
-
-#friendSearchResults .search-avatar-ph,
-#friendSearchResults .search-result-item img {
-    flex: 0 0 75px;
-    width: 75px;
-    height: 75px;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-#friendSearchResults .search-avatar-ph {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bg-secondary);
-    font-weight: var(--text-semibold);
-    font-size: calc(16px * var(--font-scale, 1));
-}
-
-#friendSearchResults .search-result-info {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-}
-
-#friendSearchResults .search-sub,
-#friendSearchResults .search-badge-muted {
-    display: block;
-    margin-top: 0px;
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-}
-
-#friendSearchResults button {
-    border-radius: var(--radius-sm);
+    z-index: 50; /* выше содержимого страницы, но ниже шапки сайта */
 }
 
 #friendSearchResults:empty {
     display: none !important;
 }
 
-/* ===== FRIEND SEARCH: выпадающий список результатов ===== */
-
-/* Результаты: обычный блок под полем */
-#friendSearchResults.search-results {
-    position: absolute;
-    width: 100%;
-    max-height: 260px;
-    margin: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    background: var(--bg-primary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: none;
-}
-
-#friendSearchResults[style*="display: none"] {
-    display: none !important;
-}
-
-#friendSearchResults .search-result-item:hover {
-    background: var(--bg-secondary);
+#friendSearchResults .friend-add-btn,
+#friendSearchResults button {
+    border-radius: var(--radius-sm);
 }
 
 .search-avatar,
 .search-avatar-ph {
-    flex: 0 0 75px;
-    width: 75px;
-    height: 75px;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     object-fit: cover;
 }
@@ -493,16 +438,9 @@ html[data-design="glass"] .profile-card::after {
     font-weight: var(--text-semibold);
 }
 
-.search-sub {
-    color: var(--text-muted);
-    font-size: calc(16px * var(--font-scale, 1));
-}
-
 .friend-add-btn {
     flex-shrink: 0;
 }
-
-.friend-add-btn:hover { filter: brightness(1.1); }
 
 .search-badge-muted {
     color: var(--text-muted);
@@ -523,13 +461,6 @@ html[data-design="glass"] .profile-card::after {
 
     .profile-stat:not(:last-child) {
         padding-right: var(--padding-sm2);
-    }
-
-    .search-avatar,
-    .search-avatar-ph {
-        flex-basis: 50px;
-        width: 50px;
-        height: 50px;
     }
 
     .friend-add-btn { padding: 7px 10px; font-size: 14px; }
@@ -556,7 +487,6 @@ html[data-design="glass"] .profile-card::after {
     white-space: nowrap;
 
     box-sizing: border-box;
-    transform: none;
 }
 
 /* =========================
@@ -735,40 +665,59 @@ html[data-design="glass"] .profile-card::after {
     position: relative;
 }
 
+/* Вид меню и пунктов — общий, в style.css */
 .friend-menu-list {
     position: absolute;
     top: calc(100% + var(--space-2));
     right: 0;
     z-index: 20;
     min-width: 100%;
-    padding: var(--space-1);
-    background: var(--bg-secondary);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-lg);
+}
+
+/* Заблокированные во вкладке «Друзья» */
+.blocked-list a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.blocked-list form {
+    margin: 0;
+}
+
+.blocked-empty {
+    margin: 0;
+}
+
+/* «Назад» в меню профиля: обычный пункт, от вкладок отделён чертой, которая стоит на месте */
+.profile-back {
+    color: var(--text-secondary);
+}
+
+.profile-sidebar-sep {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--border-subtle);
+    border: none;
+}
+
+/* Открытое меню не обрезается краем карточки (у скрытого профиля карточка низкая) */
+.profile-card:has(.friend-menu-list:not([hidden])) {
+    position: relative;
+    z-index: 30;
+    overflow: visible;
 }
 
 .friend-menu-list[hidden] {
     display: none;
 }
 
+.friend-menu-item,
 .friend-menu-danger {
-    display: block;
-    width: 100%;
-    padding: 10px 14px;
-    color: var(--danger-text);
-    background: none;
-    border: none;
-    border-radius: var(--radius-sm);
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    white-space: nowrap;
     text-align: left;
-    cursor: pointer;
 }
 
-.friend-menu-danger:hover {
-    background: var(--bg-card-hover);
+.friend-menu-list form {
+    margin: 0;
 }
 
 .owned-game img {
@@ -818,15 +767,6 @@ html[data-design="glass"] .profile-card::after {
 ========================= */
 
 @media (max-width: 600px) {
-    #friendSearchResults .search-result-item {
-        gap: 8px;
-        padding: 8px;
-    }
-
-    #friendSearchResults .search-result-link {
-        gap: 8px;
-    }
-
     #friendSearchResults button,
     #friendSearchResults .friend-add-btn {
         padding: 7px 9px;
@@ -848,8 +788,12 @@ html[data-design="glass"] .profile-card::after {
         flex-basis: 100%;
     }
 
-    .profile-actions .buy-button,
-    .profile-actions > div {
+    .profile-actions > .buy-button,
+    .profile-actions > form,
+    .profile-actions > form .buy-button,
+    .profile-actions > .friend-menu:only-child,
+    .profile-actions > .friend-menu:only-child .buy-button {
+        flex: 1;
         width: 100%;
         margin: 0;
     }

@@ -22,14 +22,15 @@ from django.urls import reverse
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 
-from ..models import Friendship, Game, News, Profile, Review, UserLibrary
+from ..models import Block, Friendship, Game, News, Profile, Review, UserLibrary
 from ..security import (
     LOCK_SECONDS, login_locked, password_check_locked, password_reset_limited, record_password_check_failure,
     record_password_reset, record_registration, registration_limited,
 )
 from ..sessions import end_device_session, end_other_sessions, list_devices
 from .common import (
-    MAX_FAVORITES, _favorites, _library_stats, _safe_url, _user_game_state, _wall_context, _wishlist_games,
+    MAX_FAVORITES, _favorites, _library_stats, _safe_url, _user_game_state, _wall_context, _with_nicknames,
+    _wishlist_games,
 )
 from .store import CATALOG_SORTS
 
@@ -515,6 +516,7 @@ def profile(request):
             friends.append({'id': f.pk, 'profile': other})
         elif f.status == Friendship.Status.PENDING:
             (outgoing if f.sender_id == profile.id else incoming).append(f)
+    _with_nicknames(user, [item['profile'] for item in friends])
 
     context = {
         'recent_games': recent_games,
@@ -531,6 +533,7 @@ def profile(request):
         'friends': friends,
         'incoming_requests': incoming,
         'outgoing_requests': outgoing,
+        'blocked_users': Block.objects.filter(blocker=user).select_related('blocked__profile'),
         **_wall_context(profile, True),
     }
 

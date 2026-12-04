@@ -82,7 +82,7 @@ def library(request):
     # Последний подарок на каждую игру — для строки «Подарок от» в панели игры.
     # О новых подарках сообщает окно «Вам подарили игру» на любой странице (base.html)
     gifts = {}
-    for gift in Gift.objects.filter(receiver=request.user).select_related('sender'):
+    for gift in Gift.objects.filter(receiver=request.user, delivered=True).select_related('sender'):
         gifts.setdefault(gift.game_id, gift)
 
     for g in user_games:

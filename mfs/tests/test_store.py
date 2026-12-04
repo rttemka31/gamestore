@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from ..models import (
-    Collection, DiscountExpiryMiddleware, Game, Genre, News, NewsLike, Profile, Review, ReviewVote, Screenshot,
+    Collection, ScheduledTasksMiddleware, Game, Genre, News, NewsLike, Profile, Review, ReviewVote, Screenshot,
     UserLibrary, expire_discounts,
 )
 from ..templatetags.store_extras import news_format, news_plain, playtime_words
@@ -332,7 +332,7 @@ class BadgeAndMenuTests(StoreTestCase):
     def test_catalog_title_and_cart_price_style(self):
         response = self.client.get(reverse('mfs:catalog'))
         self.assertEqual(response.context['title'], 'Каталог')
-        self.assertContains(response, '<title>GameStore | Каталог</title>', html=False)
+        self.assertContains(response, '<title>GameStore ➜ Каталог</title>', html=False)
 
         self.client.force_login(self.user)
         self.ajax_add(self.game)
@@ -642,7 +642,7 @@ class DiscountDeadlineTests(StoreTestCase):
     def test_pages_check_deadlines_and_show_countdown(self):
         Game.objects.filter(pk=self.game.pk).update(discount_until=timezone.now() - timedelta(minutes=1))
         Game.objects.filter(pk=self.game2.pk).update(discount=10, discount_until=timezone.now() + timedelta(days=2))
-        cache.delete(DiscountExpiryMiddleware.CACHE_KEY)
+        cache.delete(ScheduledTasksMiddleware.CACHE_KEY)
         response = self.client.get(reverse('mfs:game_detail', args=[self.game2.pk]))
         self.assertContains(response, 'js-deadline')
         self.assertContains(response, 'Скидка до')
@@ -674,3 +674,32 @@ class AdminStatsTests(StoreTestCase):
         self.ajax_add(self.game)
         self.client.post(reverse('mfs:checkout'))
         self.assertEqual(UserLibrary.objects.get(user=self.user, game=self.game).price_paid, 50)
+
+
+class BackLinkTests(StoreTestCase):
+    def test_back_link_on_pages_but_not_on_home_and_library(self):
+        self.assertContains(self.client.get(reverse('mfs:catalog')), 'class="page-back" data-back')
+        self.assertContains(self.client.get(reverse('mfs:game_detail', args=[self.game.pk])), 'class="page-back" data-back')
+        self.assertNotContains(self.client.get(reverse('mfs:index')), 'class="page-back"')
+        self.client.force_login(self.user)
+        self.assertNotContains(self.client.get(reverse('mfs:library')), 'class="page-back"')
+        # В профилях «Назад» — в меню слева
+        response = self.client.get(reverse('mfs:profile'))
+        self.assertNotContains(response, 'class="page-back"')
+        self.assertContains(response, 'id="profileBack"')
+
+
+class HomeStoreBarTests(StoreTestCase):
+    def test_collection_shows_six_games_and_link_to_all(self):
+        collection = Collection.objects.create(title='Top', slug='top')
+        games = [Game.objects.create(author=self.other, title=f'Game {i}', price=10) for i in range(8)]
+        collection.game_products.add(*games)
+        response = self.client.get(reverse('mfs:index'))
+        self.assertEqual(len(response.context['collections'][0].home_games), 6)
+        self.assertContains(response, reverse('mfs:catalog') + '?category=top')
+
+    def test_store_bar_has_sections_and_search(self):
+        response = self.client.get(reverse('mfs:index'))
+        self.assertContains(response, 'class="store-bar"')
+        self.assertContains(response, reverse('mfs:catalog') + '?category=sale')
+        self.assertContains(response, 'id="game-search-input"')

@@ -1,5 +1,6 @@
 """Вход, профиль, настройки и приватность."""
 import re
+from datetime import timedelta
 
 from allauth.socialaccount.models import SocialAccount
 from django.contrib.auth.models import User
@@ -9,7 +10,10 @@ from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import FavoriteGame, Friendship, Genre, News, Profile, ProfileComment, Review, UserLibrary, Wishlist
+from ..models import (
+    Block, FavoriteGame, FriendNickname, Friendship, Genre, Gift, News, Profile, ProfileComment, Review,
+    UserLibrary, Wishlist,
+)
 from .base import make_png, StoreTestCase
 
 
@@ -503,7 +507,10 @@ class ProfileWallTests(StoreTestCase):
     def test_owner_writes_on_own_wall_and_sees_it_in_profile(self):
         self.client.force_login(self.user)
         self.client.post(reverse('mfs:wall_post', args=['alice']), {'text': 'Моя запись'})
-        self.assertContains(self.client.get(reverse('mfs:profile')), 'Моя запись')
+        response = self.client.get(reverse('mfs:profile'))
+        self.assertContains(response, 'Моя запись')
+        # Дата записи: «30 ноя. 2026г. в 19:34»
+        self.assertRegex(response.content.decode(), r'\d{2} \S+ \d{4}г\. в \d{2}:\d{2}')
 
     def test_author_and_wall_owner_can_delete_others_cannot(self):
         self.befriend()
@@ -535,3 +542,118 @@ class SocialLinkTests(StoreTestCase):
         response = self.client.get(reverse('mfs:settings'))
         self.assertContains(response, 'Вход через соцсети')
         self.assertContains(response, 'Привязан')
+
+
+class BlockTests(StoreTestCase):
+    def setUp(self):
+        super().setUp()
+        Friendship.objects.create(sender=self.user.profile, receiver=self.other.profile, status=Friendship.Status.ACCEPTED)
+        self.client.force_login(self.user)
+
+    def block(self):
+        return self.client.post(reverse('mfs:user_block', args=['bob']))
+
+    def test_block_removes_friendship_nickname_and_pending_gifts(self):
+        FriendNickname.objects.create(owner=self.user, friend=self.other, nickname='Бобби')
+        Gift.objects.create(sender=self.other, receiver=self.user, game=self.game, delivered=False,
+                            deliver_at=timezone.now() + timedelta(days=1))
+        self.assertRedirects(self.block(), reverse('mfs:user_profile', args=['bob']))
+        self.assertTrue(Block.objects.filter(blocker=self.user, blocked=self.other).exists())
+        self.assertFalse(Friendship.objects.exists())
+        self.assertFalse(FriendNickname.objects.exists())
+        self.assertFalse(Gift.objects.exists())
+
+    def test_blocked_user_sees_closed_profile_and_cannot_send_request(self):
+        self.block()
+        self.client.force_login(self.other)
+        response = self.client.get(reverse('mfs:user_profile', args=['alice']))
+        self.assertContains(response, 'Пользователь закрыл свой профиль.')
+        self.assertNotContains(response, 'class="profile-actions"')
+        response = self.client.post(reverse('mfs:friend_request'), {'username': 'alice'})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Friendship.objects.exists())
+        # И сам заблокировавший не может отправить заявку, пока не разблокирует
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(reverse('mfs:friend_request'), {'username': 'bob'}).status_code, 400)
+
+    def test_blocker_sees_unblock_button_and_not_in_settings(self):
+        self.block()
+        self.assertContains(self.client.get(reverse('mfs:user_profile', args=['bob'])), 'Разблокировать')
+        # Список заблокированных — только во вкладке «Друзья», в настройках его нет
+        self.assertNotContains(self.client.get(reverse('mfs:settings')), reverse('mfs:user_unblock', args=['bob']))
+
+        response = self.client.post(reverse('mfs:user_unblock', args=['bob']),
+                                    {'next': reverse('mfs:profile') + '#friends'})
+        self.assertRedirects(response, reverse('mfs:profile') + '#friends', fetch_redirect_response=False)
+        self.assertFalse(Block.objects.exists())
+        self.assertEqual(self.client.post(reverse('mfs:friend_request'), {'username': 'bob'}).status_code, 200)
+
+    def test_other_profile_shows_friends_count(self):
+        response = self.client.get(reverse('mfs:user_profile', args=['bob']))
+        self.assertContains(response, '<span>Друзей</span>')
+        self.assertEqual(len(response.context['friends']), 1)
+        self.assertContains(response, '<span>(1)</span>')
+
+    def test_blocked_list_in_friends_tab(self):
+        self.block()
+        response = self.client.get(reverse('mfs:profile'))
+        self.assertContains(response, 'id="blocked"')
+        self.assertContains(response, reverse('mfs:user_unblock', args=['bob']))
+
+    def test_hidden_friend_profile_still_has_friend_menu(self):
+        Profile.objects.filter(user=self.other).update(profile_visibility=Profile.Visibility.PRIVATE)
+        response = self.client.get(reverse('mfs:user_profile', args=['bob']))
+        self.assertContains(response, 'Профиль скрыт')
+        self.assertContains(response, 'id="friendMenuBtn"')
+        self.assertContains(response, 'id="nicknameOpen"')
+        self.assertContains(response, 'id="profileBack"')
+
+    def test_friend_search_marks_blocked(self):
+        self.block()
+        data = self.client.get(reverse('mfs:friends_search'), {'q': 'bob'}).json()
+        self.assertEqual(data['users'][0]['state'], 'blocked')
+        self.client.force_login(self.other)
+        data = self.client.get(reverse('mfs:friends_search'), {'q': 'ali'}).json()
+        self.assertEqual(data['users'][0]['state'], 'closed')
+
+    def test_block_needs_post_and_not_self(self):
+        self.assertEqual(self.client.get(reverse('mfs:user_block', args=['bob'])).status_code, 405)
+        self.client.post(reverse('mfs:user_block', args=['alice']))
+        self.assertFalse(Block.objects.exists())
+
+
+class FriendNicknameTests(StoreTestCase):
+    def setUp(self):
+        super().setUp()
+        self.friendship = Friendship.objects.create(
+            sender=self.user.profile, receiver=self.other.profile, status=Friendship.Status.ACCEPTED,
+        )
+        self.client.force_login(self.user)
+        self.url = reverse('mfs:friend_nickname', args=['bob'])
+
+    def test_nickname_shown_with_real_name_only_to_owner(self):
+        self.client.post(self.url, {'nickname': '  Бобби  '})
+        self.assertEqual(FriendNickname.objects.get().nickname, 'Бобби')
+        expected = 'Бобби <span class="nick-original">(bob)</span>'
+        self.assertContains(self.client.get(reverse('mfs:user_profile', args=['bob'])), expected)
+        self.assertContains(self.client.get(reverse('mfs:profile')), expected)
+        self.assertContains(self.client.get(reverse('mfs:game_detail', args=[self.game.pk])), expected)
+        self.assertEqual(self.client.get(reverse('mfs:friends_search'), {'q': 'bob'}).json()['users'][0]['nickname'], 'Бобби')
+
+        # Сам bob и другие свой ник не видят
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get(reverse('mfs:user_profile', args=['bob'])), 'Бобби')
+
+    def test_empty_nickname_resets_and_only_friends_allowed(self):
+        self.client.post(self.url, {'nickname': 'Бобби'})
+        self.client.post(self.url, {'nickname': ''})
+        self.assertFalse(FriendNickname.objects.exists())
+
+        User.objects.create_user('carol', password='Str0ng-pass-123')
+        self.client.post(reverse('mfs:friend_nickname', args=['carol']), {'nickname': 'Кэрол'})
+        self.assertFalse(FriendNickname.objects.exists())
+
+    def test_unfriend_forgets_nickname(self):
+        self.client.post(self.url, {'nickname': 'Бобби'})
+        self.client.post(reverse('mfs:friend_remove', args=[self.friendship.pk]))
+        self.assertFalse(FriendNickname.objects.exists())

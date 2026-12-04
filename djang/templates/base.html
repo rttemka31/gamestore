@@ -17,12 +17,12 @@
     <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
     <meta name="theme-color" content="#6c71fd">
 
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=124">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=128">
     {# Стили отдельных страниц (profile.css, game.css…) — сразу после style.css и до тем, чтобы темы их перекрывали #}
     {% block page_css %}{% endblock %}
-    <link rel="stylesheet" href="{% static 'css/event/halloween.css' %}?v=14">
+    <link rel="stylesheet" href="{% static 'css/event/halloween.css' %}?v=15">
     <script src="{% static 'js/event/halloween.js' %}?v=3"></script>
-    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}?v=18">
+    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}?v=19">
     <link id="siteIcon" rel="icon"
         href="{% static 'img/icons/gamestore.png' %}?v=2"
         data-default="{% static 'img/icons/gamestore.png' %}?v=2"
@@ -116,6 +116,13 @@
         </button>
     </header>
 
+    <!-- «Назад» над содержимым страницы. Главная его прячет, а профили показывают в своём меню слева -->
+    {% block back_link %}
+    <div class="container page-back-row">
+        <a href="{% url 'mfs:index' %}" class="page-back" data-back><svg class="page-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Назад</a>
+    </div>
+    {% endblock %}
+
     <!-- Основное содержимое каждой страницы -->
     {% block content %}{% endblock %}
 
@@ -180,7 +187,7 @@
             }
         });
     </script>
-    <script src="{% static 'js/store.js' %}?v=22"></script>
+    <script src="{% static 'js/store.js' %}?v=24"></script>
     <script src="{% static 'js/nav.js' %}?v=2"></script>
     {% block extra_js %}{% endblock %}
     <div id="installToast" class="toast-notification">

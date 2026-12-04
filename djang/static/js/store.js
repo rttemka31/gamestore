@@ -156,6 +156,18 @@ document.addEventListener('DOMContentLoaded', () => {
         setInterval(tickDeadlines, 30000);
     }
 
+    // ---------- «Назад»: на предыдущую страницу, если пришли с нашего сайта, иначе — по ссылке ----------
+    document.addEventListener('click', e => {
+        const link = e.target.closest('[data-back]');
+        if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        let fromHere = false;
+        try { fromHere = Boolean(document.referrer) && new URL(document.referrer).origin === location.origin; } catch (err) {}
+        if (fromHere && history.length > 1) {
+            e.preventDefault();
+            history.back();
+        }
+    });
+
     // ---------- Аватарка в профиле открывается на весь экран ----------
     // В режиме правки нажатие по аватарке меняет её, поэтому там просмотра нет
     document.addEventListener('click', e => {
@@ -232,24 +244,32 @@ document.addEventListener('DOMContentLoaded', () => {
         resultsDropdown.style.display = 'none';
     }
 
-    function renderGame(game) {
+    // Название с подсвеченным совпадением: «Ter<mark>ra</mark>ria»
+    function highlight(text, query) {
+        const at = text.toLowerCase().indexOf(query.toLowerCase());
+        if (at < 0) return esc(text);
+        return esc(text.slice(0, at)) + `<mark>${esc(text.slice(at, at + query.length))}</mark>`
+            + esc(text.slice(at + query.length));
+    }
+
+    function renderGame(game, query) {
         const cover = game.cover_url
-            ? `<img src="${esc(game.cover_url)}" class="search-result-cover" alt="">`
+            ? `<img src="${esc(game.cover_url)}" class="search-result-cover" alt="" loading="lazy">`
             : '';
+        const price = Number(game.price)
+            ? `${game.discount ? `<span class="badge badge-discount">-${Number(game.discount)}%</span>` : ''}
+               ${game.old_price ? `<span class="old-price">${Number(game.old_price)}₴</span>` : ''}
+               <span class="search-price">${Number(game.price)}₴</span>`
+            : '<span class="search-price">Бесплатно</span>';
         return `
             <a href="/game/${Number(game.id)}/" class="search-result-item">
                 <div class="search-cover-wrapper">${cover}</div>
                 <div class="search-result-info">
-                    <span class="search-title">${esc(game.title)}</span>
+                    <span class="search-title">${highlight(game.title, query)}</span>
+                    ${game.genres ? `<span class="search-sub">${esc(game.genres)}</span>` : ''}
                 </div>
                 <div class="search-result-right">
-                    <div class="search-badges">
-                        ${game.discount ? `<span class="badge badge-discount">-${Number(game.discount)}%</span>` : ''}
-                    </div>
-                    <div class="search-price-block">
-                        ${game.old_price ? `<span class="old-price">${Number(game.old_price)}₴</span>` : ''}
-                        <span class="search-price">${Number(game.price)}₴</span>
-                    </div>
+                    <div class="search-price-block">${price}</div>
                 </div>
             </a>
         `;
@@ -261,13 +281,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const url = `${searchInput.dataset.searchUrl}?q=${encodeURIComponent(query)}`;
             const response = await fetch(url, {signal: controller.signal});
             const data = await response.json();
+            const catalogUrl = `${searchInput.form.action}?q=${encodeURIComponent(query)}`;
 
             if (data.games && data.games.length > 0) {
-                resultsDropdown.innerHTML = data.games.map(renderGame).join('');
-                resultsDropdown.style.display = 'block';
+                resultsDropdown.innerHTML = data.games.map(game => renderGame(game, query)).join('')
+                    + `<a href="${esc(catalogUrl)}" class="search-results-all">Все результаты в каталоге ➜</a>`;
             } else {
-                hideResults();
+                resultsDropdown.innerHTML = '<div class="search-result-item search-empty">Ничего не найдено</div>';
             }
+            resultsDropdown.style.display = 'block';
         } catch (error) {
             if (error.name !== 'AbortError') console.error('Ошибка поиска:', error);
         }

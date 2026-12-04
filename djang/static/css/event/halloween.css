@@ -117,12 +117,6 @@ html[data-season="halloween"] {
         color: var(--text-secondary);
     }
 
-    & .buy-button:hover,
-    & .btn-primary:hover,
-    & .friend-add-btn:hover {
-        box-shadow: 0 0 22px var(--glow);
-    }
-
     /* ---------- Игра недели и карточки ---------- */
     & .featured {
         box-shadow: 0 15px 35px var(--shadow), 0 0 0 1px rgba(255, 122, 26, 0.18);

@@ -2,7 +2,7 @@
 from django.db.models import Count, Q, Sum
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from ..models import FavoriteGame, Friendship, Game, NewsLike, Profile, ProfileComment, UserLibrary
+from ..models import FavoriteGame, FriendNickname, Friendship, Game, NewsLike, Profile, ProfileComment, UserLibrary
 
 
 MAX_FAVORITES = 6
@@ -13,6 +13,19 @@ def _wall_context(owner, can_post):
     """Последние записи на стене профиля owner и можно ли текущему пользователю писать на ней."""
     comments = ProfileComment.objects.filter(profile=owner).select_related('author__profile')[:WALL_LIMIT]
     return {'wall_comments': comments, 'wall_owner': owner, 'can_post_wall': can_post}
+
+
+def _with_nicknames(user, profiles):
+    """Проставляет профилям custom_nickname — ник, который user дал этому другу (или ''). Один запрос на всех."""
+    profiles = list(profiles)
+    names = {}
+    if user.is_authenticated and profiles:
+        names = dict(FriendNickname.objects.filter(
+            owner=user, friend_id__in=[p.user_id for p in profiles],
+        ).values_list('friend_id', 'nickname'))
+    for profile in profiles:
+        profile.custom_nickname = names.get(profile.user_id, '')
+    return profiles
 
 
 def _with_likes(request, items):

@@ -154,7 +154,8 @@ def new_gifts(context):
     user = getattr(context.get('request'), 'user', None)
     if not user or not user.is_authenticated:
         return []
-    return list(Gift.objects.filter(receiver=user, seen=False).select_related('sender', 'game').order_by('created_at'))
+    return list(Gift.objects.filter(receiver=user, seen=False, delivered=True)
+                .select_related('sender', 'game').order_by('created_at'))
 
 
 @register.simple_tag(takes_context=True)
