@@ -24,7 +24,7 @@
      Добавить — положить файл в папку и дописать ячейку в таблицу ниже (подробно — в docs/screenshots/README.md). -->
 
 | Магазин | Каталог |
-|---|---|
+|:---:|:---:|
 | ![Магазин](docs/screenshots/home.jpg) | ![Каталог](docs/screenshots/catalog.jpg) |
 | **Страница игры** | **Библиотека** |
 | ![Страница игры](docs/screenshots/game.jpg) | ![Библиотека](docs/screenshots/library.jpg) |
