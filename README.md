@@ -18,6 +18,19 @@
 
 Ссылки на игры и новости красиво разворачиваются в Discord и Telegram: обложка, название и описание. Сайт подстраивается под телефон.
 
+## 📸 Скриншоты
+
+<!-- Картинки лежат в docs/screenshots/. Заменить скриншот — положить новый файл с тем же именем.
+     Добавить — положить файл в папку и дописать ячейку в таблицу ниже (подробно — в docs/screenshots/README.md). -->
+
+| Магазин | Каталог |
+|---|---|
+| ![Магазин](docs/screenshots/home.jpg) | ![Каталог](docs/screenshots/catalog.jpg) |
+| **Страница игры** | **Библиотека** |
+| ![Страница игры](docs/screenshots/game.jpg) | ![Библиотека](docs/screenshots/library.jpg) |
+| **Профиль** | **Новости** |
+| ![Профиль](docs/screenshots/profile.jpg) | ![Новости](docs/screenshots/news.jpg) |
+
 ## Как запустить
 
 Нужны Python 3.12 и [uv](https://docs.astral.sh/uv/).
