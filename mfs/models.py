@@ -268,9 +268,13 @@ class Review(models.Model):
 
 
 class ReviewVote(models.Model):
-    """Отметка «Полезно» на чужом отзыве."""
+    """Отметка «Полезно» или «Не полезно» на чужом отзыве; у одного человека — только одна из двух."""
+    UP, DOWN = 1, -1
+    VALUE_CHOICES = [(UP, 'Полезно'), (DOWN, 'Не полезно')]
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='review_votes')
     review = models.ForeignKey(Review, on_delete=models.CASCADE, related_name='votes')
+    value = models.SmallIntegerField(choices=VALUE_CHOICES, default=UP)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

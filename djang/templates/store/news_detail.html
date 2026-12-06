@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
 {% load store_extras %}
 {% load static %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/news.css' %}?v=1">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/news.css' %}?v=2">{% endblock %}
 
 {% block title %}GameStore ➜ {{ item.title }}{% endblock %}
+{% block back_url %}{% url 'mfs:news' %}{% endblock %}
 
 {% block og_title %}{{ item.title }}{% endblock %}
 {% block og_description %}{{ item.description|news_plain|truncatechars:200 }}{% endblock %}
@@ -12,8 +13,6 @@
 
 {% block content %}
 <main class="container news-container">
-    <a href="{% url 'mfs:news' %}" class="news-back"><span class="arrow-left" aria-hidden="true">➜</span> Все новости</a>
-
     <article class="news-article">
         {% if not item.is_published %}
             <p class="news-draft">Черновик: эту новость видят только администраторы.</p>
@@ -38,7 +37,7 @@
         {% if item.is_published %}
         <div class="news-article-footer">
             {% url 'mfs:news_like' item.pk as like_url %}
-            {% include 'store/_count_toggle.html' with url=like_url active=item.liked count=item.likes_count label='Нравится' %}
+            {% include 'store/_count_toggle.html' with url=like_url active=item.liked count=item.likes_count voters=item.last_likers label='Нравится' %}
         </div>
         {% endif %}
     </article>

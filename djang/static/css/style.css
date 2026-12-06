@@ -1282,6 +1282,15 @@ html[data-motion="reduced"] .auth-showcase-track {
     box-shadow: var(--shadow-md);
 }
 
+/* Обводка аватарок у лайка — цвет фона карточки, и при наведении тоже */
+.news-card .vote-group {
+    --voter-ring: var(--bg-secondary);
+}
+
+.news-card:hover .vote-group {
+    --voter-ring: var(--bg-surface);
+}
+
 .news-card:hover::after {
     border-color: var(--border-accent); /* Укажите ваш акцентный цвет ховера */
 }
@@ -3692,6 +3701,134 @@ html[data-hints="off"] .hint {
 
 .count-toggle:disabled {
     cursor: default;
+}
+
+/* Отметка вместе с аватарками последних отметивших (лайк новости, «Полезно» у отзыва) */
+.vote-group {
+    position: relative;
+    z-index: 2; /* над растянутой ссылкой карточки новости */
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    --voter-ring: var(--bg-surface); /* обводка аватарок — цвет фона под ними */
+}
+
+.voter-avatars {
+    display: inline-flex;
+}
+
+.voter-avatars:empty {
+    display: none;
+}
+
+.voter-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: calc(12px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    background: var(--accent); /* буква вместо аватарки — как у авторов отзывов */
+    border: 2px solid var(--voter-ring);
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.voter-avatar + .voter-avatar {
+    margin-left: -10px;
+}
+
+.voter-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* «Полезно» / «Не полезно»: одна плашка из двух кнопок с чертой между ними.
+   «Не полезно» — только значок, поэтому чуть уже */
+.vote-pill {
+    display: inline-flex;
+    align-items: stretch;
+    height: 36px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+}
+
+.vote-pill:has(.vote-btn:hover:not(:disabled)) {
+    border-color: var(--accent);
+}
+
+.vote-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 14px;
+    color: var(--text-primary);
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.vote-down {
+    padding: 0 11px;
+}
+
+.vote-btn .ui-icon {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.175s ease-out;
+}
+
+.vote-down .ui-icon {
+    transform: rotate(180deg);
+}
+
+.vote-btn:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+}
+
+.vote-up:active:not(:disabled) .ui-icon {
+    transform: scale(0.85);
+}
+
+.vote-down:active:not(:disabled) .ui-icon {
+    transform: rotate(180deg) scale(0.85);
+}
+
+.vote-btn.active {
+    color: var(--accent);
+}
+
+.vote-btn.active .js-count {
+    color: var(--text-primary); /* закрашен только значок, число остаётся белым и читаемым */
+}
+
+.vote-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.vote-btn:disabled {
+    cursor: default;
+}
+
+.vote-sep {
+    flex: 0 0 2px;
+    margin: 7px 0;
+    background: var(--border);
 }
 
 .news-card-footer {

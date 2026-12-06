@@ -309,7 +309,8 @@
 }
 
 /* Прокручивается сама страница, а список игр закреплён под шапкой (74px):
-   так у библиотеки один обычный скроллбар и прокрутка такая же плавная, как на остальных страницах */
+   так у библиотеки один обычный скроллбар и прокрутка такая же плавная, как на остальных страницах.
+   Колесо над списком листает сам список и не передаёт прокрутку странице (overscroll-behavior) */
 .steam-container {
     display: flex;
     align-items: flex-start;
@@ -325,6 +326,14 @@
     position: sticky;
     top: 74px;
     height: calc(100vh - 74px);
+    overscroll-behavior: contain;
+}
+
+/* Список «Все» занимает остаток высоты и прокручивается внутри */
+.steam-sidebar .sidebar-list:not(.favorites-list) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overscroll-behavior: contain;
 }
 
 .sidebar-title {

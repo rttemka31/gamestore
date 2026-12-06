@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load store_extras %}
 {% load static %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}?v=3">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}?v=4">{% endblock %}
 
 {% block title %}GameStore ➜ {{ game.title }}{% endblock %}
 
@@ -277,10 +277,18 @@
     </div>
 
     {% if reviews_count > 1 %}
-    <nav class="reviews-sort" aria-label="Порядок отзывов">
-        <a href="?reviews=helpful#reviews" class="chip {% if reviews_sort == 'helpful' %}active{% endif %}">Сначала полезные</a>
-        <a href="?reviews=new#reviews" class="chip {% if reviews_sort == 'new' %}active{% endif %}">Новые</a>
-    </nav>
+    <!-- Слева — какие отзывы показать, справа — в каком порядке; ссылки сохраняют второй выбор -->
+    <div class="reviews-toolbar">
+        <nav class="reviews-sort" aria-label="Какие отзывы показать">
+            <a href="{% querystring kind=None %}#reviews" class="chip {% if reviews_kind == 'all' %}active{% endif %}">Все <span class="chip-count">{{ reviews_count }}</span></a>
+            <a href="{% querystring kind='positive' %}#reviews" class="chip {% if reviews_kind == 'positive' %}active{% endif %}">Положительные <span class="chip-count">{{ reviews_positive }}</span></a>
+            <a href="{% querystring kind='negative' %}#reviews" class="chip {% if reviews_kind == 'negative' %}active{% endif %}">Отрицательные <span class="chip-count">{{ reviews_negative }}</span></a>
+        </nav>
+        <nav class="reviews-sort" aria-label="Порядок отзывов">
+            <a href="{% querystring reviews='helpful' %}#reviews" class="chip {% if reviews_sort == 'helpful' %}active{% endif %}">Сначала полезные</a>
+            <a href="{% querystring reviews='new' %}#reviews" class="chip {% if reviews_sort == 'new' %}active{% endif %}">Новые</a>
+        </nav>
+    </div>
     {% endif %}
 
     {% if user.is_authenticated %}
@@ -345,17 +353,18 @@
                         <span class="release-date">
                             {{ review.created_at|date:"d b. Yг." }}{% if review.playtime_seconds is not None %} • {{ review.playtime_seconds|playtime_words }} в игре{% endif %}
                         </span>
-                        {% url 'mfs:review_vote' review.pk as vote_url %}
-                        {% if review.user_id == user.pk %}
-                            {% include 'store/_count_toggle.html' with url=vote_url active=False count=review.helpful_count icon='thumb' text='Полезно' label='Столько людей отметили ваш отзыв полезным' disabled=True %}
-                        {% else %}
-                            {% include 'store/_count_toggle.html' with url=vote_url active=review.voted count=review.helpful_count icon='thumb' text='Полезно' label='Отзыв полезен' %}
-                        {% endif %}
+                        {% include 'store/_review_vote.html' %}
                     </div>
                 </div>
             </div>
         {% empty %}
-            {% include 'store/_empty_state.html' with icon='chat' compact=True title='Отзывов пока нет' text='Будьте первым — поставьте оценку и поделитесь впечатлениями.' %}
+            {% if reviews_kind == 'positive' %}
+                {% include 'store/_empty_state.html' with icon='chat' compact=True title='Положительных отзывов нет' text='Здесь появятся отзывы на 4 и 5 звёзд.' %}
+            {% elif reviews_kind == 'negative' %}
+                {% include 'store/_empty_state.html' with icon='chat' compact=True title='Отрицательных отзывов нет' text='Здесь появятся отзывы на 1 и 2 звезды.' %}
+            {% else %}
+                {% include 'store/_empty_state.html' with icon='chat' compact=True title='Отзывов пока нет' text='Будьте первым — поставьте оценку и поделитесь впечатлениями.' %}
+            {% endif %}
         {% endfor %}
     </div>
 </section>

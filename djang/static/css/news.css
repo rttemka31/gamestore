@@ -118,18 +118,6 @@
     margin-left: 0;
 }
 
-.news-back {
-    display: inline-block;
-    margin-bottom: var(--padding-md);
-    color: var(--accent-text);
-    font-weight: var(--text-semibold);
-    text-decoration: none;
-}
-
-.news-back:hover {
-    color: var(--text-primary);
-}
-
 .news-article {
     padding: var(--padding-big);
     background: var(--bg-secondary);
@@ -223,4 +211,9 @@
 .news-article-footer {
     display: flex;
     margin-top: var(--padding-md);
+}
+
+/* Обводка аватарок у лайка — цвет фона карточки */
+.news-article .vote-group {
+    --voter-ring: var(--bg-secondary);
 }

@@ -272,7 +272,8 @@ class PagesTests(StoreTestCase):
         Profile.objects.filter(user=self.other).update(avatar='avatars/bob.png')
         Review.objects.create(user=self.other, game=self.game, rating=4)
         Review.objects.create(user=self.user, game=self.game, rating=5)
-        with self.assertNumQueries(7):  # аватарки берутся тем же запросом, что и отзывы
+        # Аватарки авторов берутся тем же запросом, что и отзывы; аватарки отметивших — одним запросом на все отзывы
+        with self.assertNumQueries(8):
             response = self.client.get(reverse('mfs:game_detail', args=[self.game.pk]))
         self.assertContains(response, 'class="review-avatar"', count=2)
         self.assertContains(response, 'src="/media/avatars/bob.png"')
@@ -570,6 +571,19 @@ class NewsLikeTests(StoreTestCase):
             self.assertContains(response, 'count-toggle js-toggle-count active')
             self.assertContains(response, '<span class="js-count">2</span>')
 
+    def test_last_likers_avatars_on_page_and_in_answer(self):
+        names = ['u1', 'u2', 'u3', 'u4']
+        for name in names:
+            NewsLike.objects.create(user=User.objects.create_user(name), news=self.news)
+        response = self.client.get(reverse('mfs:news_detail', args=[self.news.pk]))
+        # Видны трое последних, остальные — «и другие»
+        self.assertContains(response, 'title="Отметили: u4, u3, u2 и другие"')
+        self.assertContains(response, 'class="voter-avatar"', count=3)
+
+        self.client.force_login(self.user)
+        data = self.client.post(self.url).json()
+        self.assertIn('Отметили: %s, u4, u3 и другие' % self.user.username, data['voters_html'])
+
 
 class ReviewHelpfulTests(StoreTestCase):
     def test_review_remembers_playtime_at_the_moment(self):
@@ -601,6 +615,62 @@ class ReviewHelpfulTests(StoreTestCase):
         response = self.client.post(reverse('mfs:review_vote', args=[mine.pk]))
         self.assertEqual(response.status_code, 400)
         self.assertFalse(ReviewVote.objects.exists())
+
+    def test_dislike_replaces_like_and_toggles_off(self):
+        review = Review.objects.create(user=self.other, game=self.game, rating=5)
+        self.client.force_login(self.user)
+        url = reverse('mfs:review_vote', args=[review.pk])
+        data = self.client.post(url, {'value': 'up'}).json()
+        self.assertEqual((data['vote'], data['count']), (1, 1))
+        self.assertIn('class="voter-avatar"', data['voters_html'])
+        # «Не полезно» заменяет «Полезно»: отметка у человека одна, счётчик «Полезно» уменьшается
+        data = self.client.post(url, {'value': 'down'}).json()
+        self.assertEqual((data['vote'], data['count']), (-1, 0))
+        self.assertEqual(ReviewVote.objects.get().value, ReviewVote.DOWN)
+        self.assertNotIn('class="voter-avatar"', data['voters_html'])
+        # Повторное нажатие снимает отметку
+        data = self.client.post(url, {'value': 'down'}).json()
+        self.assertEqual(data['vote'], 0)
+        self.assertFalse(ReviewVote.objects.exists())
+
+    def test_page_shows_my_dislike_and_helpful_sort_counts_dislikes(self):
+        liked = Review.objects.create(user=self.other, game=self.game, rating=5, text='Хороший')
+        disliked = Review.objects.create(user=User.objects.create_user('dave'), game=self.game, rating=4, text='Спорный')
+        carol, erin = User.objects.create_user('carol'), User.objects.create_user('erin')
+        ReviewVote.objects.create(user=carol, review=liked)
+        # У «Спорного» два «полезно» и три «не полезно»: итог хуже, чем у «Хорошего»
+        ReviewVote.objects.create(user=erin, review=disliked)
+        ReviewVote.objects.create(user=User.objects.create_user('fred'), review=disliked)
+        for name in ('g1', 'g2'):
+            ReviewVote.objects.create(user=User.objects.create_user(name), review=disliked, value=ReviewVote.DOWN)
+        ReviewVote.objects.create(user=self.user, review=disliked, value=ReviewVote.DOWN)
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('mfs:game_detail', args=[self.game.pk]))
+        content = response.content.decode()
+        self.assertLess(content.index('Хороший'), content.index('Спорный'))
+        self.assertContains(response, 'vote-btn vote-down js-review-vote active')
+
+    def test_positive_and_negative_review_filters(self):
+        Review.objects.create(user=self.other, game=self.game, rating=5, text='Отлично')
+        Review.objects.create(user=self.user, game=self.game, rating=1, text='Ужасно')
+        Review.objects.create(user=User.objects.create_user('carol'), game=self.game, rating=3, text='Средне')
+        url = reverse('mfs:game_detail', args=[self.game.pk])
+
+        response = self.client.get(url)
+        self.assertEqual((response.context['reviews_positive'], response.context['reviews_negative']), (1, 1))
+        self.assertContains(response, 'Положительные <span class="chip-count">1</span>')
+        self.assertContains(response, 'Средне')
+
+        response = self.client.get(url + '?kind=positive')
+        self.assertContains(response, 'Отлично')
+        self.assertNotContains(response, 'Ужасно')
+        self.assertNotContains(response, 'Средне')
+
+        response = self.client.get(url + '?kind=negative&reviews=new')
+        self.assertContains(response, 'Ужасно')
+        self.assertNotContains(response, 'Отлично')
+        # Ссылки сортировки сохраняют выбранную категорию
+        self.assertContains(response, '?kind=negative&amp;reviews=helpful#reviews')
 
     def test_helpful_reviews_go_first_and_new_sort_by_date(self):
         old = Review.objects.create(user=self.other, game=self.game, rating=5, text='Старый полезный')
@@ -683,10 +753,10 @@ class BackLinkTests(StoreTestCase):
         self.assertNotContains(self.client.get(reverse('mfs:index')), 'class="page-back"')
         self.client.force_login(self.user)
         self.assertNotContains(self.client.get(reverse('mfs:library')), 'class="page-back"')
-        # В профилях «Назад» — в меню слева
-        response = self.client.get(reverse('mfs:profile'))
-        self.assertNotContains(response, 'class="page-back"')
-        self.assertContains(response, 'id="profileBack"')
+        # В профилях — та же строка «Назад», что и на остальных страницах
+        self.assertContains(self.client.get(reverse('mfs:profile')), 'class="page-back" data-back')
+        response = self.client.get(reverse('mfs:user_profile', args=[self.other.username]))
+        self.assertContains(response, 'href="%s#friends" class="page-back" data-back' % reverse('mfs:profile'))
 
 
 class HomeStoreBarTests(StoreTestCase):

@@ -1,0 +1,22 @@
+{% comment %}
+«Полезно» / «Не полезно» у отзыва: одна плашка из двух кнопок, у «Полезно» — счётчик, слева — аватарки
+последних отметивших. Свой отзыв отметить нельзя: кнопки неактивны, счётчик просто виден.
+store.js (.js-review-vote) шлёт POST с value=up|down и обновляет обе кнопки, счётчик и аватарки.
+{% endcomment %}{% url 'mfs:review_vote' review.pk as vote_url %}
+<div class="vote-group">
+    {% include 'store/_voter_avatars.html' with voters=review.last_voters count=review.up_count %}
+    <div class="vote-pill" role="group" aria-label="Оценка отзыва">
+        <button type="button" class="vote-btn vote-up js-review-vote{% if review.my_vote == 1 %} active{% endif %}"
+                data-url="{{ vote_url }}" data-value="up" aria-pressed="{% if review.my_vote == 1 %}true{% else %}false{% endif %}"
+                {% if review.user_id == user.pk %}title="Столько людей отметили ваш отзыв полезным" aria-label="Отметили полезным" disabled{% else %}title="Полезно" aria-label="Полезно"{% endif %}>
+            {% include 'store/_icon.html' with name='thumb' %}
+            <span class="js-count">{{ review.up_count }}</span>
+        </button>
+        <span class="vote-sep" aria-hidden="true"></span>
+        <button type="button" class="vote-btn vote-down js-review-vote{% if review.my_vote == -1 %} active{% endif %}"
+                data-url="{{ vote_url }}" data-value="down" aria-pressed="{% if review.my_vote == -1 %}true{% else %}false{% endif %}"
+                title="Не полезно" aria-label="Не полезно"{% if review.user_id == user.pk %} disabled{% endif %}>
+            {% include 'store/_icon.html' with name='thumb' %}
+        </button>
+    </div>
+</div>

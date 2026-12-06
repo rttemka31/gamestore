@@ -10,7 +10,9 @@ from django.views.decorators.http import require_POST
 from ..models import (
     Block, FriendNickname, Friendship, Game, Gift, Profile, ProfileComment, Review, ReviewVote, UserLibrary,
 )
-from .common import _favorites, _library_stats, _my_profile, _safe_url, _wall_context, _wishlist_games
+from .common import (
+    _favorites, _last_voters, _library_stats, _my_profile, _recent_games, _safe_url, _voters_html, _wall_context, _wishlist_games,
+)
 
 WALL_TEXT_LENGTH = 150
 NICKNAME_LENGTH = 30
@@ -274,9 +276,7 @@ def user_profile(request, username):
     # Недавняя активность пользователя
     recent_games = []
     if show_library:
-        recent_games = UserLibrary.objects.filter(
-            user=target.user, last_played__isnull=False
-        ).select_related('game').order_by('-last_played')[:3]
+        recent_games = _recent_games(target.user)
 
     stats = _library_stats(target.user)
 
@@ -392,16 +392,36 @@ def wall_delete(request, pk):
 
 @require_POST
 def review_vote(request, review_id):
-    """Ставит или снимает отметку «Полезно» на чужом отзыве."""
+    """Отметка «Полезно» (value=up) или «Не полезно» (value=down) на чужом отзыве.
+
+    Повторное нажатие той же кнопки снимает отметку, нажатие другой — меняет её.
+    """
     if not request.user.is_authenticated:
         return JsonResponse({'status': 'login_required'}, status=401)
     review = get_object_or_404(Review, pk=review_id)
     if review.user_id == request.user.pk:
         return JsonResponse({'status': 'error', 'message': 'Свой отзыв отметить нельзя.'}, status=400)
-    vote, created = ReviewVote.objects.get_or_create(user=request.user, review=review)
-    if not created:
+    value = ReviewVote.DOWN if request.POST.get('value') == 'down' else ReviewVote.UP
+
+    vote = ReviewVote.objects.filter(user=request.user, review=review).first()
+    if vote is None:
+        ReviewVote.objects.create(user=request.user, review=review, value=value)
+        current = value
+    elif vote.value == value:
         vote.delete()
-    return JsonResponse({'status': 'success', 'active': created, 'count': review.votes.count()})
+        current = 0
+    else:
+        vote.value = value
+        vote.save(update_fields=['value'])
+        current = value
+
+    likes = ReviewVote.objects.filter(value=ReviewVote.UP)
+    count = likes.filter(review=review).count()
+    voters = _last_voters(likes, 'review_id', [review.pk]).get(review.pk, [])
+    return JsonResponse({
+        'status': 'success', 'vote': current, 'active': current == ReviewVote.UP,
+        'count': count, 'voters_html': _voters_html(voters, count),
+    })
 
 
 @login_required

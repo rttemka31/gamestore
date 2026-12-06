@@ -1,8 +1,12 @@
 """Общие константы и вспомогательные функции для всех разделов."""
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Sum, Window
+from django.db.models.functions import RowNumber
+from django.template.loader import render_to_string
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from ..models import FavoriteGame, FriendNickname, Friendship, Game, NewsLike, Profile, ProfileComment, UserLibrary
+from ..models import (
+    FavoriteGame, FriendNickname, Friendship, Game, NewsLike, Profile, ProfileComment, Review, UserLibrary,
+)
 
 
 MAX_FAVORITES = 6
@@ -28,17 +32,51 @@ def _with_nicknames(user, profiles):
     return profiles
 
 
+def _recent_games(user, limit=3):
+    """Последние запущенные игры пользователя для «Недавней активности»; has_review — есть ли его отзыв об игре."""
+    return (UserLibrary.objects.filter(user=user, last_played__isnull=False)
+            .select_related('game')
+            .annotate(has_review=Exists(Review.objects.filter(user_id=OuterRef('user_id'), game_id=OuterRef('game_id'))))
+            .order_by('-last_played')[:limit])
+
+
+VOTER_AVATARS = 3  # сколько аватарок показывать рядом с лайком
+
+
+def _last_voters(qs, field, ids):
+    """Последние VOTER_AVATARS отметивших по каждому объекту: {id объекта: [User, ...]}. Один запрос на всех.
+
+    qs — лайки (NewsLike, ReviewVote…), field — имя поля со ссылкой на объект (news_id, review_id).
+    """
+    rows = (qs.filter(**{f'{field}__in': ids})
+            .annotate(place=Window(RowNumber(), partition_by=F(field), order_by=[F('created_at').desc(), F('pk').desc()]))
+            .filter(place__lte=VOTER_AVATARS)
+            .select_related('user__profile')
+            .order_by(field, 'place'))
+    voters = {}
+    for row in rows:
+        voters.setdefault(getattr(row, field), []).append(row.user)
+    return voters
+
+
+def _voters_html(voters, count):
+    """Аватарки последних отметивших — для ответа на AJAX-отметку (тот же шаблон, что и на странице)."""
+    return render_to_string('store/_voter_avatars.html', {'voters': voters, 'count': count})
+
+
 def _with_likes(request, items):
-    """Проставляет новостям likes_count и liked (лайкнул ли текущий пользователь) — двумя запросами на все."""
+    """Проставляет новостям likes_count, liked (лайкнул ли текущий пользователь) и last_likers — тремя запросами на все."""
     items = list(items)
     ids = [item.pk for item in items]
     counts = dict(NewsLike.objects.filter(news_id__in=ids).values_list('news_id').annotate(Count('id')))
     liked = set()
     if request.user.is_authenticated:
         liked = set(NewsLike.objects.filter(user=request.user, news_id__in=ids).values_list('news_id', flat=True))
+    likers = _last_voters(NewsLike.objects.all(), 'news_id', ids)
     for item in items:
         item.likes_count = counts.get(item.pk, 0)
         item.liked = item.pk in liked
+        item.last_likers = likers.get(item.pk, [])
     return items
 
 

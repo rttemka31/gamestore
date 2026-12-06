@@ -17,12 +17,12 @@
     <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
     <meta name="theme-color" content="#6c71fd">
 
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=128">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=129">
     {# Стили отдельных страниц (profile.css, game.css…) — сразу после style.css и до тем, чтобы темы их перекрывали #}
     {% block page_css %}{% endblock %}
     <link rel="stylesheet" href="{% static 'css/event/halloween.css' %}?v=15">
     <script src="{% static 'js/event/halloween.js' %}?v=3"></script>
-    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}?v=19">
+    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}?v=20">
     <link id="siteIcon" rel="icon"
         href="{% static 'img/icons/gamestore.png' %}?v=2"
         data-default="{% static 'img/icons/gamestore.png' %}?v=2"
@@ -116,10 +116,11 @@
         </button>
     </header>
 
-    <!-- «Назад» над содержимым страницы. Главная его прячет, а профили показывают в своём меню слева -->
+    <!-- «Назад» над содержимым страницы — одинаковый на всех страницах. Главная и библиотека его прячут.
+         Ссылка (back_url) нужна, если на страницу пришли не с нашего сайта -->
     {% block back_link %}
     <div class="container page-back-row">
-        <a href="{% url 'mfs:index' %}" class="page-back" data-back><svg class="page-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Назад</a>
+        <a href="{% block back_url %}{% url 'mfs:index' %}{% endblock %}" class="page-back" data-back><svg class="page-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Назад</a>
     </div>
     {% endblock %}
 
@@ -187,7 +188,7 @@
             }
         });
     </script>
-    <script src="{% static 'js/store.js' %}?v=24"></script>
+    <script src="{% static 'js/store.js' %}?v=25"></script>
     <script src="{% static 'js/nav.js' %}?v=2"></script>
     {% block extra_js %}{% endblock %}
     <div id="installToast" class="toast-notification">

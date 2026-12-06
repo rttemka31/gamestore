@@ -1,11 +1,11 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load store_extras %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=5">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=6">{% endblock %}
 
 {% block title %}GameStore ➜ {{ target.nickname|default:target.user.username }}{% endblock %}
 
-{% block back_link %}{% endblock %}
+{% block back_url %}{% url 'mfs:profile' %}#friends{% endblock %}
 {% block content %}
 <main class="container profile-container">
 
@@ -13,12 +13,6 @@
 
         <!-- Левое меню -->
         <aside class="profile-sidebar">
-            <!-- Назад туда, откуда пришли; черта под ней — отдельным элементом, чтобы не ездила вместе со ссылкой -->
-            <a href="{% url 'mfs:profile' %}#friends" class="settings-nav-link profile-back" id="profileBack" data-back>
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-                Назад
-            </a>
-            <hr class="profile-sidebar-sep">
 
             <!-- Вкладка профиля этого пользователя (свой профиль — в меню под ником в шапке) -->
             <a href="#profile" class="settings-nav-link" data-tab="profile">
@@ -239,7 +233,7 @@
                                         <div class="activity-info-game">
                                             <h3>{{ item.game.title }}</h3>
                                             <div class="activity-info-t">
-                                                {% if item.session_started_at %}<span class="activity-playing">● Сейчас в игре</span>{% else %}{{ item.playtime_seconds|playtime }} в игре{% endif %}
+                                                {% if item.session_started_at %}<span class="activity-playing">● Сейчас в игре</span>{% else %}{{ item.playtime_seconds|playtime }} в игре{% endif %}{% if item.has_review %}<span class="activity-review" title="Об этой игре написан отзыв">{% include 'store/_icon.html' with name='chat' %}Есть отзыв</span>{% endif %}
                                             </div>
                                         </div>      
                                         <div class="activity-time">

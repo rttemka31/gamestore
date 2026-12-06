@@ -684,12 +684,30 @@
     line-height: 1.6;
 }
 
-/* Отзывы: порядок и нижняя строка (дата, часы в игре, «Полезно») */
+/* Отзывы: слева — какие показать, справа — порядок; нижняя строка (дата, часы в игре, «Полезно») */
+.reviews-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--padding-md);
+}
+
 .reviews-sort {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin-bottom: var(--padding-md);
+}
+
+/* Число отзывов в плашке категории */
+.chip-count {
+    margin-left: 4px;
+    color: var(--text-muted);
+}
+
+.chip:hover .chip-count,
+.chip.active .chip-count {
+    color: inherit;
 }
 
 .review-footer {
