@@ -6,7 +6,8 @@
 
 h1 {
     margin: 0 0 20px;
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .settings-head p {

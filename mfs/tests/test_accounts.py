@@ -356,6 +356,20 @@ class ProfileAndSettingsTests(StoreTestCase):
         UserLibrary.objects.create(user=self.user, game=self.game, playtime_seconds=12 * 3600 + 36 * 60)
         self.assertContains(self.client.get(reverse('mfs:profile')), '<strong>12,6</strong>')
 
+    def test_recent_activity_marks_game_with_review(self):
+        UserLibrary.objects.create(user=self.user, game=self.game, last_played=timezone.now())
+        self.assertNotContains(self.client.get(reverse('mfs:profile')), 'class="activity-review"')
+
+        Review.objects.create(user=self.user, game=self.game, rating=4)
+        self.assertContains(self.client.get(reverse('mfs:profile')), 'Отзыв 4</span>')
+        # И в чужом профиле — тоже; отзыв другого человека об этой игре не считается
+        Review.objects.create(user=self.other, game=self.game, rating=2)
+        self.client.force_login(self.other)
+        self.assertContains(self.client.get(reverse('mfs:user_profile', args=[self.user.username])), 'Отзыв 4</span>')
+        UserLibrary.objects.create(user=self.other, game=self.game, last_played=timezone.now())
+        Review.objects.filter(user=self.other).delete()
+        self.assertNotContains(self.client.get(reverse('mfs:profile')), 'class="activity-review"')
+
 
 class PrivacyTests(StoreTestCase):
     def setUp(self):
@@ -606,7 +620,7 @@ class BlockTests(StoreTestCase):
         self.assertContains(response, 'Профиль скрыт')
         self.assertContains(response, 'id="friendMenuBtn"')
         self.assertContains(response, 'id="nicknameOpen"')
-        self.assertContains(response, 'id="profileBack"')
+        self.assertContains(response, 'class="page-back" data-back')
 
     def test_friend_search_marks_blocked(self):
         self.block()

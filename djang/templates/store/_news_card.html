@@ -16,7 +16,7 @@
         <div class="news-card-footer">
             <span class="news-more">Читать полностью ▾</span>
             {% url 'mfs:news_like' item.pk as like_url %}
-            {% include 'store/_count_toggle.html' with url=like_url active=item.liked count=item.likes_count label='Нравится' %}
+            {% include 'store/_count_toggle.html' with url=like_url active=item.liked count=item.likes_count voters=item.last_likers label='Нравится' %}
         </div>
     </div>
 </article>

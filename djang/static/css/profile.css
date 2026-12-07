@@ -33,6 +33,15 @@
    PROFILE
    ========================= */
 
+/* Заголовок страницы — как «Магазин игр», «Новости» и «Настройки» */
+.profile-page-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: calc(32px * var(--font-scale, 1));
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+}
+
 .profile-layout {
     display: flex;
     position: relative;
@@ -689,17 +698,6 @@ html[data-design="glass"] .profile-card::after {
 }
 
 /* «Назад» в меню профиля: обычный пункт, от вкладок отделён чертой, которая стоит на месте */
-.profile-back {
-    color: var(--text-secondary);
-}
-
-.profile-sidebar-sep {
-    height: 1px;
-    margin: 4px 6px;
-    background: var(--border-subtle);
-    border: none;
-}
-
 /* Открытое меню не обрезается краем карточки (у скрытого профиля карточка низкая) */
 .profile-card:has(.friend-menu-list:not([hidden])) {
     position: relative;
@@ -760,6 +758,28 @@ html[data-design="glass"] .profile-card::after {
 .activity-playing {
     color: var(--success);
     font-weight: var(--text-semibold);
+}
+
+/* «Отзыв 4» рядом со временем в игре: плашка акцентного оттенка, чтобы не сливаться с карточкой */
+.activity-review {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 10px;
+    padding: 2px 8px;
+    color: var(--text-primary);
+    font-size: calc(13px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    vertical-align: middle;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: var(--radius-verysm);
+}
+
+.activity-review .ui-icon {
+    width: 13px;
+    height: 13px;
+    color: var(--rating);
 }
 
 /* =========================

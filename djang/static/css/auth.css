@@ -56,7 +56,8 @@
     color: white;
     text-align: center;
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .form-group {

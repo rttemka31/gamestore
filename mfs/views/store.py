@@ -3,14 +3,16 @@ from datetime import date, datetime, time, timedelta
 import random
 
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, DecimalField, Exists, ExpressionWrapper, F, OuterRef, Prefetch, Q
+from django.db.models import Avg, Count, DecimalField, Exists, ExpressionWrapper, F, OuterRef, Prefetch, Q, Subquery
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..models import Collection, Game, Genre, Gift, News, NewsLike, Profile, ReviewVote
-from .common import _friend_profiles, _my_profile, _user_game_state, _with_likes, _with_nicknames
+from .common import (
+    _friend_profiles, _last_voters, _my_profile, _user_game_state, _voters_html, _with_likes, _with_nicknames,
+)
 
 
 CATALOG_PAGE_SIZE = 12
@@ -195,25 +197,43 @@ def game_detail(request, game_id):
         pk=game_id,
     )
 
-    stats = game.reviews.aggregate(avg=Avg('rating'), count=Count('id'))
+    # Положительные — 4–5 звёзд, отрицательные — 1–2; отзывы на 3 звезды видны только во «Всех»
+    stats = game.reviews.aggregate(
+        avg=Avg('rating'), count=Count('id'),
+        positive=Count('id', filter=Q(rating__gte=4)), negative=Count('id', filter=Q(rating__lte=2)),
+    )
     avg_rating = stats['avg'] or 0
 
     my_review = None
     if request.user.is_authenticated:
         my_review = game.reviews.filter(user=request.user).first()
 
-    # Роль «Разработчик» у авторов отзывов и отметки «Полезно» узнаются тем же запросом, а не отдельным на каждого
+    # Роль «Разработчик» у авторов отзывов, отметки «Полезно» / «Не полезно» и своя отметка
+    # узнаются тем же запросом, а не отдельным на каждого
     reviews_sort = 'new' if request.GET.get('reviews') == 'new' else 'helpful'
+    reviews_kind = request.GET.get('kind') if request.GET.get('kind') in ('positive', 'negative') else 'all'
     reviews_qs = game.reviews.select_related('user__profile').annotate(  # профиль — для аватарки
         user_is_developer=Exists(Game.objects.filter(author_id=OuterRef('user_id'))),
-        helpful_count=Count('votes'),
-        voted=Exists(ReviewVote.objects.filter(review=OuterRef('pk'), user_id=request.user.pk or 0)),
+        up_count=Count('votes', filter=Q(votes__value=ReviewVote.UP)),
+        down_count=Count('votes', filter=Q(votes__value=ReviewVote.DOWN)),
+        my_vote=Subquery(ReviewVote.objects.filter(review=OuterRef('pk'), user_id=request.user.pk or 0).values('value')[:1]),
     )
-    # Порядок задаём явно: в запросе с Count() Django не применяет ordering из Meta
-    order = ('-helpful_count', '-created_at') if reviews_sort == 'helpful' else ('-created_at',)
+    if reviews_kind == 'positive':
+        reviews_qs = reviews_qs.filter(rating__gte=4)
+    elif reviews_kind == 'negative':
+        reviews_qs = reviews_qs.filter(rating__lte=2)
+    # «Сначала полезные» — по разнице «полезно − не полезно». Порядок задаём явно:
+    # в запросе с Count() Django не применяет ordering из Meta
+    if reviews_sort == 'helpful':
+        reviews_qs = reviews_qs.annotate(score=F('up_count') - F('down_count'))
+        order = ('-score', '-up_count', '-created_at')
+    else:
+        order = ('-created_at',)
     reviews = list(reviews_qs.order_by(*order))
+    voters = _last_voters(ReviewVote.objects.filter(value=ReviewVote.UP), 'review_id', [r.pk for r in reviews])
     for review in reviews:
         review.user._is_developer = review.user_is_developer
+        review.last_voters = voters.get(review.pk, [])
 
     # Подарить можно только платную игру; друзья, у которых она уже есть (или уже запланирована
     # в подарок), показаны, но выбрать их нельзя
@@ -237,6 +257,9 @@ def game_detail(request, game_id):
         'game': game,
         'reviews': reviews,
         'reviews_sort': reviews_sort,
+        'reviews_kind': reviews_kind,
+        'reviews_positive': stats['positive'],
+        'reviews_negative': stats['negative'],
         'avg_rating': avg_rating,
         'avg_percent': avg_rating / 5 * 100,
         'reviews_count': stats['count'],
@@ -328,7 +351,10 @@ def news_like(request, pk):
     like, created = NewsLike.objects.get_or_create(user=request.user, news=item)
     if not created:
         like.delete()
-    return JsonResponse({'status': 'success', 'active': created, 'count': item.likes.count()})
+    count = item.likes.count()
+    voters = _last_voters(NewsLike.objects.all(), 'news_id', [item.pk]).get(item.pk, [])
+    return JsonResponse({'status': 'success', 'active': created, 'count': count,
+                         'voters_html': _voters_html(voters, count)})
 
 
 def game_search_ajax(request):

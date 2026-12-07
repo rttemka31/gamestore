@@ -62,7 +62,8 @@
 .news-title {
     color: white;
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
     margin-bottom: 0;
 }
 
@@ -116,18 +117,6 @@
 
 .news-card-meta .catalog-reset {
     margin-left: 0;
-}
-
-.news-back {
-    display: inline-block;
-    margin-bottom: var(--padding-md);
-    color: var(--accent-text);
-    font-weight: var(--text-semibold);
-    text-decoration: none;
-}
-
-.news-back:hover {
-    color: var(--text-primary);
 }
 
 .news-article {
@@ -223,4 +212,9 @@
 .news-article-footer {
     display: flex;
     margin-top: var(--padding-md);
+}
+
+/* Обводка аватарок у лайка — цвет фона карточки */
+.news-article .vote-group {
+    --voter-ring: var(--bg-secondary);
 }

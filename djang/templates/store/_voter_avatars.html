@@ -1,0 +1,4 @@
+{% comment %}
+Аватарки последних отметивших рядом с лайком: voters — до трёх User, count — всего отметок.
+Блок пуст, если отметок нет. store.js подменяет его свежим из ответа сервера после нажатия.
+{% endcomment %}<span class="voter-avatars js-voters"{% if voters %} title="Отметили: {% for u in voters %}{{ u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if count > voters|length %} и другие{% endif %}"{% endif %}>{% for u in voters %}<span class="voter-avatar">{% if u.profile.avatar %}<img src="{{ u.profile.avatar.url }}" alt="" loading="lazy" decoding="async">{% else %}{{ u.username|first|upper }}{% endif %}</span>{% endfor %}</span>

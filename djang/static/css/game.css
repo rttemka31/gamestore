@@ -20,7 +20,8 @@
     margin: 0;
     color: white;
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .game-title-line {
@@ -495,6 +496,12 @@
     flex: none;
 }
 
+/* Бейдж выше заглавных букв названия и по центру выглядит опущенным —
+   поднимаем его чуть выше, к середине заглавных букв */
+.game-detail-title .badge-with-hint {
+    translate: 0 calc(-2px * var(--font-scale, 1));
+}
+
 /* =========================
    ПОДСКАЗКИ «?»
 ========================= */
@@ -684,12 +691,30 @@
     line-height: 1.6;
 }
 
-/* Отзывы: порядок и нижняя строка (дата, часы в игре, «Полезно») */
+/* Отзывы: слева — какие показать, справа — порядок; нижняя строка (дата, часы в игре, «Полезно») */
+.reviews-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--padding-md);
+}
+
 .reviews-sort {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin-bottom: var(--padding-md);
+}
+
+/* Число отзывов в плашке категории */
+.chip-count {
+    margin-left: 4px;
+    color: var(--text-muted);
+}
+
+.chip:hover .chip-count,
+.chip.active .chip-count {
+    color: inherit;
 }
 
 .review-footer {

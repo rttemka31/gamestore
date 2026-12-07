@@ -41,7 +41,8 @@
     margin: 0;
     color: var(--text-primary);
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .cart-count {
@@ -470,7 +471,8 @@
 
 .section-title {
     font-size: calc(24px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
     color: var(--text-primary);
     margin-bottom: var(--title-gap);
 }
@@ -483,7 +485,8 @@
 
 .recommendations-section .section-title {
     font-size: calc(24px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
     color: var(--text-primary);
     margin-bottom: var(--title-gap);
 }

@@ -29,7 +29,7 @@ from ..security import (
 )
 from ..sessions import end_device_session, end_other_sessions, list_devices
 from .common import (
-    MAX_FAVORITES, _favorites, _library_stats, _safe_url, _user_game_state, _wall_context, _with_nicknames,
+    MAX_FAVORITES, _favorites, _library_stats, _recent_games, _safe_url, _user_game_state, _wall_context, _with_nicknames,
     _wishlist_games,
 )
 from .store import CATALOG_SORTS
@@ -498,10 +498,7 @@ def profile(request):
 
         return redirect('mfs:profile')
 
-    recent_games = UserLibrary.objects.filter(
-        user=user, 
-        last_played__isnull=False
-    ).select_related('game').order_by('-last_played')[:3]
+    recent_games = _recent_games(user)
 
     stats = _library_stats(user)
 

@@ -176,7 +176,43 @@ document.addEventListener('DOMContentLoaded', () => {
         window.gsLightbox.open([img.currentSrc || img.src]);
     });
 
-    // ---------- Переключатели со счётчиком: лайк новости, «Полезно» у отзыва ----------
+    // ---------- Отметки: лайк новости, «Полезно» / «Не полезно» у отзыва ----------
+    // Аватарки последних отметивших сервер присылает готовым HTML — подменяем ими старые
+    const updateVoters = (btn, html) => {
+        const old = btn.closest('.vote-group')?.querySelector('.js-voters');
+        if (old && html) old.outerHTML = html;
+    };
+
+    document.addEventListener('click', async e => {
+        const btn = e.target.closest('.js-review-vote');
+        if (!btn) return;
+        const pill = btn.closest('.vote-pill');
+        const buttons = pill.querySelectorAll('.js-review-vote');
+        const body = new FormData();
+        body.append('value', btn.dataset.value);
+
+        buttons.forEach(b => { b.disabled = true; });
+        try {
+            const data = await window.gsPost(btn.dataset.url, body);
+            if (data.status === 'success') {
+                buttons.forEach(b => {
+                    const on = data.vote === (b.dataset.value === 'up' ? 1 : -1);
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', on);
+                });
+                pill.querySelector('.js-count').textContent = data.count;
+                updateVoters(btn, data.voters_html);
+            } else if (data.status !== 'login_required') {
+                window.gsToast(data.message || 'Не удалось сохранить отметку');
+            }
+        } catch (error) {
+            console.error('Ошибка отметки:', error);
+            window.gsToast('Не удалось сохранить отметку');
+        } finally {
+            buttons.forEach(b => { b.disabled = false; });
+        }
+    });
+
     document.addEventListener('click', async e => {
         const btn = e.target.closest('.js-toggle-count');
         if (!btn) return;
@@ -189,6 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.classList.toggle('active', data.active);
                 btn.setAttribute('aria-pressed', data.active);
                 btn.querySelector('.js-count').textContent = data.count;
+                updateVoters(btn, data.voters_html);
             } else if (data.status !== 'login_required') {
                 window.gsToast(data.message || 'Не удалось сохранить отметку');
             }

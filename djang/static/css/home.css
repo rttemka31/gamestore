@@ -48,7 +48,8 @@
     margin: 0 0 15px;
     color: white;
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .featured-info p {
@@ -108,7 +109,8 @@
     margin: 0 0 var(--title-gap);
     color: var(--text-primary);
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .store-bar {
@@ -119,7 +121,7 @@
     justify-content: space-between;
     gap: var(--space-3);
     margin-bottom: var(--padding-md);
-    padding: 8px;
+    padding: 6px;
     background: var(--bg-card);
     border: 2px solid var(--border-subtle);
     border-radius: var(--radius-md);
@@ -133,13 +135,14 @@
     min-width: 0;
 }
 
-/* Раздел — высотой с поле поиска, со значком; при наведении — акцентный цвет, как ссылки в шапке */
+/* Раздел — высотой с поле поиска; значок — в маленькой плашке акцентного оттенка.
+   При наведении плашка и текст становятся ярче, как ссылки в шапке */
 .store-bar-link {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    height: 42px;
-    padding: 0 16px;
+    gap: 10px;
+    height: 44px;
+    padding: 0 14px 0 6px;
     color: var(--text-secondary);
     font-size: calc(15px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
@@ -149,32 +152,65 @@
 }
 
 .store-bar-link .ui-icon {
+    box-sizing: content-box;
     width: 16px;
     height: 16px;
-    opacity: 0.7;
-    transition: opacity 0.2s;
+    padding: 8px;
+    color: var(--accent-text);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-radius: var(--radius-verysm);
+    transition: background 0.2s, color 0.2s;
 }
 
 .store-bar-link:hover,
 .store-bar-link:focus-visible {
-    color: var(--accent-text);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--text-primary);
+    background: var(--bg-card-hover);
 }
 
 .store-bar-link:hover .ui-icon,
 .store-bar-link:focus-visible .ui-icon {
-    opacity: 1;
+    color: var(--text-primary);
+    background: var(--accent);
 }
 
+/* Поиск отделён от разделов чертой; рамка спокойная и загорается акцентом только при вводе */
 .store-bar .search-box-container {
     position: relative;
     flex: 0 1 420px;
     min-width: 0;
+    padding-left: var(--space-3);
+    border-left: 2px solid var(--border-subtle);
 }
 
 .store-bar .search-box {
     width: 100%;
+    height: 44px;
+    border-color: var(--border);
     box-shadow: none;
+}
+
+.store-bar .search-box:hover {
+    border-color: var(--border-accent);
+}
+
+.store-bar .search-box:focus-within {
+    border-color: var(--accent);
+}
+
+/* Кнопка лупы — плашка внутри поля, а не край поля */
+.store-bar .search-box button[type="submit"] {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    margin-right: 3px;
+    border-radius: var(--radius-verysm);
+    font-size: calc(18px * var(--font-scale, 1));
+}
+
+.store-bar .search-btn-icon {
+    width: 18px;
+    height: 18px;
 }
 
 /* Результаты шире самого поля, чтобы названия не обрезались; прижаты к правому краю */
@@ -192,6 +228,8 @@
 
     .store-bar .search-box-container {
         flex-basis: auto;
+        padding-left: 0;
+        border-left: none;
     }
 }
 

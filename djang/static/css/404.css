@@ -87,7 +87,8 @@ body {
 
 .error-title {
     font-size: calc(24px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
     color: var(--text-primary);
     margin-bottom: 30px;
 }
