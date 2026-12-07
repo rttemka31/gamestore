@@ -33,6 +33,14 @@
    PROFILE
    ========================= */
 
+/* Заголовок страницы — как «Магазин игр», «Новости» и «Настройки» */
+.profile-page-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: calc(32px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+}
+
 .profile-layout {
     display: flex;
     position: relative;
@@ -751,24 +759,26 @@ html[data-design="glass"] .profile-card::after {
     font-weight: var(--text-semibold);
 }
 
-/* «Есть отзыв» рядом со временем в игре */
+/* «Отзыв 4» рядом со временем в игре: плашка акцентного оттенка, чтобы не сливаться с карточкой */
 .activity-review {
     display: inline-flex;
     align-items: center;
     gap: 5px;
     margin-left: 10px;
     padding: 2px 8px;
-    color: var(--text-secondary);
+    color: var(--text-primary);
     font-size: calc(13px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     vertical-align: middle;
-    background: var(--bg-card);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
     border-radius: var(--radius-verysm);
 }
 
 .activity-review .ui-icon {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
+    color: var(--rating);
 }
 
 /* =========================

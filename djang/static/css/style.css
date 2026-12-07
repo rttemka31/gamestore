@@ -355,8 +355,9 @@ textarea {
 .detail-section .section-header h2 {
     margin: 0;
     color: var(--text-primary);
+    font-family: var(--font-display);
     font-size: calc(24px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-weight: var(--text-normal);
 }
 
 .section-header a {
@@ -571,7 +572,8 @@ a.game-card:hover::after {
     color: white;
     font-size: calc(24px * var(--font-scale, 1));
     margin-bottom: var(--title-gap);
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 /* =========================
@@ -1421,7 +1423,7 @@ html[data-motion="reduced"] .auth-showcase-track {
 .profile-info {
     flex: 1;
 }
-.profile-info h1 {
+.profile-info .profile-title {
     margin: 0 0 var(--space-2);
     font-size: calc(24px * var(--font-scale, 1));
     font-family: var(--font-display);
@@ -1916,7 +1918,8 @@ body.no-blur * {
     margin: 0;
     color: var(--text-primary);
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .catalog-count {
@@ -2807,8 +2810,9 @@ html[data-motion="reduced"] *::after {
 .site-footer-col h2 {
     margin: 0 0 var(--space-1);
     color: var(--text-primary);
+    font-family: var(--font-display);
     font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-weight: var(--text-normal);
 }
 
 .site-footer-col a,
@@ -3351,7 +3355,8 @@ html[data-hints="off"] .hint {
 .gift-dialog h2 {
     margin: 0 0 var(--padding-sm2);
     font-size: calc(20px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
     overflow-wrap: anywhere;
 }
 
@@ -3449,7 +3454,8 @@ html[data-hints="off"] .hint {
 .gift-popup h2 {
     margin: 0 0 var(--padding-sm2);
     font-size: calc(22px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .gift-popup-list {

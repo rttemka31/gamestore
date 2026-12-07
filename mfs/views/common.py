@@ -1,5 +1,5 @@
 """Общие константы и вспомогательные функции для всех разделов."""
-from django.db.models import Count, Exists, F, OuterRef, Q, Sum, Window
+from django.db.models import Count, F, OuterRef, Q, Subquery, Sum, Window
 from django.db.models.functions import RowNumber
 from django.template.loader import render_to_string
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -33,10 +33,12 @@ def _with_nicknames(user, profiles):
 
 
 def _recent_games(user, limit=3):
-    """Последние запущенные игры пользователя для «Недавней активности»; has_review — есть ли его отзыв об игре."""
+    """Последние запущенные игры пользователя для «Недавней активности»;
+    review_rating — оценка в его отзыве об игре (None, если отзыва нет)."""
+    own_review = Review.objects.filter(user_id=OuterRef('user_id'), game_id=OuterRef('game_id'))
     return (UserLibrary.objects.filter(user=user, last_played__isnull=False)
             .select_related('game')
-            .annotate(has_review=Exists(Review.objects.filter(user_id=OuterRef('user_id'), game_id=OuterRef('game_id'))))
+            .annotate(review_rating=Subquery(own_review.values('rating')[:1]))
             .order_by('-last_played')[:limit])
 
 

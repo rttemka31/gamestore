@@ -358,17 +358,17 @@ class ProfileAndSettingsTests(StoreTestCase):
 
     def test_recent_activity_marks_game_with_review(self):
         UserLibrary.objects.create(user=self.user, game=self.game, last_played=timezone.now())
-        self.assertNotContains(self.client.get(reverse('mfs:profile')), 'Есть отзыв')
+        self.assertNotContains(self.client.get(reverse('mfs:profile')), 'class="activity-review"')
 
         Review.objects.create(user=self.user, game=self.game, rating=4)
-        self.assertContains(self.client.get(reverse('mfs:profile')), 'Есть отзыв')
+        self.assertContains(self.client.get(reverse('mfs:profile')), 'Отзыв 4</span>')
         # И в чужом профиле — тоже; отзыв другого человека об этой игре не считается
         Review.objects.create(user=self.other, game=self.game, rating=2)
         self.client.force_login(self.other)
-        self.assertContains(self.client.get(reverse('mfs:user_profile', args=[self.user.username])), 'Есть отзыв')
+        self.assertContains(self.client.get(reverse('mfs:user_profile', args=[self.user.username])), 'Отзыв 4</span>')
         UserLibrary.objects.create(user=self.other, game=self.game, last_played=timezone.now())
         Review.objects.filter(user=self.other).delete()
-        self.assertNotContains(self.client.get(reverse('mfs:profile')), 'Есть отзыв')
+        self.assertNotContains(self.client.get(reverse('mfs:profile')), 'class="activity-review"')
 
 
 class PrivacyTests(StoreTestCase):
