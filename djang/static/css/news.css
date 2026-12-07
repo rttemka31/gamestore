@@ -62,7 +62,8 @@
 .news-title {
     color: white;
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
     margin-bottom: 0;
 }
 

@@ -92,10 +92,10 @@
 
     /* Толщина текста. У Inter подключены начертания 400, 600 и 800: промежуточные браузер
        подменяет соседними (500 рисовалось как 400, 700 — как 800), поэтому для Inter берутся
-       только --text-regular, --text-semibold и --text-bold. --text-normal (500) — только для
-       акцентного шрифта Unbounded (меню шапки, значки, заголовки-названия): у него есть все толщины */
+       только --text-regular, --text-semibold и --text-bold. --text-normal (400) — для
+       акцентного шрифта Unbounded (меню шапки, значки, крупные заголовки): у него есть все толщины */
     --text-regular: 400;
-    --text-normal: 500;
+    --text-normal: 400;
     --text-semibold: 600;
     --text-bold: 800;
     --transition: 0.2s ease;
@@ -3673,20 +3673,21 @@ html[data-hints="off"] .hint {
     font-size: calc(14px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     line-height: 1;
-    background: rgba(0, 0, 0, 0.6);
+    background: var(--bg-secondary);
     border: 2px solid var(--border);
     border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: transform 0.175s ease-out, color 0.2s, border-color 0.2s;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 
+/* Наведение и нажатие — как у «Полезно» / «Не полезно» в отзывах */
 .count-toggle:hover:not(:disabled) {
-    transform: scale(1.1);
+    background: var(--bg-card-hover);
     border-color: var(--accent);
 }
 
-.count-toggle:active:not(:disabled) {
-    transform: scale(0.9);
+.count-toggle:active:not(:disabled) .heart-icon {
+    transform: scale(0.85);
 }
 
 .count-toggle.active {
@@ -3703,6 +3704,7 @@ html[data-hints="off"] .hint {
 .count-toggle .ui-icon {
     width: 18px;
     height: 18px;
+    transition: transform 0.175s ease-out;
 }
 
 .count-toggle:disabled {
@@ -3760,7 +3762,7 @@ html[data-hints="off"] .hint {
     align-items: stretch;
     height: 36px;
     overflow: hidden;
-    background: rgba(0, 0, 0, 0.6);
+    background: var(--bg-secondary);
     border: 2px solid var(--border);
     border-radius: var(--radius-sm);
     box-sizing: border-box;

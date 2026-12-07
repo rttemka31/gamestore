@@ -48,7 +48,8 @@
     margin: 0 0 15px;
     color: white;
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .featured-info p {
@@ -108,7 +109,8 @@
     margin: 0 0 var(--title-gap);
     color: var(--text-primary);
     font-size: calc(32px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .store-bar {
