@@ -92,10 +92,10 @@
 
     /* Толщина текста. У Inter подключены начертания 400, 600 и 800: промежуточные браузер
        подменяет соседними (500 рисовалось как 400, 700 — как 800), поэтому для Inter берутся
-       только --text-regular, --text-semibold и --text-bold. --text-normal (400) — для
+       только --text-regular, --text-semibold и --text-bold. --text-normal (450: 400 слишком тонко, 500 тяжеловато) — для
        акцентного шрифта Unbounded (меню шапки, значки, крупные заголовки): у него есть все толщины */
     --text-regular: 400;
-    --text-normal: 400;
+    --text-normal: 450;
     --text-semibold: 600;
     --text-bold: 800;
     --transition: 0.2s ease;
