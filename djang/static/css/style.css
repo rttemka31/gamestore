@@ -85,10 +85,11 @@
     --title-gap: 20px;              /* от заголовка страницы или раздела до содержимого */
     --section-gap: 56px;            /* между разделами страницы */
 
-    /* Кнопки: два размера и общее увеличение при наведении */
+    /* Кнопки: два размера; при наведении — мягкое кольцо и блик (см. «Общая основа кнопок») */
     --btn-h: 42px;
     --btn-h-sm: 36px;
-    --btn-hover-scale: 1.05;
+    --btn-ring-width: 4px;     /* кольцо при наведении; при нажатии оно сжимается до 2px */
+    --btn-shine-time: 0.6s;    /* за сколько блик пробегает по кнопке */
 
     /* Толщина текста. У Inter подключены начертания 400, 600 и 800: промежуточные браузер
        подменяет соседними (500 рисовалось как 400, 700 — как 800), поэтому для Inter берутся
@@ -1141,8 +1142,8 @@ html[data-motion="reduced"] .auth-showcase-track {
     text-align: center;
     text-decoration: none;
     cursor: pointer;
-    outline: 1px solid transparent; /* заставляет Chrome сглаживать грани при увеличении */
-    transition: transform 0.175s ease-out, background-color var(--transition), border-color var(--transition);
+    transition: transform 0.15s ease-out, background-color var(--transition), border-color var(--transition),
+                box-shadow 0.22s ease-out;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -1187,24 +1188,75 @@ html[data-motion="reduced"] .auth-showcase-track {
     color: var(--text-primary);
 }
 
-/* Наведение и нажатие — лёгкое увеличение и «вдавливание» */
-:is(.buy-button, .checkout-button, .play-button, .install-btn, .btn-primary, .btn-secondary,
-    .btn-add-rec, .friend-add-btn):hover {
-    transform: scale(var(--btn-hover-scale));
+/* ---------- Наведение и нажатие: одно поведение у всех кнопок ----------
+   Наведение — вокруг кнопки плавно появляется мягкое кольцо её цвета, по кнопке пробегает блик.
+   Нажатие — кольцо сжимается и становится ярче, кнопка чуть «вдавливается».
+   Размер кнопки не меняется. Рамка фокуса с клавиатуры другая — сплошная, с зазором
+   (a:focus-visible ниже), поэтому её не спутать с наведением.
+   Лайки и «Полезно / Не полезно» (.count-toggle, .vote-btn) — переключатели со своим видом, их это не касается.
+   Цвет кольца — переменная --ring у каждого вида кнопок: акцентные, нейтральные, опасные. */
+:where(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
+       .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn, .avatar-remove) {
+    position: relative; /* для блика; у кнопок с position: absolute остаётся их позиционирование */
+    --ring: color-mix(in srgb, var(--accent) 22%, transparent);
+    --ring-pressed: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-:is(.buy-button, .checkout-button, .play-button, .install-btn, .btn-primary, .btn-secondary,
-    .btn-add-rec, .friend-add-btn):active {
-    transform: scale(0.96);
+/* Нейтральные: серые кнопки и кнопки-значки поверх картинок */
+:where(.btn-secondary, .install-btn, .btn-muted, .buy-button.in-cart, .settings-btn, .wishlist-btn,
+       .lightbox-btn, .friend-menu-toggle) {
+    --ring: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    --ring-pressed: color-mix(in srgb, var(--text-primary) 24%, transparent);
 }
 
-/* На сенсорном экране «наведение» залипает после нажатия: кнопка во всю ширину оставалась
-   увеличенной и вылезала за край */
-@media (hover: none) {
-    :is(.buy-button, .checkout-button, .play-button, .install-btn, .btn-primary, .btn-secondary,
-        .btn-add-rec, .friend-add-btn):hover {
-        transform: none;
+/* Опасные и подтверждающие — кольцо своего цвета */
+:where(.btn-danger, .stop-button, .avatar-remove, .btn-danger-solid) {
+    --ring: color-mix(in srgb, var(--danger) 30%, transparent);
+    --ring-pressed: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+:where(.btn-success) {
+    --ring: color-mix(in srgb, var(--success) 28%, transparent);
+    --ring-pressed: color-mix(in srgb, var(--success) 50%, transparent);
+}
+
+/* Блик — полоса света в слое ::after. Слой ровно по размеру кнопки, а полоса едет внутри него
+   за счёт background-position, поэтому кнопке не нужен overflow: hidden (он обрезал бы
+   кромку стекла в Liquid Glass) */
+:is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
+    .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
+    .avatar-remove)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 22%) 50%, transparent 65%) no-repeat;
+    background-size: 300% 100%;
+    background-position: 100% 0; /* полоса за левым краем */
+    pointer-events: none;
+}
+
+/* Только там, где есть настоящее наведение мышью: на телефоне «наведение» залипает после касания */
+@media (hover: hover) {
+    :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
+        .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
+        .avatar-remove):hover:not(:disabled) {
+        box-shadow: 0 0 0 var(--btn-ring-width) var(--ring);
     }
+
+    :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
+        .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
+        .avatar-remove):hover:not(:disabled)::after {
+        background-position: 0 0; /* полоса уезжает за правый край */
+        transition: background-position var(--btn-shine-time) cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
+
+:is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
+    .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
+    .avatar-remove):active:not(:disabled) {
+    box-shadow: 0 0 0 2px var(--ring-pressed);
+    transform: translateY(1px);
 }
 
 :is(.buy-button, .checkout-button, .play-button, .stop-button, .btn-primary, .btn-secondary,
@@ -2553,16 +2605,7 @@ html[data-motion="reduced"] *::after {
     font-size: calc(18px * var(--font-scale, 1));
     line-height: 1;
     cursor: pointer;
-    transition: transform 0.175s ease-out, color 0.2s, border-color 0.2s;
-}
-
-.wishlist-btn:hover {
-    transform: scale(1.1);
-    border-color: var(--accent);
-}
-
-.wishlist-btn:active {
-    transform: scale(0.9);
+    transition: transform 0.15s ease-out, color 0.2s, border-color 0.2s, box-shadow 0.22s ease-out;
 }
 
 /* Сердце «В желаемое» — одна форма во всех местах; закрашено, когда игра в желаемом */
@@ -3191,12 +3234,11 @@ html[data-hints="off"] .hint {
     font-size: 32px;
     line-height: 1;
     cursor: pointer;
-    transition: background-color 0.2s, transform 0.175s ease-out;
+    transition: background-color 0.2s, transform 0.15s ease-out, box-shadow 0.22s ease-out;
 }
 
 .lightbox-btn:hover {
     background: var(--accent);
-    transform: scale(1.1);
 }
 
 .lightbox-btn[hidden] {
@@ -3648,11 +3690,7 @@ html[data-hints="off"] .hint {
     border: 2px solid var(--bg-surface);
     border-radius: 50%;
     cursor: pointer;
-    transition: transform 0.2s;
-}
-
-.avatar-remove:hover {
-    transform: scale(1.08);
+    transition: transform 0.15s ease-out, box-shadow 0.22s ease-out;
 }
 
 .avatar-remove[hidden] {
