@@ -626,7 +626,7 @@
     font-size: calc(22px * var(--font-scale, 1));
     cursor: pointer;
     /* наведение и нажатие (кольцо, блик) — общие для всех кнопок, в style.css */
-    transition: transform 0.15s ease-out, box-shadow 0.22s ease-out;
+    transition: transform 0.15s ease-out, outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }

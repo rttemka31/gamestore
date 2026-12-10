@@ -88,7 +88,8 @@
     /* Кнопки: два размера; при наведении — мягкое кольцо и блик (см. «Общая основа кнопок») */
     --btn-h: 42px;
     --btn-h-sm: 36px;
-    --btn-ring-width: 4px;     /* кольцо при наведении; при нажатии оно сжимается до 2px */
+    --btn-ring-width: 2px;     /* толщина кольца при наведении */
+    --btn-ring-gap: 3px;       /* зазор между кнопкой и кольцом; при нажатии сужается до 1px */
     --btn-shine-time: 0.6s;    /* за сколько блик пробегает по кнопке */
 
     /* Толщина текста. У Inter подключены начертания 400, 600 и 800: промежуточные браузер
@@ -1143,7 +1144,7 @@ html[data-motion="reduced"] .auth-showcase-track {
     text-decoration: none;
     cursor: pointer;
     transition: transform 0.15s ease-out, background-color var(--transition), border-color var(--transition),
-                box-shadow 0.22s ease-out;
+                outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -1189,35 +1190,41 @@ html[data-motion="reduced"] .auth-showcase-track {
 }
 
 /* ---------- Наведение и нажатие: одно поведение у всех кнопок ----------
-   Наведение — вокруг кнопки плавно появляется мягкое кольцо её цвета, по кнопке пробегает блик.
-   Нажатие — кольцо сжимается и становится ярче, кнопка чуть «вдавливается».
-   Размер кнопки не меняется. Рамка фокуса с клавиатуры другая — сплошная, с зазором
-   (a:focus-visible ниже), поэтому её не спутать с наведением.
+   Наведение — вокруг кнопки на небольшом расстоянии плавно проявляется тонкое кольцо её цвета,
+   по кнопке пробегает блик. Зазор прозрачный (outline-offset), поэтому кольцо не сливается
+   с кнопкой и одинаково смотрится на любом фоне — странице, карточке, картинке, стекле.
+   Нажатие — кольцо подтягивается к кнопке и становится ярче, кнопка чуть «вдавливается».
+   Размер кнопки не меняется. Рамка фокуса с клавиатуры (a:focus-visible ниже) — сплошная
+   акцентная; пока кнопка в фокусе, наведение её не подменяет.
    Лайки и «Полезно / Не полезно» (.count-toggle, .vote-btn) — переключатели со своим видом, их это не касается.
    Цвет кольца — переменная --ring у каждого вида кнопок: акцентные, нейтральные, опасные. */
 :where(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
        .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn, .avatar-remove) {
     position: relative; /* для блика; у кнопок с position: absolute остаётся их позиционирование */
-    --ring: color-mix(in srgb, var(--accent) 22%, transparent);
-    --ring-pressed: color-mix(in srgb, var(--accent) 45%, transparent);
+    /* Кольцо есть всегда, но прозрачное и прижатое к кнопке: так при наведении
+       плавно меняются только цвет и отступ */
+    outline: var(--btn-ring-width) solid transparent;
+    outline-offset: 0;
+    --ring: color-mix(in srgb, var(--accent) 70%, transparent);
+    --ring-pressed: var(--accent);
 }
 
 /* Нейтральные: серые кнопки и кнопки-значки поверх картинок */
 :where(.btn-secondary, .install-btn, .btn-muted, .buy-button.in-cart, .settings-btn, .wishlist-btn,
        .lightbox-btn, .friend-menu-toggle) {
-    --ring: color-mix(in srgb, var(--text-primary) 10%, transparent);
-    --ring-pressed: color-mix(in srgb, var(--text-primary) 24%, transparent);
+    --ring: color-mix(in srgb, var(--text-primary) 35%, transparent);
+    --ring-pressed: color-mix(in srgb, var(--text-primary) 60%, transparent);
 }
 
 /* Опасные и подтверждающие — кольцо своего цвета */
 :where(.btn-danger, .stop-button, .avatar-remove, .btn-danger-solid) {
-    --ring: color-mix(in srgb, var(--danger) 30%, transparent);
-    --ring-pressed: color-mix(in srgb, var(--danger) 55%, transparent);
+    --ring: color-mix(in srgb, var(--danger) 65%, transparent);
+    --ring-pressed: var(--danger);
 }
 
 :where(.btn-success) {
-    --ring: color-mix(in srgb, var(--success) 28%, transparent);
-    --ring-pressed: color-mix(in srgb, var(--success) 50%, transparent);
+    --ring: color-mix(in srgb, var(--success) 60%, transparent);
+    --ring-pressed: var(--success);
 }
 
 /* Блик — полоса света в слое ::after. Слой ровно по размеру кнопки, а полоса едет внутри него
@@ -1240,8 +1247,9 @@ html[data-motion="reduced"] .auth-showcase-track {
 @media (hover: hover) {
     :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
         .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
-        .avatar-remove):hover:not(:disabled) {
-        box-shadow: 0 0 0 var(--btn-ring-width) var(--ring);
+        .avatar-remove):hover:not(:disabled, :focus-visible) {
+        outline-color: var(--ring);
+        outline-offset: var(--btn-ring-gap);
     }
 
     :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
@@ -1255,7 +1263,8 @@ html[data-motion="reduced"] .auth-showcase-track {
 :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
     .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
     .avatar-remove):active:not(:disabled) {
-    box-shadow: 0 0 0 2px var(--ring-pressed);
+    outline-color: var(--ring-pressed);
+    outline-offset: 1px;
     transform: translateY(1px);
 }
 
@@ -2605,7 +2614,7 @@ html[data-motion="reduced"] *::after {
     font-size: calc(18px * var(--font-scale, 1));
     line-height: 1;
     cursor: pointer;
-    transition: transform 0.15s ease-out, color 0.2s, border-color 0.2s, box-shadow 0.22s ease-out;
+    transition: transform 0.15s ease-out, color 0.2s, border-color 0.2s, outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
 }
 
 /* Сердце «В желаемое» — одна форма во всех местах; закрашено, когда игра в желаемом */
@@ -3234,7 +3243,7 @@ html[data-hints="off"] .hint {
     font-size: 32px;
     line-height: 1;
     cursor: pointer;
-    transition: background-color 0.2s, transform 0.15s ease-out, box-shadow 0.22s ease-out;
+    transition: background-color 0.2s, transform 0.15s ease-out, outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
 }
 
 .lightbox-btn:hover {
@@ -3690,7 +3699,7 @@ html[data-hints="off"] .hint {
     border: 2px solid var(--bg-surface);
     border-radius: 50%;
     cursor: pointer;
-    transition: transform 0.15s ease-out, box-shadow 0.22s ease-out;
+    transition: transform 0.15s ease-out, outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
 }
 
 .avatar-remove[hidden] {
