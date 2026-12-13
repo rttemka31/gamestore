@@ -1,0 +1,29 @@
+{# Подарок новогоднего ивента. Место на странице задают data-x/data-y (доли ширины и высоты), ставит его gift-hunt.js #}
+{# data-look — расцветка бумаги (ice, candy, pine, star): у подарков по очереди разная, цвета — в style.css #}
+<button type="button" class="gift-hunt-box" hidden
+        data-x="{{ box.x }}" data-y="{{ box.y }}" data-look="{{ box.look }}"
+        {% if box.guest %}data-login="{% url 'mfs:login' %}?next={{ request.get_full_path|urlencode }}"{% else %}data-token="{{ box.token }}" data-url="{% url 'mfs:gift_hunt_collect' %}"{% endif %}
+        title="Подарок! Нажмите, чтобы открыть" aria-label="Новогодний подарок — открыть">
+    <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <defs>
+            <pattern id="ghBoxDots" width="7" height="7" patternUnits="userSpaceOnUse">
+                <rect width="7" height="7" fill="var(--look-paper)"/>
+                <circle cx="3.5" cy="3.5" r="1.2" fill="var(--look-motif)"/>
+            </pattern>
+            <pattern id="ghBoxStripes" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+                <rect width="7" height="7" fill="var(--look-paper)"/>
+                <rect width="2.6" height="7" fill="var(--look-motif)"/>
+            </pattern>
+        </defs>
+        <g class="gift-hunt-lid">
+            <path d="M24 13c-3-6-11-8-11-2.5 0 3 5 3.5 11 2.5Zm0 0c3-6 11-8 11-2.5 0 3-5 3.5-11 2.5Z" fill="var(--look-ribbon)"/>
+            <rect class="gift-hunt-paper" x="6" y="13" width="36" height="9" rx="2.5"/>
+            <rect x="21" y="13" width="6" height="9" fill="var(--look-ribbon)"/>
+            <circle cx="24" cy="12.6" r="2.3" fill="var(--look-ribbon-dark)"/>
+        </g>
+        <rect class="gift-hunt-paper" x="9" y="22" width="30" height="20" rx="2.5"/>
+        <!-- Тень под крышкой: короб темнее крышки -->
+        <rect x="9" y="22" width="30" height="20" rx="2.5" fill="#000" opacity=".22"/>
+        <rect x="21" y="22" width="6" height="20" fill="var(--look-ribbon)"/>
+    </svg>
+</button>

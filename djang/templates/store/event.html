@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+{% load static store_extras %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/gift-hunt.css' %}?v=6">{% endblock %}
+{# Переключатели наград выглядят так же, как в настройках #}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/settings.css' %}?v=31">{% endblock %}
+
+{% block title %}GameStore ➜ Охота за подарками{% endblock %}
+
+{% block content %}
+<main class="container gift-hunt-page">
+    <section class="gift-hunt-hero">
+        <div class="gift-hunt-hero-text">
+            <p class="gift-hunt-kicker">Новогодний ивент</p>
+            <h1 class="gift-hunt-title">Охота за подарками</h1>
+            <p class="gift-hunt-lead">
+                По сайту спрятано {{ total }} подарков — у каждого игрока в своих местах.
+                Найдите их, чтобы получить зимние награды для профиля и скидку на игру.
+            </p>
+            <p class="gift-hunt-dates">
+                {{ start|date:"j E" }} — {{ last_day|date:"j E Y" }}
+                {% if not_started %}
+                    <span class="gift-hunt-status">начнётся через {{ start|timeuntil }}</span>
+                {% elif finished %}
+                    <span class="gift-hunt-status is-over">ивент завершён</span>
+                {% else %}
+                    <span class="gift-hunt-status is-live">осталось {{ end|timeuntil }}</span>
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="gift-hunt-progress" aria-label="Найдено {{ found }} из {{ total }}">
+            <div class="gift-hunt-count"><strong>{{ found }}</strong> / {{ total }}</div>
+            <div class="gift-hunt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ found }}">
+                <span class="gift-hunt-bar-fill" style="width: {{ percent }}%"></span>
+                {% for reward in rewards %}
+                    <span class="gift-hunt-bar-mark{% if reward.state != 'locked' %} is-done{% endif %}" style="left: {% widthratio reward.need total 100 %}%"
+                          title="{{ reward.need }} — {{ reward.title }}">{{ reward.need }}</span>
+                {% endfor %}
+            </div>
+            {% if not user.is_authenticated %}
+                <a href="{% url 'mfs:login' %}?next={{ request.path|urlencode }}" class="buy-button gift-hunt-login">Войти и участвовать</a>
+            {% elif hint %}
+                <p class="gift-hunt-hint">{% include 'store/_icon.html' with name='search' %} Давно ничего не находили? Загляните {{ hint }}.</p>
+            {% elif found >= total %}
+                <p class="gift-hunt-hint is-done">Все подарки найдены — спасибо за участие!</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="gift-hunt-section">
+        <h2 class="gift-hunt-heading">Как играть</h2>
+        <ol class="gift-hunt-steps">
+            <li><span><strong>Ищите коробочки</strong>Они спрятаны на главной, в каталоге, на страницах игр, в новостях, в библиотеке, корзине, профиле и настройках.</span></li>
+            <li><span><strong>Открывайте подарки</strong>Нажмите на коробочку — подарок сразу засчитается, а счётчик в шапке обновится.</span></li>
+            <li><span><strong>Получайте награды</strong>Они открываются за 5, 10, 20 и 25 подарков и остаются после окончания ивента.</span></li>
+        </ol>
+    </section>
+
+    <section class="gift-hunt-section">
+        <h2 class="gift-hunt-heading">Призы</h2>
+        <!-- Подарочная бумага: четыре расцветки, у каждого приза своя. Цвета берутся из [data-look] (style.css) -->
+        <svg class="gh-defs" width="0" height="0" aria-hidden="true" focusable="false">
+            <defs>
+                <!-- Ледяная: снежинки -->
+                <pattern id="ghPaper-ice" data-look="ice" width="56" height="56" patternUnits="userSpaceOnUse">
+                    <rect width="56" height="56" fill="var(--look-paper)"/>
+                    <g stroke="var(--look-motif)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                        <path d="M14 5v18M6.2 9.5l15.6 9M6.2 18.5l15.6-9M11 7.5l3 2.5 3-2.5M11 20.5l3-2.5 3 2.5"/>
+                        <path d="M42 33v18M34.2 37.5l15.6 9M34.2 46.5l15.6-9M39 35.5l3 2.5 3-2.5M39 48.5l3-2.5 3 2.5"/>
+                    </g>
+                    <g fill="var(--look-ribbon)" opacity=".5">
+                        <circle cx="42" cy="13" r="1.7"/><circle cx="13" cy="42" r="1.4"/><circle cx="28" cy="28" r="1"/>
+                    </g>
+                </pattern>
+                <!-- Карамельная: косая полоска -->
+                <pattern id="ghPaper-candy" data-look="candy" width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+                    <rect width="36" height="36" fill="var(--look-paper)"/>
+                    <rect width="12" height="36" fill="var(--look-motif)"/>
+                    <rect x="18" width="3" height="36" fill="var(--look-motif)" opacity=".75"/>
+                </pattern>
+                <!-- Ёлочная: ёлки и золотые огоньки -->
+                <pattern id="ghPaper-pine" data-look="pine" width="64" height="64" patternUnits="userSpaceOnUse">
+                    <rect width="64" height="64" fill="var(--look-paper)"/>
+                    <g fill="var(--look-motif)">
+                        <path d="M16 6l9 13h-4.5l6 9H5.5l6-9H7Z"/><rect x="14.5" y="28" width="3" height="4"/>
+                        <path d="M48 38l9 13h-4.5l6 9h-21l6-9H39Z"/><rect x="46.5" y="60" width="3" height="4"/>
+                    </g>
+                    <g fill="var(--gift-ribbon)" opacity=".85">
+                        <circle cx="44" cy="14" r="1.8"/><circle cx="18" cy="48" r="1.8"/><circle cx="58" cy="28" r="1.2"/><circle cx="4" cy="36" r="1.2"/>
+                    </g>
+                </pattern>
+                <!-- Звёздная: золотые звёзды на ночном синем -->
+                <pattern id="ghPaper-star" data-look="star" width="72" height="72" patternUnits="userSpaceOnUse">
+                    <rect width="72" height="72" fill="var(--look-paper)"/>
+                    <g fill="var(--look-motif)">
+                        <path d="M20 8l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9-7.1-3.7-7.1 3.7 1.4-7.9-5.7-5.6 7.9-1.1Z"/>
+                        <path d="M54 42l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7Z"/>
+                    </g>
+                    <g fill="var(--look-motif)" opacity=".55">
+                        <circle cx="52" cy="16" r="1.5"/><circle cx="16" cy="52" r="1.5"/><circle cx="36" cy="34" r="1"/><circle cx="68" cy="66" r="1"/>
+                    </g>
+                </pattern>
+                <!-- Объём бумаги: светлее сверху слева, темнее снизу справа -->
+                <linearGradient id="ghPaperShade" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#fff" stop-opacity=".12"/>
+                    <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+                    <stop offset="1" stop-color="#000" stop-opacity=".28"/>
+                </linearGradient>
+            </defs>
+        </svg>
+
+        <div class="gift-hunt-rewards">
+            {% with letter=user.username|first|upper %}
+            {% for reward in rewards %}
+                <article class="gh-reward is-{{ reward.state }}" id="reward-{{ reward.code }}" data-look="{{ reward.look }}" data-reward>
+                    <div class="gh-reward-visual">
+                        {% if reward.state != 'locked' %}
+                        <!-- Сама награда крупно: видна, когда обёртку сняли -->
+                        <div class="gh-reveal">
+                            {% if reward.code == 'bg' or reward.code == 'snow' %}
+                                <div class="gh-mini-profile{% if reward.code == 'bg' %} is-frost{% endif %}">
+                                    <div class="gh-mini-banner"{% if user.profile.banner %} style="background-image: url('{{ user.profile.banner.url }}')"{% endif %}>
+                                        {% if reward.code == 'snow' %}<span class="gh-snowfall"></span><span class="gh-snowfall is-far"></span>{% endif %}
+                                    </div>
+                                    <div class="gh-mini-body">
+                                        <span class="gh-mini-avatar">{% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ letter }}{% endif %}</span>
+                                        <span class="gh-mini-name">{{ user.username }}</span>
+                                    </div>
+                                </div>
+                            {% elif reward.code == 'coupon' %}
+                                <div class="gh-coupon{% if hunt.coupon_used_at %} is-used{% endif %}">
+                                    <span class="gh-coupon-value">−{{ coupon_percent }}%</span>
+                                    <span class="gh-coupon-text">на одну игру</span>
+                                </div>
+                            {% elif reward.code == 'frame' %}
+                                <div class="gh-frame-preview">
+                                    <span class="gh-frame-avatar has-winter-frame">{% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ letter }}{% endif %}</span>
+                                    <span class="gh-frame-badge">{% include 'store/_icon.html' with name='gift' %} {{ badge_title }}</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        {% if reward.state != 'opened' %}
+                        <!-- Подарочная обёртка: на ярлыке — сколько подарков найдено из нужных для этой награды -->
+                        <form class="gh-wrap" id="gh-open-{{ reward.code }}" method="post" action="{% url 'mfs:gift_hunt_open' reward.code %}">
+                            {% csrf_token %}
+                            <button type="submit" class="gh-wrap-btn"{% if reward.state == 'locked' %} disabled{% endif %}
+                                    aria-label="{% if reward.state == 'ready' %}Открыть награду за {{ reward.need }} подарков{% else %}Награда за {{ reward.need }} подарков: найдено {{ reward.progress }} из {{ reward.need }}{% endif %}">
+                                <svg class="gh-wrap-art" viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+                                    <rect width="400" height="300" fill="url(#ghPaper-{{ reward.look }})"/>
+                                    <rect width="400" height="300" fill="url(#ghPaperShade)"/>
+                                    <!-- Лента крест-накрест, с тёмными краями -->
+                                    <rect x="110" width="38" height="300" fill="var(--look-ribbon)"/>
+                                    <rect x="0" y="104" width="400" height="38" fill="var(--look-ribbon)"/>
+                                    <g fill="var(--look-ribbon-dark)">
+                                        <rect x="110" width="4" height="300"/><rect x="144" width="4" height="300"/>
+                                        <rect y="104" width="400" height="4"/><rect y="138" width="400" height="4"/>
+                                    </g>
+                                    <!-- Бант крупнее: масштаб — на внешней группе, покачивание (CSS) — на внутренней -->
+                                    <g transform="translate(129 123) scale(1.35) translate(-129 -123)"><g class="gh-bow">
+                                        <path d="M129 123c-6-22-24-44-48-36-20 7-14 33 6 39 13 4 28 1 42-3Z" fill="var(--look-ribbon)"/>
+                                        <path d="M129 123c6-22 24-44 48-36 20 7 14 33-6 39-13 4-28 1-42-3Z" fill="var(--look-ribbon)"/>
+                                        <path d="M122 120c-8-12-20-22-33-19-9 3-7 14 2 17 9 3 20 3 31 2Z" fill="var(--look-ribbon-dark)"/>
+                                        <path d="M136 120c8-12 20-22 33-19 9 3 7 14-2 17-9 3-20 3-31 2Z" fill="var(--look-ribbon-dark)"/>
+                                        <path d="M124 128 104 176l11-3 6 10 13-50Z" fill="var(--look-ribbon)"/>
+                                        <path d="M134 128l21 47-11-2-6 10-11-50Z" fill="var(--look-ribbon-dark)"/>
+                                        <rect x="116" y="110" width="26" height="26" rx="8" fill="var(--look-ribbon)"/>
+                                        <path d="M121 116h10" stroke="#fff" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+                                    </g></g>
+                                    <!-- Светлая нитка от банта к дырочке ярлыка: ярлык (.gh-tag) висит дырочкой ровно в точке 164,180 -->
+                                    <path d="M141 141c4 14 12 28 23 39" stroke="var(--text-primary)" stroke-opacity=".85" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                                </svg>
+                                <span class="gh-tag"><span class="gh-tag-card"><b>{{ reward.progress }}</b>/{{ reward.need }}</span></span>
+                                {% if reward.state == 'locked' %}<span class="gh-lock">{% include 'store/_icon.html' with name='lock' %}</span>{% endif %}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                    <div class="gh-reward-info">
+                        {% if reward.state == 'locked' %}
+                            <p class="gh-reward-need">Награда за {{ reward.need }} подарков</p>
+                            <p class="gh-reward-state">Осталось найти: {{ reward.left }}</p>
+                        {% else %}
+                            <div class="gh-info-ready"{% if reward.state == 'opened' %} hidden{% endif %}>
+                                <p class="gh-reward-need">Награда за {{ reward.need }} подарков</p>
+                                {% if reward.state == 'ready' %}
+                                    <button type="submit" form="gh-open-{{ reward.code }}" class="buy-button gh-open-btn">
+                                        {% include 'store/_icon.html' with name='gift' %} Открыть подарок
+                                    </button>
+                                {% endif %}
+                            </div>
+                            <div class="gh-info-opened"{% if reward.state != 'opened' %} hidden{% endif %}>
+                                <h3>{{ reward.title }}</h3>
+                                <p>{{ reward.text }}</p>
+                                {% if reward.code == 'coupon' %}
+                                    <p class="gh-reward-state is-ready">{% if hunt.coupon_used_at %}Купон использован{% else %}Купон ждёт в корзине{% endif %}</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+            {% endwith %}
+        </div>
+    </section>
+
+    {% if hunt and found >= 5 %}
+    <section class="gift-hunt-section settings-card">
+        <h2>Мои награды</h2>
+        <form method="post" action="{% url 'mfs:gift_hunt_settings' %}">
+            {% csrf_token %}
+            <label class="settings-toggle-row">
+                <div>
+                    <span class="settings-toggle-title">Зимний фон профиля</span>
+                    <span class="settings-hint">Иней на карточке вашего профиля</span>
+                </div>
+                <input type="checkbox" name="bg" class="settings-toggle" {% if hunt.show_profile_bg %}checked{% endif %}>
+            </label>
+            {% if found >= 20 %}
+            <label class="settings-toggle-row">
+                <div>
+                    <span class="settings-toggle-title">Снегопад в профиле</span>
+                    <span class="settings-hint">Снег над баннером профиля</span>
+                </div>
+                <input type="checkbox" name="snow" class="settings-toggle" {% if hunt.show_profile_snow %}checked{% endif %}>
+            </label>
+            {% endif %}
+            {% if found >= total %}
+            <label class="settings-toggle-row">
+                <div>
+                    <span class="settings-toggle-title">Новогодняя рамка</span>
+                    <span class="settings-hint">Ледяная рамка вокруг аватарки. Значок «{{ badge_title }}» остаётся в профиле всегда</span>
+                </div>
+                <input type="checkbox" name="frame" class="settings-toggle" {% if user.profile.winter_frame %}checked{% endif %}>
+            </label>
+            {% endif %}
+            <button type="submit" class="buy-button">Сохранить</button>
+        </form>
+    </section>
+    {% endif %}
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Распаковка награды: обёртка улетает, под ней — сама награда. Без JS форма просто отправится.
+// Открыть можно и нажатием на обёртку, и кнопкой «Открыть подарок» под ней (она привязана к форме через form=…)
+document.querySelectorAll('[data-reward] .gh-wrap').forEach(form => form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const card = form.closest('[data-reward]');
+    const buttons = [...form.elements].filter(el => el.type === 'submit');
+    if (buttons.some(b => b.disabled)) return;
+    buttons.forEach(b => { b.disabled = true; });
+    const data = await window.gsPost(form.action, new FormData(form));
+    if (data.status !== 'success') {
+        buttons.forEach(b => { b.disabled = false; });
+        window.gsToast(data.message || 'Не удалось открыть подарок');
+        return;
+    }
+    card.classList.add('is-opening');
+    const done = () => {
+        if (!form.isConnected) return;
+        form.remove();
+        card.classList.remove('is-opening');
+        card.classList.replace('is-ready', 'is-opened');
+        card.querySelector('.gh-info-ready').hidden = true;
+        card.querySelector('.gh-info-opened').hidden = false;
+    };
+    // animationend всплывает и от банта — ждём именно обёртку
+    form.addEventListener('animationend', e => e.target === form && done());
+    setTimeout(done, 900); // если анимации выключены, animationend не придёт
+}));
+</script>
+{% endblock %}

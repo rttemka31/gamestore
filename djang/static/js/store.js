@@ -168,12 +168,53 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ---------- Аватарка в профиле открывается на весь экран ----------
-    // В режиме правки нажатие по аватарке меняет её, поэтому там просмотра нет
+    // ---------- Карточка профиля в цветах баннера ----------
+    // При загрузке страницы цвет уже в HTML (фильтр banner_tint). Здесь он пересчитывается
+    // только после смены баннера в режиме правки — тем же способом: насыщенные пиксели
+    // весят больше серых. profile.css подмешивает его к фону карточки совсем немного
+    window.gsTintProfile = banner => {
+        const card = banner?.closest('.profile-card');
+        if (!card) return;
+        const match = /url\(["']?(.*?)["']?\)/.exec(banner.style.backgroundImage || '');
+        if (!match || !match[1]) {
+            card.classList.remove('has-tint');
+            return;
+        }
+        const img = new Image();
+        img.onload = () => {
+            const size = 24;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            const ctx = canvas.getContext('2d', {willReadFrequently: true});
+            ctx.drawImage(img, 0, 0, size, size);
+            const data = ctx.getImageData(0, 0, size, size).data;
+            let r = 0, g = 0, b = 0, total = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                const weight = (Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2])) / 255 + 0.05;
+                r += data[i] * weight;
+                g += data[i + 1] * weight;
+                b += data[i + 2] * weight;
+                total += weight;
+            }
+            card.style.setProperty('--profile-tint', `rgb(${Math.round(r / total)}, ${Math.round(g / total)}, ${Math.round(b / total)})`);
+            card.classList.add('has-tint');
+        };
+        img.src = match[1];
+    };
+
+    // ---------- Аватарка и баннер профиля, картинка новости открываются на весь экран ----------
+    // В режиме правки нажатие по аватарке и баннеру меняет их, поэтому там просмотра нет
     document.addEventListener('click', e => {
-        const img = e.target.closest('.profile-avatar img');
-        if (!img || img.closest('.is-editing') || !window.gsLightbox) return;
-        window.gsLightbox.open([img.currentSrc || img.src]);
+        if (!window.gsLightbox) return;
+        const img = e.target.closest('.profile-avatar img, img.news-article-image');
+        if (img) {
+            if (!img.closest('.is-editing')) window.gsLightbox.open([img.currentSrc || img.src]);
+            return;
+        }
+        const banner = e.target.closest('.profile-banner');
+        if (!banner || banner.closest('.is-editing') || e.target.closest('label, button')) return;
+        const match = /url\(["']?(.*?)["']?\)/.exec(banner.style.backgroundImage || '');
+        if (match && match[1]) window.gsLightbox.open([match[1]]);
     });
 
     // ---------- Отметки: лайк новости, «Полезно» / «Не полезно» у отзыва ----------

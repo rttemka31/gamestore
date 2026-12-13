@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load store_extras %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=8">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=14">{% endblock %}
 
 {% block title %}GameStore ➜ {{ target.nickname|default:target.user.username }}{% endblock %}
 
@@ -40,7 +40,9 @@
             <!-- Профиль -->
             <div id="public-profile">
 
-                <section class="profile-card" id="profile">
+                {% gift_hunt_rewards target.user as hunt_rewards %}
+                {% with tint=target.banner|banner_tint %}<section class="profile-card{% if tint %} has-tint{% endif %}{% if hunt_rewards.bg %} has-winter-bg{% endif %}{% if state == 'blocked' %} is-blocked{% endif %}" id="profile"{% if tint %} style="--profile-tint: {{ tint }}"{% endif %}>{% endwith %}
+                    {% if hunt_rewards.snow %}<canvas class="profile-snow" data-profile-snow aria-hidden="true"></canvas><script src="{% static 'js/event/profile-snow.js' %}?v=2" defer></script>{% endif %}
 
                     {% if target.banner %}
                     <div class="profile-banner"
@@ -53,13 +55,14 @@
                     <div class="profile-main">
 
                         <div class="profile-avatar-wrapper">
-                            <div class="profile-avatar">
+                            <div class="profile-avatar{% if target.winter_frame %} has-winter-frame{% endif %}">
                                 {% if target.avatar %}
                                 <img src="{{ target.avatar.url }}"
                                      alt="" data-letter="{{ target.user.username|first|upper }}">
                                 {% else %}
                                 <span>{{ target.user.username|first|upper }}</span>
                                 {% endif %}
+                                {% if state == 'blocked' %}<span class="ban-overlay" title="Вы заблокировали этого пользователя">{% include 'store/_icon.html' with name='ban' %}</span>{% endif %}
                             </div>
                         </div>
 
@@ -73,7 +76,6 @@
                                 {{ target.user|user_status }}
                                 {% include 'store/_hint.html' with title="Роли на сайте" text="Роль показывает, кто человек на сайте.||{creator}Создатель — автор и владелец GameStore||{admin}Админ — добавляет игры и новости, следит за порядком||{developer}Разработчик — автор игр в магазине||{user}Пользователь — игрок с библиотекой, друзьями и отзывами" %}
                             </p>
-
                             {% if not restricted %}
 
                                 <p class="profile-status">
@@ -121,10 +123,10 @@
                                         Добавить в друзья
                                     </button>
                                 {% elif state == 'sent' %}
-                                    <button type="button"
-                                            class="buy-button" disabled>
-                                        Заявка отправлена
-                                    </button>
+                                    <!-- Заявку можно отозвать, пока её не приняли -->
+                                    <span class="friend-request-sent">Заявка отправлена</span>
+                                    <button type="button" class="buy-button btn-muted" id="cancelRequestBtn"
+                                            data-url="{% url 'mfs:friend_remove' friendship_id %}">Отменить</button>
                                 {% elif state == 'received' %}
                                     <a href="{% url 'mfs:profile' %}#friends"
                                        class="buy-button">
@@ -174,8 +176,10 @@
                         {% endif %}
                     </div>
 
-                    {% if not target.hide_stats and not restricted %}
+                    {# Значки видны всегда (как и роль), остальная статистика — если её не скрыли #}
+                    {% if not target.hide_stats and not restricted or hunt_rewards.badge %}
                         <div class="profile-stats">
+                            {% if not target.hide_stats and not restricted %}
                             {% if show_library %}
                             <div class="profile-stat">
                                 <strong>{{ games_count }}</strong>
@@ -197,6 +201,8 @@
                                 <strong>{{ target.user.date_joined|date:"d b. Yг." }}</strong>
                                 <span>Участник с</span>
                             </div>
+                            {% endif %}
+                            {% include 'users/_profile_badges.html' %}
                         </div>
                     {% endif %}
 
@@ -209,6 +215,10 @@
                     {% else %}
                         {% include 'store/_empty_state.html' with icon='lock' title='Профиль скрыт' text='Пользователь закрыл свой профиль.' %}
                     {% endif %}
+                </section>
+            {% elif is_blocked %}
+                <section class="profile-section" id="activity">
+                    {% include 'store/_empty_state.html' with icon='ban' title='Активность скрыта' text='Вы заблокировали этого пользователя. Его игры, избранное и стена снова будут видны после разблокировки.' %}
                 </section>
             {% else %}
 
@@ -294,7 +304,7 @@
                             {% for item in friends %}
                             <a href="{% url 'mfs:user_profile' item.profile.user.username %}" class="activity-item-link">
                                 <div class="activity-item">
-                                    <div class="activity-cover-2">
+                                    <div class="activity-cover-2{% if item.profile.winter_frame %} has-winter-frame{% endif %}">
                                         {% if item.profile.avatar %}
                                             <img src="{{ item.profile.avatar.url }}" alt="" data-letter="{{ item.profile.user.username|first|upper }}" loading="lazy" decoding="async">
                                         {% else %}
@@ -407,6 +417,32 @@ document.addEventListener('DOMContentLoaded', () => {
             alert('Не удалось удалить из друзей');
         }
         remove.disabled = false;
+    });
+});
+</script>
+<script>
+// «Отменить» у отправленной заявки
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('cancelRequestBtn');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+            const r = await fetch(btn.dataset.url, {
+                method: 'POST',
+                headers: {'X-CSRFToken': '{{ csrf_token }}'},
+            });
+            const res = await r.json();
+            if (res.status === 'success') {
+                location.reload();
+                return;
+            }
+            alert(res.message || 'Ошибка');
+        } catch (e) {
+            console.error(e);
+            alert('Не удалось отменить заявку');
+        }
+        btn.disabled = false;
     });
 });
 </script>

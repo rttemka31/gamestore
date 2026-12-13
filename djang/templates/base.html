@@ -17,16 +17,20 @@
     <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
     <meta name="theme-color" content="#6c71fd">
 
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=134">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=141">
     {# Стили отдельных страниц (profile.css, game.css…) — сразу после style.css и до тем, чтобы темы их перекрывали #}
     {% block page_css %}{% endblock %}
-    <link rel="stylesheet" href="{% static 'css/event/halloween.css' %}?v=15">
-    <script src="{% static 'js/event/halloween.js' %}?v=3"></script>
-    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}?v=21">
+    {# Сезонные темы: season.js включает нужную атрибутом data-season у <html> #}
+    <link rel="stylesheet" href="{% static 'css/event/halloween.css' %}?v=16">
+    <link rel="stylesheet" href="{% static 'css/event/newyear.css' %}?v=4">
+    <script src="{% static 'js/event/season.js' %}?v=1"></script>
+    <script src="{% static 'js/event/newyear.js' %}?v=2" defer></script>
+    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}?v=23">
     <link id="siteIcon" rel="icon"
         href="{% static 'img/icons/gamestore.png' %}?v=2"
         data-default="{% static 'img/icons/gamestore.png' %}?v=2"
-        data-halloween="{% static 'img/icons/gamestore_halloween.png' %}?v=2">
+        data-halloween="{% static 'img/icons/gamestore_halloween.png' %}?v=2"
+        data-newyear="{% static 'img/icons/gamestore_newyear.png' %}?v=1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
@@ -73,6 +77,14 @@
         </div>
 
         <div class="nav-right" id="navRight">
+            <!-- Новогодний ивент: сколько подарков найдено. Виден, только пока ивент идёт -->
+            {% gift_hunt_nav as hunt_nav %}
+            {% if hunt_nav %}
+            <a href="{% url 'mfs:gift_hunt' %}" class="nav-link gift-hunt-counter {% if request.resolver_match.url_name == 'gift_hunt' %}active{% endif %}"
+               title="Охота за подарками" aria-label="Охота за подарками: найдено {{ hunt_nav.found }} из {{ hunt_nav.total }}">
+                {% include 'store/_icon.html' with name='gift' %}<span><span data-gift-count>{{ hunt_nav.found }}</span>/{{ hunt_nav.total }}</span>
+            </a>
+            {% endif %}
             <a href="{% url 'mfs:cart_detail' %}" class="nav-link nav-cart-link {% if request.resolver_match.url_name == 'cart_detail' %}active{% endif %}">
                 КОРЗИНА
                 <span class="cart-badge" {% if not request.session.cart %}style="display: none;"{% endif %}>
@@ -128,6 +140,9 @@
     {% block content %}{% endblock %}
 
     {% include '_footer.html' %}
+
+    {% gift_hunt_box as hunt_box %}
+    {% if hunt_box %}{% include 'store/_gift_box.html' with box=hunt_box %}{% endif %}
 
     {% if messages %}
     <div class="messages-stack" role="status">
@@ -188,7 +203,8 @@
             }
         });
     </script>
-    <script src="{% static 'js/store.js' %}?v=25"></script>
+    <script src="{% static 'js/store.js' %}?v=27"></script>
+    {% if hunt_box %}<script src="{% static 'js/event/gift-hunt.js' %}?v=1" defer></script>{% endif %}
     <script src="{% static 'js/nav.js' %}?v=2"></script>
     {% block extra_js %}{% endblock %}
     <div id="installToast" class="toast-notification">

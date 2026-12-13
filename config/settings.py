@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
+from datetime import datetime
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -221,3 +222,8 @@ if EMAIL_ENABLED:
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24  # ссылка из письма действует сутки
+
+# Новогодний ивент «Охота за подарками» (mfs/gift_hunt.py): свои даты начала и конца в формате 2026-12-01,
+# например чтобы проверить ивент заранее. Не заданы — ивент идёт с 15 декабря по 14 января включительно
+GIFT_HUNT_START = datetime.fromisoformat(os.environ['GIFT_HUNT_START']) if os.environ.get('GIFT_HUNT_START') else None
+GIFT_HUNT_END = datetime.fromisoformat(os.environ['GIFT_HUNT_END']) if os.environ.get('GIFT_HUNT_END') else None

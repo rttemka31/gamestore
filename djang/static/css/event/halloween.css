@@ -1,7 +1,7 @@
 /* =========================================================
    GAMESTORE — HALLOWEEN THEME
    Подключать ПОСЛЕ style.css. Работает только когда у <html>
-   есть атрибут data-season="halloween" (его ставит halloween.js),
+   есть атрибут data-season="halloween" (его ставит js/event/season.js),
    поэтому тему можно включать и выключать, не трогая основной CSS.
    Использует CSS-вложенность (Chrome/Opera/Edge 112+, Safari 16.5+, Firefox 117+).
 ========================================================= */
@@ -200,63 +200,4 @@ html[data-season="halloween"] {
     @media (max-width: 768px) {
         & .navbar::before { height: min(100%, 64px); } /* на телефоне строка шапки ниже */
     }
-}
-
-/* ---------- Тумблер темы ---------- */
-.season-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    height: 42px;
-    padding: 0 var(--space-2);
-    border: 2px solid transparent;
-    border-radius: var(--radius-sm);
-    background: var(--bg-card);
-    cursor: pointer;
-    transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-/* Тыква в тумблере — заметного размера, вровень с переключателем */
-.season-toggle .ui-icon {
-    width: var(--icon-md);
-    height: var(--icon-md);
-}
-
-.season-toggle:hover {
-    border-color: #ff7a1a;
-}
-
-.season-toggle:focus-visible {
-    outline: 2px solid #ff7a1a;
-    outline-offset: 3px;
-}
-
-.season-switch {
-    position: relative;
-    width: 50px;
-    height: 25px;
-    border-radius: var(--radius-pill);
-    background: var(--bg-card-hover);
-    transition: background 0.2s;
-}
-
-.season-switch::after {
-    content: "";
-    position: absolute;
-    top: 3.5px;
-    left: 3.5px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--text-secondary);
-    transition: transform 0.2s, background 0.2s;
-}
-
-.season-toggle[aria-pressed="true"] .season-switch {
-    background: #ff7a1a;
-}
-
-.season-toggle[aria-pressed="true"] .season-switch::after {
-    transform: translateX(25px);
-    background: #1a0d03;
 }

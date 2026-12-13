@@ -327,12 +327,12 @@ html[data-design="glass"] {
         box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 25%, transparent);
     }
 
-    & .search-box button[type="submit"] {
+    & .search-box button:not(.clear-search-btn) {
         background: transparent;
         border-left: 1px solid var(--lg-edge-soft);
     }
 
-    & .search-box button[type="submit"]:hover {
+    & .search-box button:not(.clear-search-btn):hover {
         background: rgba(255, 255, 255, 0.08);
         filter: none;
     }
@@ -411,4 +411,17 @@ html[data-design="glass"][data-season="halloween"] {
     --border-accent: rgba(255, 190, 130, 0.26);
     --lg-float: rgba(30, 19, 11, 0.74);
     --lg-solid: #1d130b;
+}
+
+/* Новый год + стекло: полупрозрачные поверхности в ночной синей палитре сезонной темы */
+html[data-design="glass"][data-season="newyear"] {
+    --lg-base: #060b15;
+    --lg-base-top: #0e1a2e;
+    --bg-secondary: rgba(4, 10, 20, 0.45);
+    --bg-surface: rgba(20, 36, 60, 0.5);
+    --bg-card: rgba(30, 52, 84, 0.5);
+    --bg-card-hover: rgba(42, 70, 110, 0.58);
+    --border-accent: rgba(180, 220, 255, 0.26);
+    --lg-float: rgba(10, 20, 36, 0.74);
+    --lg-solid: #0f1c30;
 }

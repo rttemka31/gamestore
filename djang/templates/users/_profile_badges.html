@@ -1,0 +1,9 @@
+{# Значки профиля — последним пунктом статистики. Пока один: за все подарки новогоднего ивента #}
+{% if hunt_rewards.badge %}
+<div class="profile-stat profile-stat-badges">
+    <div class="profile-badges">
+        <span class="profile-badge is-winter" title="Нашёл все подарки новогоднего ивента «Охота за подарками»">{% include 'store/_icon.html' with name='gift' %} {{ hunt_rewards.badge }}</span>
+    </div>
+    <span>Значки</span>
+</div>
+{% endif %}
