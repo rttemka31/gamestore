@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load store_extras %}
 {% load static %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}?v=5">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}?v=6">{% endblock %}
 
 {% block title %}GameStore ➜ {{ game.title }}{% endblock %}
 
@@ -21,8 +21,15 @@
             <h1 title="{{ game.title }}">{{ game.title }}</h1>
             {% if game.age_rating %}<span class="game-age-rating" title="Возрастной рейтинг">{{ game.age_rating }}</span>{% endif %}
         </div>
-        {% if game.is_not_on_steam %}
-            <span class="badge-with-hint"><span class="badge badge-exclusive">Эксклюзив</span>{% include 'store/_hint.html' with title="Эксклюзив" text="Эксклюзив — игра, которой нет в Steam. Купить и запустить её можно только в GameStore. В каталоге такие игры отмечены этим же значком на обложке." %}</span>
+        {% if is_featured or game.is_not_on_steam %}
+        <div class="game-badges">
+            {% if is_featured %}
+                <span class="badge-with-hint"><a class="badge badge-featured" href="{% url 'mfs:index' %}">Игра недели</a>{% include 'store/_hint.html' with title="Игра недели" text="Эта игра сейчас — игра недели: она стоит первой на главной странице магазина. Смена — в понедельник в 0:00 по Киеву." %}</span>
+            {% endif %}
+            {% if game.is_not_on_steam %}
+                <span class="badge-with-hint"><span class="badge badge-exclusive">Эксклюзив</span>{% include 'store/_hint.html' with title="Эксклюзив" text="Эксклюзив — игра, которой нет в Steam. Купить и запустить её можно только в GameStore. В каталоге такие игры отмечены этим же значком на обложке." %}</span>
+            {% endif %}
+        </div>
         {% endif %}
     </div>
 
@@ -328,7 +335,7 @@
     <div class="reviews">
         {% for review in reviews %}
             <div class="review">
-                <a href="{% url 'mfs:user_profile' review.user.username %}" class="review-avatar" tabindex="-1" aria-hidden="true">
+                <a href="{% url 'mfs:user_profile' review.user.username %}" class="review-avatar{% if review.user.profile.winter_frame %} has-winter-frame{% endif %}" tabindex="-1" aria-hidden="true">
                     {% if review.user.profile.avatar %}
                         <img src="{{ review.user.profile.avatar.url }}" alt="" data-letter="{{ review.user.username|first|upper }}" loading="lazy" decoding="async">
                     {% else %}

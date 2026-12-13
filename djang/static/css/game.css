@@ -24,6 +24,14 @@
     font-weight: var(--text-normal);
 }
 
+/* Значки «Игра недели» и «Эксклюзив» — в одну строку и на телефоне */
+.game-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
 .game-title-line {
     display: flex;
     align-items: baseline;

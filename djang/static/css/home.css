@@ -47,9 +47,13 @@
 .featured-info h2 {
     margin: 0 0 15px;
     color: white;
-    font-size: calc(32px * var(--font-scale, 1));
+    font-size: calc(28px * var(--font-scale, 1));
     font-family: var(--font-display);
     font-weight: var(--text-normal);
+    /* Название в одну строку; слишком длинное обрезается многоточием (полностью — в подсказке title) */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .featured-info p {
@@ -183,34 +187,9 @@
     border-left: 2px solid var(--border-subtle);
 }
 
+/* Само поле — общий .search-box (style.css), здесь только на всю ширину колонки */
 .store-bar .search-box {
     width: 100%;
-    height: 44px;
-    border-color: var(--border);
-    box-shadow: none;
-}
-
-.store-bar .search-box:hover {
-    border-color: var(--border-accent);
-}
-
-.store-bar .search-box:focus-within {
-    border-color: var(--accent);
-}
-
-/* Кнопка лупы — плашка внутри поля, а не край поля */
-.store-bar .search-box button[type="submit"] {
-    flex: 0 0 auto;
-    width: 34px;
-    height: 34px;
-    margin-right: 3px;
-    border-radius: var(--radius-verysm);
-    font-size: calc(18px * var(--font-scale, 1));
-}
-
-.store-bar .search-btn-icon {
-    width: 18px;
-    height: 18px;
 }
 
 /* Результаты шире самого поля, чтобы названия не обрезались; прижаты к правому краю */

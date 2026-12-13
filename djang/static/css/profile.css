@@ -55,7 +55,11 @@
 
 .profile-card {
     position: relative;
-    background: var(--bg-surface);
+    /* Нижняя часть карточки слегка окрашена в средний цвет баннера (store.js ставит --profile-tint);
+       без баннера — обычный фон */
+    --profile-bg: var(--bg-surface);
+    background: var(--profile-bg);
+    transition: background 0.4s;
     /* Рамка нарисована слоем ::after поверх баннера: картинка доходит до края и просвечивает сквозь рамку */
     border-radius: var(--radius-md);
     padding: 0; /* Убираем отступы у самой карточки */
@@ -75,6 +79,50 @@
 
 html[data-design="glass"] .profile-card::after {
     border-color: transparent; /* у стеклянного оформления своя кромка */
+}
+
+.profile-card.has-tint {
+    /* немного цвета баннера и затемнение ~12%, чтобы фон не был ярким */
+    --profile-bg: color-mix(in srgb, color-mix(in srgb, var(--profile-tint) 16%, var(--bg-surface)) 88%, black);
+}
+
+/* Заблокированный пользователь: на аватарке знак запрета (в профиле и в списке «Заблокированные»),
+   а строка списка чуть краснеет */
+.profile-card.is-blocked .profile-avatar img,
+.profile-card.is-blocked .profile-avatar > span:not(.ban-overlay),
+.blocked-list .activity-cover-2 > :not(.ban-overlay),
+.blocked-list .activity-item:hover .activity-cover-2 > :not(.ban-overlay) {
+    filter: grayscale(0.7) brightness(0.65); /* и при наведении остаётся приглушённой */
+}
+
+.blocked-list .activity-cover-2 {
+    position: relative;
+}
+
+.blocked-list .activity-item {
+    background-color: color-mix(in srgb, var(--danger) 14%, var(--bg-card));
+}
+
+.blocked-list .activity-item:hover {
+    background-color: color-mix(in srgb, var(--danger) 18%, var(--bg-card-hover));
+}
+
+.ban-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--danger-text);
+    background: color-mix(in srgb, var(--danger) 18%, transparent);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.ban-overlay .ui-icon {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.55));
 }
 
 .profile-banner {
@@ -97,7 +145,7 @@ html[data-design="glass"] .profile-card::after {
     right: 0;
     bottom: 0;
     height: 30px; /* высота зоны перехода — чем больше, тем мягче и заметнее */
-    background: linear-gradient(to bottom, transparent, var(--bg-surface));
+    background: linear-gradient(to bottom, transparent, var(--profile-bg));
     pointer-events: none; /* чтобы не мешал кликам по баннеру, если они есть */
 }
 
@@ -150,6 +198,12 @@ html[data-design="glass"] .profile-card::after {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+}
+
+/* «Заявка отправлена» — просто надпись рядом с кнопкой «Отменить» */
+.friend-request-sent {
+    color: var(--text-secondary);
+    font-weight: var(--text-semibold);
 }
 
 /* «Вы друзья» — стрелка поворачивается, пока меню открыто; открытая кнопка подсвечена рамкой */
@@ -766,13 +820,13 @@ html[data-design="glass"] .profile-card::after {
     align-items: center;
     gap: 5px;
     margin-left: 10px;
-    padding: 2px 8px;
+    padding: 2px 7px;
     color: var(--text-primary);
     font-size: calc(13px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     vertical-align: middle;
     background: color-mix(in srgb, var(--accent) 22%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
     border-radius: var(--radius-verysm);
 }
 
@@ -948,7 +1002,205 @@ html[data-design="glass"] .profile-card::after {
     font-size: calc(20px * var(--font-scale, 1));
 }
 
-/* Аватарку в профиле можно открыть на весь экран (store.js) */
-.profile-card:not(.is-editing) .profile-avatar img {
+/* Аватарку и баннер в профиле можно открыть на весь экран (store.js) */
+.profile-card:not(.is-editing) .profile-avatar img,
+.profile-card:not(.is-editing) .profile-banner[style*="url("] {
     cursor: zoom-in;
+}
+
+/* ===== Награды новогоднего ивента «Охота за подарками» ===== */
+
+/* За 5 подарков: иней на карточке — холодный оттенок и узор из снежинок по краям */
+.profile-card.has-winter-bg {
+    --profile-bg: color-mix(in srgb, var(--winter-frame-deep) 14%, var(--bg-surface));
+    background-image:
+        radial-gradient(circle at 8% 100%, color-mix(in srgb, var(--winter-frame) 22%, transparent), transparent 40%),
+        radial-gradient(circle at 96% 100%, color-mix(in srgb, var(--winter-frame) 16%, transparent), transparent 35%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg stroke='%23bfe8ff' stroke-opacity='.13' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M28 18v20M19.3 23l17.4 10M19.3 33l17.4-10'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* За 20 подарков: снег над баннером (рисует js/event/profile-snow.js) */
+.profile-snow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 100%;
+    height: 200px; /* высота баннера */
+    pointer-events: none;
+}
+
+/* За 25 подарков: значок в статистике и снежинка на рамке аватарки */
+
+.profile-avatar-wrapper:has(.has-winter-frame)::after {
+    content: '❄';
+    position: absolute;
+    right: 2px;
+    bottom: 4px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    color: var(--winter-frame-deep);
+    background: var(--winter-frame);
+    font-size: 18px;
+    line-height: 1;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* В режиме правки на этом месте кнопка «Удалить аватарку» — снежинку убираем, чтобы её не перекрывать */
+.profile-card.is-editing .profile-avatar-wrapper::after {
+    display: none;
+}
+
+/* ===== Значки — последним пунктом статистики ===== */
+.profile-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: calc(29px * var(--font-scale, 1)); /* высота числа у соседних пунктов: подписи стоят на одной линии */
+}
+
+.profile-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    white-space: nowrap;
+}
+
+.profile-badge.is-winter {
+    color: var(--winter-frame);
+    background: color-mix(in srgb, var(--winter-frame-deep) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--winter-frame) 30%, transparent);
+}
+
+/* На узком экране значки уходят отдельной строкой под цифры */
+@media (max-width: 700px) {
+    .profile-stats:has(.profile-stat-badges) {
+        flex-wrap: wrap;
+    }
+
+    .profile-stat:has(+ .profile-stat-badges) {
+        border-right: none;
+    }
+
+    .profile-stats .profile-stat-badges {
+        flex-basis: 100%;
+    }
+}
+
+/* ===== Оформление профиля: рамка аватарки и фон карточки (в режиме правки) ===== */
+.profile-decor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--padding-big);
+    margin: var(--space-5) 30px 0;
+    padding: var(--padding-md);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--bg-primary) 45%, transparent);
+    border: 2px solid var(--border-subtle);
+}
+
+.profile-decor[hidden] {
+    display: none;
+}
+
+.profile-decor-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: none;
+    min-width: 0;
+}
+
+.profile-decor-group legend {
+    width: 100%;
+    margin-bottom: var(--space-2);
+    padding: 0;
+    color: var(--text-secondary);
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+}
+
+/* Вариант — «таблетка» с маленьким образцом; выбранный подсвечен акцентом */
+.profile-decor-option {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 6px 14px 6px 8px;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.profile-decor-option:hover {
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+
+.profile-decor-option:has(input:checked) {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--bg-secondary));
+}
+
+.profile-decor-option:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.profile-decor-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.profile-decor-swatch {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    background: var(--bg-card-hover);
+}
+
+.profile-decor-swatch.is-avatar {
+    border-radius: 50%;
+}
+
+/* Рамка на маленьком образце тоньше, чем на аватарке */
+.profile-decor-swatch.is-avatar.has-winter-frame {
+    box-shadow:
+        0 0 0 2px var(--winter-frame),
+        0 0 0 3px var(--winter-frame-deep),
+        0 0 6px 2px color-mix(in srgb, var(--winter-frame) 45%, transparent);
+}
+
+.profile-decor-swatch.is-card {
+    width: 30px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+}
+
+.profile-decor-swatch.is-winter-bg {
+    background:
+        radial-gradient(circle at 15% 100%, color-mix(in srgb, var(--winter-frame) 45%, transparent), transparent 70%),
+        color-mix(in srgb, var(--winter-frame-deep) 30%, var(--bg-surface));
+}
+
+@media (max-width: 480px) {
+    .profile-decor {
+        margin: var(--space-4) var(--padding-sm) 0;
+    }
 }

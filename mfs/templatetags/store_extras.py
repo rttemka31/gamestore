@@ -1,13 +1,17 @@
+import logging
 import re
 
+from PIL import Image
 from django import template
 from django.core.cache import cache
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
+from .. import gift_hunt as hunt_rules
 from ..models import Gift, UserLibrary
 
 register = template.Library()
+logger = logging.getLogger(__name__)
 
 BOLD_RE = re.compile(r'\*\*(.+?)\*\*')
 URL_RE = re.compile(r'https?://[^\s<]+')
@@ -23,6 +27,40 @@ def thumb(field, spec):
     """Превью картинки: {{ shot.image|thumb:"200x110" }} — обрезка, {{ game.cover_hd|thumb:"1280" }} — по ширине."""
     from ..thumbnails import thumbnail_url
     return thumbnail_url(field, spec)
+
+
+@register.filter
+def banner_tint(field):
+    """Средний цвет баннера («rgb(r, g, b)») — им слегка окрашена карточка профиля.
+
+    Насыщенные пиксели весят больше серых, чтобы цвет брался из картинки, а не из тёмного фона;
+    так же считает store.js, когда баннер меняют в режиме правки. Цвет нужен сразу в HTML:
+    если считать его только в браузере, карточка на миг остаётся серой. Ответ кэшируется
+    по имени файла — у каждой загрузки имя своё.
+    """
+    if not field:
+        return ''
+    key = f'banner-tint:{field.name}'
+    color = cache.get(key)
+    if color is None:
+        color = ''
+        try:
+            with Image.open(field.path) as img:
+                img.draft('RGB', (96, 96))  # JPEG сразу читается уменьшенным — быстро даже для больших файлов
+                data = img.convert('RGB').resize((24, 24)).tobytes()
+            r = g = b = total = 0.0
+            for i in range(0, len(data), 3):
+                pr, pg, pb = data[i], data[i + 1], data[i + 2]
+                weight = (max(pr, pg, pb) - min(pr, pg, pb)) / 255 + 0.05
+                r += pr * weight
+                g += pg * weight
+                b += pb * weight
+                total += weight
+            color = f'rgb({round(r / total)}, {round(g / total)}, {round(b / total)})'
+        except Exception:
+            logger.warning('Не удалось посчитать цвет баннера %s', field.name, exc_info=True)
+        cache.set(key, color, None)
+    return color
 
 
 @register.filter
@@ -165,3 +203,38 @@ def library_new_count(context):
     if not user or not user.is_authenticated:
         return 0
     return UserLibrary.objects.filter(user=user, is_new=True).count()
+
+
+@register.simple_tag(takes_context=True)
+def gift_hunt_nav(context):
+    """Счётчик «Охоты за подарками» в шапке: только пока идёт ивент. None — счётчик не нужен."""
+    request = context.get('request')
+    if request is None or not hunt_rules.is_active():
+        return None
+    hunt = hunt_rules.get_hunt(request.user) if request.user.is_authenticated else None
+    return {'found': hunt.found_count if hunt else 0, 'total': hunt_rules.TOTAL}
+
+
+@register.simple_tag(takes_context=True)
+def gift_hunt_box(context):
+    """Коробочка с подарком, если на этой странице у игрока спрятан ещё не найденный подарок."""
+    request = context.get('request')
+    return hunt_rules.box_for(request) if request is not None else None
+
+
+@register.simple_tag
+def gift_hunt_rewards(user):
+    """Награды ивента, которые видны в профиле: зимний фон, снегопад и значок.
+    own_bg / own_frame — фон и рамка получены (их можно выбрать в оформлении профиля), даже если сейчас сняты."""
+    hunt = hunt_rules.get_hunt(user)
+    if hunt is None:
+        return {}
+    own_bg = hunt_rules.has_reward(hunt, 'bg')
+    own_frame = hunt_rules.has_reward(hunt, 'frame')
+    return {
+        'bg': hunt.show_profile_bg and own_bg,
+        'snow': hunt.show_profile_snow and hunt_rules.has_reward(hunt, 'snow'),
+        'badge': hunt_rules.BADGE_TITLE if own_frame else '',
+        'own_bg': own_bg,
+        'own_frame': own_frame,
+    }

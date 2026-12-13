@@ -2,6 +2,7 @@
 import io
 import shutil
 import tempfile
+from datetime import datetime, timezone as dt_timezone
 from decimal import Decimal
 
 from PIL import Image
@@ -15,6 +16,8 @@ from ..models import ScheduledTasksMiddleware, Game
 
 
 MEDIA_ROOT = tempfile.mkdtemp()
+# Новогодний ивент в обычных тестах выключен: иначе в его даты менялись бы число запросов и вид страниц
+EVENT_OFF = datetime(2000, 1, 1, tzinfo=dt_timezone.utc)
 
 
 def make_png():
@@ -23,7 +26,7 @@ def make_png():
     return SimpleUploadedFile('a.png', buffer.getvalue(), content_type='image/png')
 
 
-@override_settings(MEDIA_ROOT=MEDIA_ROOT)
+@override_settings(MEDIA_ROOT=MEDIA_ROOT, GIFT_HUNT_START=EVENT_OFF, GIFT_HUNT_END=EVENT_OFF)
 class StoreTestCase(TestCase):
     @classmethod
     def tearDownClass(cls):

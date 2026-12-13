@@ -1,6 +1,6 @@
 [project]
 name = "gamestore"
-version = "1.1.4"
+version = "1.1.5"
 description = "Интернет-магазин видеоигр на Django"
 requires-python = ">=3.12,<3.13"
 dependencies = [

@@ -6,16 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}GameStore{% endblock %}</title>
 
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=132">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=141">
     {# Стили отдельных страниц (profile.css, game.css…) — сразу после style.css и до тем, чтобы темы их перекрывали #}
     {% block page_css %}{% endblock %}
-    <link rel="stylesheet" href="{% static 'css/event/halloween.css' %}?v=15">
-    <script src="{% static 'js/event/halloween.js' %}?v=3"></script>
-    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}?v=20">
+    {# Сезонные темы: season.js включает нужную атрибутом data-season у <html> #}
+    <link rel="stylesheet" href="{% static 'css/event/halloween.css' %}?v=16">
+    <link rel="stylesheet" href="{% static 'css/event/newyear.css' %}?v=4">
+    <script src="{% static 'js/event/season.js' %}?v=1"></script>
+    <script src="{% static 'js/event/newyear.js' %}?v=2" defer></script>
+    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}?v=23">
     <link id="siteIcon" rel="icon"
         href="{% static 'img/icons/gamestore.png' %}?v=2"
         data-default="{% static 'img/icons/gamestore.png' %}?v=2"
-        data-halloween="{% static 'img/icons/gamestore_halloween.png' %}?v=2">
+        data-halloween="{% static 'img/icons/gamestore_halloween.png' %}?v=2"
+        data-newyear="{% static 'img/icons/gamestore_newyear.png' %}?v=1">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 
     {% block extra_head %}{% endblock %}

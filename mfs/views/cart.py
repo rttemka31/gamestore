@@ -12,7 +12,8 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
-from ..models import Game, Gift, UserLibrary, Wishlist
+from .. import gift_hunt as hunt_rules
+from ..models import Game, Gift, GiftHunt, UserLibrary, Wishlist
 from .common import _cart_ids, _friend_profiles, _get_cart, _is_ajax, _my_profile, _safe_url, _user_game_state
 
 GIFT_MESSAGE_LENGTH = 200
@@ -82,12 +83,39 @@ def cart_detail(request):
     full_price = sum(game.price for game in cart_items)
     total_discount = full_price - total_price
 
+    # Купон новогоднего ивента: −20% на самую дорогую игру, если игрок его включил
+    coupon_available = hunt_rules.coupon_available(request.user)
+    coupon_game, coupon_saving = _coupon_in_cart(request, cart_items) if coupon_available else (None, 0)
+
     return render(request, 'store/cart.html', {
         'cart_items': cart_items,
-        'total_price': total_price,
+        'total_price': total_price - coupon_saving,
+        'subtotal_price': total_price,
         'total_discount': total_discount,
         'recommended_games': recommended_games,
+        'coupon_available': coupon_available,
+        'coupon_applied': coupon_game is not None,
+        'coupon_game': coupon_game,
+        'coupon_saving': coupon_saving,
+        'coupon_percent': hunt_rules.COUPON_PERCENT,
     })
+
+
+def _coupon_in_cart(request, games):
+    """(игра, экономия) по купону ивента, если он включён в корзине; иначе (None, 0)."""
+    if not request.session.get('gift_coupon'):
+        return None, 0
+    return hunt_rules.coupon_target(games)
+
+
+@login_required
+@require_POST
+def gift_coupon_toggle(request):
+    """Включить или убрать купон ивента в корзине. Списывается он только при покупке."""
+    request.session['gift_coupon'] = (
+        not request.session.get('gift_coupon') and hunt_rules.coupon_available(request.user)
+    )
+    return redirect('mfs:cart_detail')
 
 
 @login_required
@@ -97,17 +125,29 @@ def checkout(request):
         return redirect('mfs:cart_detail')
 
     games = list(Game.objects.filter(id__in=_cart_ids(request)))
+    coupon_game, coupon_saving = (
+        _coupon_in_cart(request, games) if hunt_rules.coupon_available(request.user) else (None, 0)
+    )
 
     with transaction.atomic():
         request.user.purchased_games.add(*games)
         UserLibrary.objects.bulk_create(
-            # Цена со скидкой на момент покупки — для статистики продаж в админке
-            [UserLibrary(user=request.user, game=game, price_paid=game.discounted_price) for game in games],
+            # Цена со скидкой (и купоном ивента) на момент покупки — для статистики продаж в админке
+            [
+                UserLibrary(
+                    user=request.user, game=game,
+                    price_paid=game.discounted_price - (coupon_saving if game == coupon_game else 0),
+                )
+                for game in games
+            ],
             ignore_conflicts=True,
         )
+        if coupon_game is not None:
+            GiftHunt.objects.filter(user=request.user).update(coupon_used_at=timezone.now())
         Wishlist.games.through.objects.filter(wishlist__user=request.user, game__in=games).delete()
 
     request.session['cart'] = {}
+    request.session.pop('gift_coupon', None)
 
     if games:
         messages.success(request, 'Покупка завершена! Игры добавлены в библиотеку.')

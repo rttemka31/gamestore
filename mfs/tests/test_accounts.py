@@ -461,6 +461,21 @@ class AvatarRemoveTests(StoreTestCase):
         self.client.post(reverse('mfs:profile'), {'avatar_clear': '1', 'avatar': make_png()})
         self.assertTrue(Profile.objects.get(user=self.user).avatar)
 
+    def test_each_upload_gets_new_file_name(self):
+        """Новая аватарка и баннер — по новому адресу, иначе браузер покажет старые из кэша."""
+        self.client.force_login(self.user)
+        names = []
+        for _ in range(2):
+            self.client.post(reverse('mfs:profile'), {'avatar': make_png(), 'banner': make_png()})
+            profile = Profile.objects.get(user=self.user)
+            names.append((profile.avatar.name, profile.banner.name))
+        (avatar1, banner1), (avatar2, banner2) = names
+        self.assertNotEqual(avatar1, avatar2)
+        self.assertNotEqual(banner1, banner2)
+        self.assertTrue(avatar2.startswith('avatars/') and avatar2.endswith('.png'))
+        self.assertTrue(banner2.startswith('banners/'))
+        self.assertNotIn('a.png', avatar2)  # исходное имя файла не используется
+
 
 @override_settings(EMAIL_ENABLED=True, EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class PasswordResetTests(StoreTestCase):
@@ -558,6 +573,22 @@ class SocialLinkTests(StoreTestCase):
         self.assertContains(response, 'Привязан')
 
 
+class CancelFriendRequestTests(StoreTestCase):
+    def test_sent_request_can_be_cancelled_from_profile_page(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse('mfs:friend_request'), {'username': 'bob'})
+        request = Friendship.objects.get(sender=self.user.profile, receiver=self.other.profile)
+
+        response = self.client.get(reverse('mfs:user_profile', args=['bob']))
+        self.assertContains(response, 'Заявка отправлена')
+        self.assertContains(response, 'id="cancelRequestBtn"')
+        self.assertContains(response, reverse('mfs:friend_remove', args=[request.pk]))
+
+        self.assertEqual(self.client.post(reverse('mfs:friend_remove', args=[request.pk])).json()['status'], 'success')
+        self.assertFalse(Friendship.objects.exists())
+        self.assertContains(self.client.get(reverse('mfs:user_profile', args=['bob'])), 'id="addFriendBtn"')
+
+
 class BlockTests(StoreTestCase):
     def setUp(self):
         super().setUp()
@@ -608,11 +639,26 @@ class BlockTests(StoreTestCase):
         self.assertEqual(len(response.context['friends']), 1)
         self.assertContains(response, '<span>(1)</span>')
 
+    def test_blocked_profile_marked_and_activity_hidden(self):
+        UserLibrary.objects.create(user=self.other, game=self.game, last_played=timezone.now(), playtime_seconds=3600)
+        response = self.client.get(reverse('mfs:user_profile', args=['bob']))
+        self.assertNotContains(response, 'class="ban-overlay"')
+        self.assertContains(response, self.game.title)
+
+        self.block()
+        response = self.client.get(reverse('mfs:user_profile', args=['bob']))
+        self.assertContains(response, ' is-blocked"')
+        self.assertContains(response, 'class="ban-overlay"')
+        self.assertContains(response, 'Активность скрыта')
+        self.assertNotContains(response, self.game.title)
+        self.assertEqual(response.context['recent_games'], [])
+
     def test_blocked_list_in_friends_tab(self):
         self.block()
         response = self.client.get(reverse('mfs:profile'))
         self.assertContains(response, 'id="blocked"')
         self.assertContains(response, reverse('mfs:user_unblock', args=['bob']))
+        self.assertContains(response, 'class="ban-overlay"')  # знак запрета на аватарке в списке
 
     def test_hidden_friend_profile_still_has_friend_menu(self):
         Profile.objects.filter(user=self.other).update(profile_visibility=Profile.Visibility.PRIVATE)

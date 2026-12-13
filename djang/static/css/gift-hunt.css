@@ -1,0 +1,694 @@
+/* Страница новогоднего ивента «Охота за подарками» */
+
+.gift-hunt-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+    padding-bottom: var(--section-gap);
+}
+
+/* Шапка ивента: описание слева, прогресс справа */
+.gift-hunt-hero {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--padding-big);
+    align-items: center;
+    padding: var(--padding-big);
+    border-radius: var(--radius-md);
+    background:
+        radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--winter-frame-deep) 30%, transparent), transparent 55%),
+        linear-gradient(135deg, color-mix(in srgb, var(--winter-frame-deep) 18%, var(--bg-card)), var(--bg-card));
+    border: 2px solid color-mix(in srgb, var(--winter-frame) 25%, var(--border));
+}
+
+/* Узор снежинок поверх шапки, к правому краю сильнее */
+.gift-hunt-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg stroke='%23bfe8ff' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M16 8v16M9 12l14 8M9 20l14-8M48 40v16M41 44l14 8M41 52l14-8'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.08;
+    mask-image: linear-gradient(90deg, transparent 10%, #000 70%);
+    pointer-events: none;
+}
+
+.gift-hunt-hero > * {
+    position: relative;
+}
+
+.gift-hunt-kicker {
+    /* Как подпись «Игра недели» на главной: Unbounded, обычный регистр */
+    margin: 0 0 var(--space-2);
+    color: var(--gift-ribbon);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+    font-size: calc(16px * var(--font-scale, 1));
+}
+
+.gift-hunt-title {
+    margin: 0 0 var(--space-3);
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+    font-size: calc(36px * var(--font-scale, 1));
+    line-height: 1.15;
+}
+
+.gift-hunt-lead {
+    margin: 0 0 var(--space-4);
+    color: var(--text-secondary);
+    line-height: 1.55;
+    max-width: 60ch;
+}
+
+.gift-hunt-dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: var(--text-semibold);
+}
+
+.gift-hunt-status {
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: var(--text-secondary);
+    background: var(--bg-surface);
+    font-size: 0.9em;
+}
+
+.gift-hunt-status.is-live {
+    color: var(--winter-frame);
+    background: color-mix(in srgb, var(--winter-frame-deep) 22%, transparent);
+}
+
+/* Прогресс: счётчик и полоса с отметками наград */
+.gift-hunt-progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--padding-md);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
+}
+
+.gift-hunt-count {
+    color: var(--text-secondary);
+    font-size: calc(22px * var(--font-scale, 1));
+    font-variant-numeric: tabular-nums;
+}
+
+.gift-hunt-count strong {
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+    font-size: 2em;
+}
+
+.gift-hunt-bar {
+    position: relative;
+    height: 12px;
+    margin: 0 14px 22px 0;
+    border-radius: 999px;
+    background: var(--bg-surface);
+}
+
+.gift-hunt-bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--winter-frame-deep), var(--winter-frame));
+}
+
+/* Отметка награды на полосе: кружок с числом подарков */
+.gift-hunt-bar-mark {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    color: var(--text-secondary);
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    font-size: 12px;
+    font-weight: var(--text-semibold);
+}
+
+.gift-hunt-bar-mark.is-done {
+    color: var(--bg-primary);
+    background: var(--gift-ribbon);
+    border-color: var(--gift-ribbon);
+}
+
+.gift-hunt-hint {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+.gift-hunt-hint.is-done {
+    color: var(--winter-frame);
+}
+
+.gift-hunt-login {
+    align-self: flex-start;
+}
+
+/* Разделы «Как играть» и «Призы» */
+.gift-hunt-heading {
+    margin: 0 0 var(--space-4);
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+    font-size: calc(24px * var(--font-scale, 1));
+}
+
+.gift-hunt-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.gift-hunt-steps li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-items: start;
+    padding: var(--padding-md);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    color: var(--text-secondary);
+    line-height: 1.5;
+    counter-increment: step;
+}
+
+.gift-hunt-steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--gift-ribbon);
+    background: color-mix(in srgb, var(--gift-ribbon) 14%, transparent);
+    font-family: var(--font-display);
+    font-size: 18px;
+}
+
+.gift-hunt-steps strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-primary);
+}
+
+.gift-hunt-rewards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.gh-defs {
+    position: absolute;
+}
+
+.gh-reward {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    scroll-margin-top: 100px;
+}
+
+/* Окно награды 4:3 — под обёрткой или с самой наградой. Рамка обычная, как у карточек сайта:
+   состояние видно по самой обёртке (приглушена, с замком / светится) и по подписи под ней */
+.gh-reward-visual {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    /* Кольцо при наведении — как у кнопок сайта (см. ниже); в покое прозрачное и прижатое */
+    outline: var(--btn-ring-width) solid transparent;
+    outline-offset: 0;
+    --ring: color-mix(in srgb, var(--text-primary) 35%, transparent);
+    --ring-pressed: color-mix(in srgb, var(--text-primary) 60%, transparent);
+    transition: transform 0.15s ease-out, box-shadow 0.25s ease-out, border-color 0.25s,
+                outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
+}
+
+/* Готов к открытию: тёплое свечение снизу, как от гирлянды, и золотистая рамка */
+.gh-reward.is-ready .gh-reward-visual {
+    --ring: color-mix(in srgb, var(--gift-ribbon) 70%, transparent);
+    --ring-pressed: var(--gift-ribbon);
+    border-color: color-mix(in srgb, var(--gift-ribbon) 55%, var(--border));
+    box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--gift-ribbon) 55%, transparent);
+}
+
+.gh-wrap,
+.gh-wrap-btn {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+}
+
+.gh-wrap {
+    z-index: 2;
+    border-radius: calc(var(--radius-md) - 2px);
+    overflow: hidden;
+}
+
+.gh-wrap-btn {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font: inherit;
+}
+
+.gh-wrap-btn:disabled {
+    cursor: default;
+}
+
+.gh-wrap-btn:focus-visible {
+    outline: 3px solid var(--gift-ribbon);
+    outline-offset: -3px;
+}
+
+.gh-wrap-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Закрытый подарок приглушён и под замком: глаз сразу находит те, что можно открыть */
+.gh-reward.is-locked .gh-wrap-art {
+    filter: saturate(0.55) brightness(0.62);
+}
+
+.gh-lock {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--bg-primary) 72%, transparent);
+    font-size: 16px;
+}
+
+.gh-bow {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+/* Ярлык на ленте: прогресс к этой награде. Висит на нитке от банта: дырочка ярлыка
+   стоит в точке 41% × 60% окна — там же, где кончается нитка в рисунке обёртки */
+.gh-tag {
+    position: absolute;
+    left: calc(41% - 12px);
+    top: 60%;
+    transform: translateY(-50%) rotate(-8deg);
+    transform-origin: 12px 50%; /* поворот вокруг дырочки: она остаётся на нитке */
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+}
+
+/* Сам картонный ярлык: острый край слева и настоящая дырочка (маска), сквозь неё видна обёртка */
+.gh-tag-card {
+    display: flex;
+    align-items: baseline;
+    gap: 1px;
+    padding: 7px 12px 7px 22px;
+    border-radius: 0 6px 6px 0;
+    color: var(--bg-primary);
+    /* Колечко вокруг дырочки — как укреплённый край у настоящего ярлыка */
+    background-color: var(--text-primary);
+    background-image: radial-gradient(circle 6px at 12px 50%, rgb(0 0 0 / 22%) 0 5.5px, transparent 6px);
+    font-family: var(--font-display);
+    white-space: nowrap;
+    font-size: 15px;
+    line-height: 1;
+    clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+    -webkit-mask: radial-gradient(circle 3.5px at 12px 50%, transparent 92%, #000);
+    mask: radial-gradient(circle 3.5px at 12px 50%, transparent 92%, #000);
+}
+
+.gh-tag-card b {
+    font-size: 1.6em;
+    font-weight: var(--text-normal);
+}
+
+/* Набрано достаточно — ярлык становится золотым */
+.gh-reward.is-ready .gh-tag-card {
+    background-color: var(--gift-ribbon);
+}
+
+/* Готовый подарок: бант покачивается, а по бумаге время от времени пробегает блик */
+.gh-reward.is-ready .gh-bow {
+    animation: gh-bow-wiggle 2.6s ease-in-out infinite;
+}
+
+/* Блик — полоса света по бумаге (тот же, что у кнопок). У готового подарка пробегает сам время от времени */
+.gh-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 22%) 50%, transparent 60%) no-repeat;
+    background-size: 300% 100%;
+    background-position: 100% 0; /* полоса за левым краем */
+    pointer-events: none;
+}
+
+.gh-reward.is-ready .gh-wrap::after {
+    animation: gh-shine 5s ease-in-out 1s infinite;
+}
+
+/* Наведение — как у кнопок: вокруг подарка проявляется кольцо с зазором (у готового — золотое,
+   у закрытого — светлое), по бумаге пробегает блик. Открытые награды не реагируют: нажимать там нечего */
+@media (hover: hover) {
+    .gh-reward:not(.is-opened) .gh-reward-visual:hover {
+        outline-color: var(--ring);
+        outline-offset: var(--btn-ring-gap);
+    }
+
+    .gh-reward:not(.is-opened) .gh-reward-visual:hover .gh-wrap::after {
+        animation: none;
+        background-position: 0 0; /* полоса уезжает за правый край */
+        transition: background-position var(--btn-shine-time) cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .gh-reward.is-ready .gh-reward-visual:hover {
+        box-shadow: 0 18px 38px -12px color-mix(in srgb, var(--gift-ribbon) 70%, transparent);
+    }
+
+    .gh-reward.is-ready .gh-reward-visual:hover .gh-bow {
+        animation-duration: 1.3s;
+    }
+}
+
+/* Нажатие — тоже как у кнопок: кольцо подтягивается и становится ярче, подарок чуть «вдавливается» */
+.gh-reward.is-ready .gh-reward-visual:active {
+    outline-color: var(--ring-pressed);
+    outline-offset: 1px;
+    transform: translateY(1px);
+}
+
+@keyframes gh-bow-wiggle {
+    0%, 70%, 100% { transform: rotate(0) scale(1); }
+    78% { transform: rotate(-6deg) scale(1.06); }
+    86% { transform: rotate(5deg) scale(1.06); }
+    94% { transform: rotate(-2deg) scale(1.02); }
+}
+
+/* Блик проходит за первую треть цикла и сразу (незаметно) возвращается за левый край — ждёт там.
+   Так наведение почти всегда запускает новый блик, а не застаёт полосу уже за правым краем */
+@keyframes gh-shine {
+    0% { background-position: 100% 0; }
+    30% { background-position: 0 0; }
+    30.01%, 100% { background-position: 100% 0; }
+}
+
+/* Распаковка: бант улетает вверх, бумага тает */
+.gh-reward.is-opening .gh-wrap {
+    animation: gh-unwrap 0.7s ease-in forwards;
+}
+
+.gh-reward.is-opening .gh-bow {
+    animation: gh-bow-off 0.5s ease-in forwards;
+}
+
+.gh-reward.is-opening .gh-tag {
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.gh-reward.is-opening .gh-reveal {
+    animation: gh-reveal-in 0.7s ease-out;
+}
+
+@keyframes gh-unwrap {
+    0% { opacity: 1; transform: scale(1); }
+    40% { opacity: 1; transform: scale(1.04); }
+    100% { opacity: 0; transform: scale(1.12) translateY(-12px); }
+}
+
+@keyframes gh-bow-off {
+    to { transform: translateY(-80px) rotate(-25deg) scale(1.2); opacity: 0; }
+}
+
+@keyframes gh-reveal-in {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+/* ===== Награды крупным планом ===== */
+.gh-reveal {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+    border-radius: inherit;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--winter-frame-deep) 22%, transparent), transparent 70%),
+        var(--bg-secondary);
+}
+
+/* Мини-профиль: для зимнего фона и снегопада */
+.gh-mini-profile {
+    width: 100%;
+    max-width: 260px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.gh-mini-banner {
+    position: relative;
+    height: 70px;
+    overflow: hidden;
+    background-color: var(--bg-card);
+    background-image: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, var(--bg-card)), var(--bg-card));
+    background-size: cover;
+    background-position: center;
+}
+
+.gh-mini-body {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 14px;
+}
+
+.gh-mini-avatar {
+    position: relative; /* поверх баннера: он позиционирован и иначе перекрывает аватарку */
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    margin-top: -16px;
+    overflow: hidden;
+    border-radius: 50%;
+    border: 3px solid var(--bg-surface);
+    color: var(--text-primary);
+    background: var(--bg-card);
+    font-weight: var(--text-semibold);
+}
+
+.gh-mini-avatar img,
+.gh-frame-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.gh-mini-name {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 14px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Тот же иней, что у карточки профиля с наградой */
+.gh-mini-profile.is-frost {
+    background-color: color-mix(in srgb, var(--winter-frame-deep) 14%, var(--bg-surface));
+    background-image:
+        radial-gradient(circle at 8% 100%, color-mix(in srgb, var(--winter-frame) 22%, transparent), transparent 45%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 56 56'%3E%3Cg stroke='%23bfe8ff' stroke-opacity='.18' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M28 18v20M19.3 23l17.4 10M19.3 33l17.4-10'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.gh-mini-profile.is-frost .gh-mini-avatar {
+    border-color: color-mix(in srgb, var(--winter-frame-deep) 14%, var(--bg-surface));
+}
+
+/* Снег над мини-баннером: два слоя точек с разной скоростью */
+.gh-snowfall {
+    position: absolute;
+    inset: -70px 0 0;
+    background-image:
+        radial-gradient(2px 2px at 12px 18px, #fff 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 40px 42px, #fff 50%, transparent 51%),
+        radial-gradient(2.5px 2.5px at 64px 10px, #fff 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 86px 58px, #fff 50%, transparent 51%);
+    background-size: 100px 70px;
+    animation: gh-snow 3.5s linear infinite;
+}
+
+.gh-snowfall.is-far {
+    opacity: 0.55;
+    background-size: 70px 50px;
+    animation-duration: 6s;
+}
+
+@keyframes gh-snow {
+    to { transform: translateY(70px); }
+}
+
+/* Купон */
+.gh-coupon {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 18px 34px;
+    border-radius: var(--radius-sm);
+    color: var(--bg-primary);
+    background: var(--gift-ribbon);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    transform: rotate(-4deg);
+    /* Вырезы по бокам, как у билета */
+    mask: radial-gradient(circle 10px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+          radial-gradient(circle 10px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+
+.gh-coupon-value {
+    font-family: var(--font-display);
+    font-size: calc(40px * var(--font-scale, 1));
+    line-height: 1;
+}
+
+.gh-coupon-text {
+    font-weight: var(--text-semibold);
+}
+
+.gh-coupon.is-used {
+    filter: grayscale(1) brightness(0.7);
+}
+
+/* Рамка и значок */
+.gh-frame-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    text-align: center;
+}
+
+.gh-frame-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 92px;
+    height: 92px;
+    overflow: hidden;
+    border-radius: 50%;
+    color: var(--text-primary);
+    background: var(--bg-card);
+    font-size: 40px;
+    font-weight: var(--text-semibold);
+}
+
+.gh-frame-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    color: var(--winter-frame);
+    background: color-mix(in srgb, var(--winter-frame-deep) 22%, transparent);
+    font-weight: var(--text-semibold);
+    font-size: 13px;
+    white-space: nowrap; /* в узкой карточке значок переносился на две строки и становился «таблеткой» */
+}
+
+/* Подпись под окном награды */
+.gh-reward-info h3 {
+    margin: 0 0 4px;
+    color: var(--text-primary);
+    font-size: calc(17px * var(--font-scale, 1));
+}
+
+.gh-reward-info p {
+    margin: 0;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.gh-reward-info .gh-reward-need {
+    color: var(--text-primary);
+    font-weight: var(--text-semibold);
+}
+
+.gh-reward-info .gh-reward-state {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-weight: var(--text-semibold);
+}
+
+.gh-reward-info .gh-reward-state.is-ready {
+    color: var(--gift-ribbon);
+}
+
+/* «Открыть подарок» под готовой обёрткой — то же, что нажать на саму обёртку */
+.gh-reward-info .gh-open-btn {
+    margin-top: var(--space-3);
+    white-space: nowrap;
+}
+
+.gift-hunt-page .settings-card {
+    margin-bottom: 0;
+}
+
+.gift-hunt-page .settings-card .buy-button {
+    margin-top: var(--space-4);
+}
+
+/* Четыре приза в ряд — только когда каждому хватает ширины: на узком ноутбуке подписи
+   и кнопка «Открыть подарок» переносились по словам */
+@media (max-width: 1150px) {
+    .gift-hunt-rewards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1000px) {
+    .gift-hunt-hero { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 700px) {
+    .gift-hunt-hero { padding: var(--padding-md); }
+    .gift-hunt-title { font-size: calc(28px * var(--font-scale, 1)); }
+    .gift-hunt-steps,
+    .gift-hunt-rewards { grid-template-columns: 1fr; }
+}

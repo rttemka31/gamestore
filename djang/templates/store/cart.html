@@ -5,7 +5,7 @@
 {% block title %}GameStore ➜ Корзина{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/cart.css' %}?v=40">
+    <link rel="stylesheet" href="{% static 'css/cart.css' %}?v=41">
 {% endblock %}
 
 {% block content %}
@@ -92,13 +92,28 @@
             </div>
             <div class="summary-row">
                 <span>Стоимость</span>
-                <span>{{ total_price|floatformat:0 }}₴</span>
+                <span>{{ subtotal_price|floatformat:0 }}₴</span>
             </div>
             {% if total_discount > 0 %}
             <div class="summary-row discount-row">
                 <span>Скидка</span>
                 <span>-{{ total_discount|floatformat:0 }}₴</span>
             </div>
+            {% endif %}
+            {% if coupon_available and cart_items %}
+            <!-- Купон новогоднего ивента: −20% на самую дорогую игру, списывается при покупке -->
+            <form method="post" action="{% url 'mfs:gift_coupon_toggle' %}" class="cart-coupon{% if coupon_applied %} is-applied{% endif %}">
+                {% csrf_token %}
+                <div class="cart-coupon-text">
+                    <span class="cart-coupon-title">{% include 'store/_icon.html' with name='gift' %} Купон −{{ coupon_percent }}%</span>
+                    {% if coupon_applied %}
+                        <span class="cart-coupon-hint">{{ coupon_game.title }}: −{{ coupon_saving|floatformat:0 }}₴</span>
+                    {% else %}
+                        <span class="cart-coupon-hint">На самую дорогую игру в заказе</span>
+                    {% endif %}
+                </div>
+                <button type="submit" class="buy-button btn-muted">{% if coupon_applied %}Убрать{% else %}Применить{% endif %}</button>
+            </form>
             {% endif %}
             <div class="summary-line"></div>
             <div class="total-row">

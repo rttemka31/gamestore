@@ -22,6 +22,7 @@ from django.urls import reverse
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 
+from .. import gift_hunt as hunt_rules
 from ..models import Block, Friendship, Game, News, Profile, Review, UserLibrary
 from ..security import (
     LOCK_SECONDS, login_locked, password_check_locked, password_reset_limited, record_password_check_failure,
@@ -492,6 +493,18 @@ def profile(request):
         if request.POST.get('avatar_clear') and 'avatar' not in request.FILES and profile.avatar:
             profile.avatar = None
             changed = True
+
+        # Оформление: рамка аватарки и фон карточки. Пока это награды новогоднего ивента —
+        # выбрать можно только полученные, «без рамки» и «без фона» доступны всегда
+        hunt = hunt_rules.get_hunt(user)
+        frame = request.POST.get('avatar_frame')
+        if frame in ('none', 'winter') and (frame == 'none' or hunt_rules.has_reward(hunt, 'frame')):
+            profile.winter_frame = frame == 'winter'
+            changed = True
+        card_bg = request.POST.get('card_bg')
+        if hunt is not None and card_bg in ('none', 'winter') and (card_bg == 'none' or hunt_rules.has_reward(hunt, 'bg')):
+            hunt.show_profile_bg = card_bg == 'winter'
+            hunt.save(update_fields=['show_profile_bg'])
 
         if changed:
             profile.save()

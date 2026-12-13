@@ -272,10 +272,12 @@ def user_profile(request, username):
         })
 
     show_library = is_self or target.show_library
+    # Того, кого вы заблокировали, видно, но его активность (игры, избранное, желаемое, стена) скрыта
+    is_blocked = state == 'blocked'
 
     # Недавняя активность пользователя
     recent_games = []
-    if show_library:
+    if show_library and not is_blocked:
         recent_games = _recent_games(target.user)
 
     stats = _library_stats(target.user)
@@ -303,16 +305,20 @@ def user_profile(request, username):
     context = {
         'target': target,
         'state': state,
+        'is_blocked': is_blocked,
         'friendship_id': relation.pk if relation else None,
         'recent_games': recent_games,
         'show_library': show_library,
-        'favorites': _favorites(target.user) if show_library else [],
-        'wishlist_games': _wishlist_games(target.user) if show_library and (is_self or target.show_wishlist) else [],
+        'favorites': _favorites(target.user) if show_library and not is_blocked else [],
+        'wishlist_games': (
+            _wishlist_games(target.user)
+            if show_library and not is_blocked and (is_self or target.show_wishlist) else []
+        ),
         'games_count': stats['games_count'],
         'total_hours': stats['total_hours'],
         'friends': friends,
         # Писать на стене могут владелец и друзья (закрытый профиль друзья не видят — сюда не дойдёт)
-        **_wall_context(target, state in ('self', 'friends')),
+        **({} if is_blocked else _wall_context(target, state in ('self', 'friends'))),
     }
 
     return render(

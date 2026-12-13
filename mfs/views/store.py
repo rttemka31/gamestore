@@ -27,7 +27,7 @@ def custom_page_not_found(request, exception):
 FEATURED_EPOCH = date(2024, 1, 1)
 
 
-def _pick_featured_game(now=None):
+def _featured_game_id(now=None):
     """Игра недели. Меняется каждый понедельник в 0:00 по времени сайта на следующую игру.
 
     Игры идут по кругу в перемешанном (но постоянном) порядке, поэтому подряд одна и та же
@@ -44,11 +44,18 @@ def _pick_featured_game(now=None):
     random.Random('featured-order').shuffle(ids)
     today = timezone.localtime(now or timezone.now()).date()
     week_number = (today - FEATURED_EPOCH).days // 7
-    game_id = ids[week_number % len(ids)]
 
     monday_date = today + timedelta(days=7 - today.weekday())
     next_monday = timezone.make_aware(datetime.combine(monday_date, time.min))
-    return Game.objects.get(pk=game_id), next_monday.isoformat()
+    return ids[week_number % len(ids)], next_monday.isoformat()
+
+
+def _pick_featured_game(now=None):
+    """Сама игра недели (для главной) и время следующей смены."""
+    game_id, next_rotation_iso = _featured_game_id(now)
+    if game_id is None:
+        return None, ''
+    return Game.objects.get(pk=game_id), next_rotation_iso
 
 
 HOME_COLLECTION_SIZE = 6  # столько игр подборки на главной, все — в каталоге
@@ -258,6 +265,7 @@ def game_detail(request, game_id):
         'reviews': reviews,
         'reviews_sort': reviews_sort,
         'reviews_kind': reviews_kind,
+        'is_featured': _featured_game_id()[0] == game.pk,  # значок «Игра недели» у названия
         'reviews_positive': stats['positive'],
         'reviews_negative': stats['negative'],
         'avg_rating': avg_rating,

@@ -716,3 +716,44 @@ a.game-card:hover {
         padding: var(--space-6) var(--space-4);
     }
 }
+
+/* Купон новогоднего ивента в итоге заказа */
+.cart-coupon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: var(--space-3) 0;
+    padding: var(--space-3);
+    border: 2px dashed color-mix(in srgb, var(--gift-ribbon) 55%, transparent);
+    border-radius: var(--radius-sm);
+}
+
+.cart-coupon.is-applied {
+    border-style: solid;
+    background: color-mix(in srgb, var(--gift-ribbon) 8%, transparent);
+}
+
+.cart-coupon-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cart-coupon-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--gift-ribbon);
+    font-weight: var(--text-semibold);
+}
+
+.cart-coupon-hint {
+    color: var(--text-secondary);
+    font-size: 0.9em;
+}
+
+.cart-coupon .buy-button {
+    flex: none;
+}

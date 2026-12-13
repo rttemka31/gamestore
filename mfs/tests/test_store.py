@@ -16,9 +16,9 @@ from ..models import (
     Collection, ScheduledTasksMiddleware, Game, Genre, News, NewsLike, Profile, Review, ReviewVote, Screenshot,
     UserLibrary, expire_discounts,
 )
-from ..templatetags.store_extras import news_format, news_plain, playtime_words
+from ..templatetags.store_extras import banner_tint, news_format, news_plain, playtime_words
 from ..thumbnails import thumbnail_url
-from ..views.store import _pick_featured_game
+from ..views.store import _featured_game_id, _pick_featured_game
 from .base import StoreTestCase
 
 
@@ -158,6 +158,27 @@ class CatalogTests(StoreTestCase):
         weeks = {_pick_featured_game(start + timedelta(weeks=n))[0] for n in range(4)}
         self.assertEqual(weeks, {self.game, self.game2})
 
+    def test_game_page_marks_game_of_the_week(self):
+        featured_id = _featured_game_id()[0]
+        other = self.game2 if featured_id == self.game.pk else self.game
+        response = self.client.get(reverse('mfs:game_detail', args=[featured_id]))
+        self.assertContains(response, 'class="badge badge-featured"')
+        self.assertNotContains(self.client.get(reverse('mfs:game_detail', args=[other.pk])), 'badge-featured')
+
+    def test_profile_card_tinted_by_banner_in_html(self):
+        """Цвет баннера приходит в HTML сразу — карточка не мигает серым, пока считает браузер."""
+        buffer = io.BytesIO()
+        Image.new('RGB', (40, 20), (200, 40, 40)).save(buffer, 'PNG')
+        profile = self.other.profile
+        profile.banner = SimpleUploadedFile('b.png', buffer.getvalue(), content_type='image/png')
+        profile.save()
+        self.assertEqual(banner_tint(profile.banner), 'rgb(200, 40, 40)')
+        self.assertEqual(banner_tint(None), '')
+
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('mfs:user_profile', args=[self.other.username]))
+        self.assertContains(response, 'class="profile-card has-tint" id="profile" style="--profile-tint: rgb(200, 40, 40)"')
+
     def test_search_returns_discounted_price(self):
         game = self.client.get(reverse('mfs:game_search_ajax') + '?q=alp').json()['games'][0]
         self.assertEqual((game['price'], game['old_price']), (50, 100))
@@ -272,8 +293,9 @@ class PagesTests(StoreTestCase):
         Profile.objects.filter(user=self.other).update(avatar='avatars/bob.png')
         Review.objects.create(user=self.other, game=self.game, rating=4)
         Review.objects.create(user=self.user, game=self.game, rating=5)
-        # Аватарки авторов берутся тем же запросом, что и отзывы; аватарки отметивших — одним запросом на все отзывы
-        with self.assertNumQueries(8):
+        # Аватарки авторов берутся тем же запросом, что и отзывы; аватарки отметивших — одним запросом на все отзывы;
+        # ещё один запрос — узнать, не игра ли это недели
+        with self.assertNumQueries(9):
             response = self.client.get(reverse('mfs:game_detail', args=[self.game.pk]))
         self.assertContains(response, 'class="review-avatar"', count=2)
         self.assertContains(response, 'src="/media/avatars/bob.png"')
@@ -302,6 +324,19 @@ class PagesTests(StoreTestCase):
         self.client.force_login(self.user)
         response = self.client.post(reverse('mfs:review_submit', args=[self.game.pk]), {'rating': '9'}, follow=True)
         self.assertContains(response, 'message-toast')
+
+
+class SeasonThemeTests(StoreTestCase):
+    def test_season_themes_connected_on_full_and_mini_pages(self):
+        """Сезонные темы (Хэллоуин и Новый год) подключены на обычных страницах и на страницах без шапки."""
+        for url in (reverse('mfs:index'), reverse('mfs:login')):
+            response = self.client.get(url)
+            self.assertContains(response, 'js/event/season.js')
+            self.assertContains(response, 'css/event/halloween.css')
+            self.assertContains(response, 'css/event/newyear.css')
+            self.assertContains(response, 'js/event/newyear.js')
+            self.assertContains(response, 'data-newyear="/static/img/icons/gamestore_newyear.png')
+            self.assertNotContains(response, 'halloween.js')
 
 
 class FooterTests(StoreTestCase):

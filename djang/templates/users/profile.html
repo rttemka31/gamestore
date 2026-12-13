@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load store_extras %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=8">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=14">{% endblock %}
 
 {% block title %}GameStore ➜ Профиль{% endblock %}
 
@@ -37,7 +37,9 @@
                 <form method="POST" action="{% url 'mfs:profile' %}" enctype="multipart/form-data" id="profileForm">
                     {% csrf_token %}
  
-                    <section class="profile-card" id="profileCard">
+                    {% gift_hunt_rewards user as hunt_rewards %}
+                    {% with tint=user.profile.banner|banner_tint %}<section class="profile-card{% if tint %} has-tint{% endif %}{% if hunt_rewards.bg %} has-winter-bg{% endif %}" id="profileCard"{% if tint %} style="--profile-tint: {{ tint }}"{% endif %}>{% endwith %}
+                        {% if hunt_rewards.snow %}<canvas class="profile-snow" data-profile-snow aria-hidden="true"></canvas><script src="{% static 'js/event/profile-snow.js' %}?v=2" defer></script>{% endif %}
                         <div class="profile-banner" id="bannerPreview"{% if user.profile.banner %} style="background-image: url('{{ user.profile.banner.url }}');"{% endif %}>
                             <label for="bannerInput" class="banner-overlay" id="bannerOverlay" style="display: none;" aria-label="Сменить баннер">{% include 'store/_icon.html' with name='camera' %}</label>
                         </div>
@@ -47,7 +49,7 @@
  
                             <!-- Блок аватарки с возможностью выбора файла -->
                             <div class="profile-avatar-wrapper">
-                                <div class="profile-avatar" id="avatarPreview">
+                                <div class="profile-avatar{% if user.profile.winter_frame %} has-winter-frame{% endif %}" id="avatarPreview">
                                     {% if user.profile.avatar %}
                                         <img src="{{ user.profile.avatar.url }}" alt="" data-letter="{{ user.username|first|upper }}" id="avatarImg" crossorigin="anonymous">
                                     {% else %}
@@ -104,9 +106,43 @@
                             </div>
                         </div>
  
-                        <!-- Статистика -->
-                        {% if not user.profile.hide_stats %}
+                        <!-- Оформление: рамка аватарки и фон карточки. Видно только в режиме правки,
+                             варианты — полученные награды; выбор сразу показывается на карточке -->
+                        {% if hunt_rewards.own_frame or hunt_rewards.own_bg %}
+                        <div class="profile-decor" id="profileDecor" hidden>
+                            {% if hunt_rewards.own_frame %}
+                            <fieldset class="profile-decor-group">
+                                <legend>Рамка аватарки</legend>
+                                <label class="profile-decor-option">
+                                    <input type="radio" name="avatar_frame" value="none"{% if not user.profile.winter_frame %} checked{% endif %}>
+                                    <span class="profile-decor-swatch is-avatar"></span> Без рамки
+                                </label>
+                                <label class="profile-decor-option">
+                                    <input type="radio" name="avatar_frame" value="winter"{% if user.profile.winter_frame %} checked{% endif %}>
+                                    <span class="profile-decor-swatch is-avatar has-winter-frame"></span> Зимняя
+                                </label>
+                            </fieldset>
+                            {% endif %}
+                            {% if hunt_rewards.own_bg %}
+                            <fieldset class="profile-decor-group">
+                                <legend>Фон карточки</legend>
+                                <label class="profile-decor-option">
+                                    <input type="radio" name="card_bg" value="none"{% if not hunt_rewards.bg %} checked{% endif %}>
+                                    <span class="profile-decor-swatch is-card"></span> Без фона
+                                </label>
+                                <label class="profile-decor-option">
+                                    <input type="radio" name="card_bg" value="winter"{% if hunt_rewards.bg %} checked{% endif %}>
+                                    <span class="profile-decor-swatch is-card is-winter-bg"></span> Зимний иней
+                                </label>
+                            </fieldset>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        <!-- Статистика; значки — последним пунктом, они видны, даже если статистика скрыта -->
+                        {% if not user.profile.hide_stats or hunt_rewards.badge %}
                         <div class="profile-stats">
+                            {% if not user.profile.hide_stats %}
                             <div class="profile-stat">
                                 <strong>{{ games_count }}</strong>
                                 <span>Игр</span>
@@ -119,6 +155,8 @@
                                 <strong>{{ user.date_joined|date:"d b. Yг." }}</strong>
                                 <span>Участник с</span>
                             </div>
+                            {% endif %}
+                            {% include 'users/_profile_badges.html' %}
                         </div>
                         {% endif %}
                     </section>
@@ -295,7 +333,7 @@
                         {% for item in friends %}
                         <a href="{% url 'mfs:user_profile' item.profile.user.username %}" class="activity-item-link">
                             <div class="activity-item">
-                                <div class="activity-cover-2">
+                                <div class="activity-cover-2{% if item.profile.winter_frame %} has-winter-frame{% endif %}">
                                     {% if item.profile.avatar %}<img src="{{ item.profile.avatar.url }}" alt="" data-letter="{{ item.profile.user.username|first|upper }}">
                                     {% else %}<span>{{ item.profile.user.username|first|upper }}</span>{% endif %}
                                 </div>
@@ -349,6 +387,7 @@
                             <a href="{% url 'mfs:user_profile' block.blocked.username %}" class="activity-cover-2">
                                 {% if block.blocked.profile.avatar %}<img src="{{ block.blocked.profile.avatar.url }}" alt="" data-letter="{{ block.blocked.username|first|upper }}">
                                 {% else %}<span>{{ block.blocked.username|first|upper }}</span>{% endif %}
+                                <span class="ban-overlay" aria-hidden="true">{% include 'store/_icon.html' with name='ban' %}</span>
                             </a>
                             <a href="{% url 'mfs:user_profile' block.blocked.username %}" class="activity-info">
                                 <h3>{{ block.blocked.username }}</h3>
@@ -547,6 +586,7 @@
  
             if (preview) {
                 preview.style.backgroundImage = `url(${URL.createObjectURL(blob)})`;
+                window.gsTintProfile?.(preview);
             }
  
             // Сразу отправляем на сервер, не дожидаясь другого изменения в форме.
@@ -640,6 +680,26 @@ document.addEventListener("DOMContentLoaded", () => {
         bannerPreview.style.backgroundImage = originalBannerBg;
         bannerInput.value = "";
     });
+
+    // Оформление (рамка аватарки, фон карточки): видно в режиме правки, выбор сразу виден на карточке,
+    // «Отмена» возвращает как было
+    const profileDecor = document.getElementById("profileDecor");
+    if (profileDecor) {
+        const decorRadios = profileDecor.querySelectorAll('input[type="radio"]');
+        const previewDecor = () => {
+            const frame = profileDecor.querySelector('input[name="avatar_frame"]:checked');
+            const cardBg = profileDecor.querySelector('input[name="card_bg"]:checked');
+            if (frame) avatarPreview.classList.toggle("has-winter-frame", frame.value === "winter");
+            if (cardBg) profileCard.classList.toggle("has-winter-bg", cardBg.value === "winter");
+        };
+        decorRadios.forEach(radio => radio.addEventListener("change", previewDecor));
+        editBtn.addEventListener("click", () => { profileDecor.hidden = false; });
+        cancelBtn.addEventListener("click", () => {
+            profileDecor.hidden = true;
+            decorRadios.forEach(radio => { radio.checked = radio.defaultChecked; });
+            previewDecor();
+        });
+    }
 
     // Выбранную аватарку сначала кадрируем в круглой рамке, в форму уходит уже вырезанный квадрат
     avatarInput.addEventListener('change', () => {

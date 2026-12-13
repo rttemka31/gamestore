@@ -626,7 +626,7 @@
     font-size: calc(22px * var(--font-scale, 1));
     cursor: pointer;
     /* наведение и нажатие (кольцо, блик) — общие для всех кнопок, в style.css */
-    transition: transform 0.15s ease-out, box-shadow 0.22s ease-out;
+    transition: transform 0.15s ease-out, outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -852,9 +852,10 @@
 }
 
 .library-card h2 {
-    /* Полужирный — только заголовок. Раньше толщина стояла на всей карточке, и обычный текст
-       внутри («Вы ещё не оценили эту игру», текст отзыва) тоже становился полужирным */
-    font-weight: var(--text-semibold);
+    /* Шрифт заголовков (Unbounded) — только у заголовка. Раньше толщина стояла на всей карточке,
+       и обычный текст внутри («Вы ещё не оценили эту игру», текст отзыва) тоже становился полужирным */
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
     margin-bottom: var(--padding-sm2);
 }
 

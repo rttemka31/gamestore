@@ -1,3 +1,5 @@
+import os
+import uuid
 from decimal import Decimal
 from django.db import models, transaction
 from django.conf import settings
@@ -175,15 +177,30 @@ class ScheduledTasksMiddleware:
 
 
 # 3. ПРОФИЛЬ И СИГНАЛЫ
+def _unique_name(folder, filename):
+    """Каждой загрузке — новое имя файла. Иначе новая картинка получала имя только что удалённой
+    старой (avatar.jpg), адрес не менялся и браузер показывал старую картинку из кэша."""
+    ext = os.path.splitext(filename)[1].lower() or '.jpg'
+    return f'{folder}/{uuid.uuid4().hex[:16]}{ext}'
+
+
+def avatar_upload_to(instance, filename):
+    return _unique_name('avatars', filename)
+
+
+def banner_upload_to(instance, filename):
+    return _unique_name('banners', filename)
+
+
 class Profile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     nickname = models.CharField(max_length=30)
-    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
+    avatar = models.ImageField(upload_to=avatar_upload_to, blank=True, null=True)
     avatar_color = models.CharField(max_length=7, default='#2a2a2a')
     bio = models.TextField(max_length=150, blank=True, null=True, verbose_name="О себе") # <-- bio здесь
     birth_date = models.DateField(blank=True, null=True)
 
-    banner = models.ImageField(upload_to='banners/', blank=True, null=True)
+    banner = models.ImageField(upload_to=banner_upload_to, blank=True, null=True)
     accent_color = models.CharField(max_length=7, default='#6865f2')
     disable_blur = models.BooleanField(default=False)
     hide_stats = models.BooleanField(default=False)
@@ -219,6 +236,10 @@ class Profile(models.Model):
     show_library = models.BooleanField(default=True)
     show_wishlist = models.BooleanField(default=True)
     allow_friend_requests = models.BooleanField(default=True)
+
+    # Новогодняя рамка вокруг аватарки — награда ивента «Охота за подарками». Хранится в профиле,
+    # чтобы в списках (отзывы, друзья, стена) не нужен был лишний запрос на каждого пользователя
+    winter_frame = models.BooleanField(default=False, verbose_name="Новогодняя рамка")
 
     def __str__(self):
         return f'Профиль {self.user.username}'
@@ -516,3 +537,28 @@ class FriendNickname(models.Model):
 
     def __str__(self):
         return f'{self.owner}: {self.friend} → {self.nickname}'
+
+class GiftHunt(models.Model):
+    """Новогодний ивент «Охота за подарками»: где у игрока спрятаны подарки и какие он уже нашёл.
+
+    Места выбираются случайно при первом заходе (см. mfs/gift_hunt.py), поэтому у каждого игрока они свои.
+    """
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='gift_hunt')
+    spots = models.JSONField(default=list, verbose_name="Места подарков")  # 'index', 'game:13', 'news:11'…
+    found = models.JSONField(default=list, verbose_name="Найденные")  # номера подарков (индексы в spots)
+    found_count = models.PositiveSmallIntegerField(default=0, verbose_name="Найдено")
+    started_at = models.DateTimeField(auto_now_add=True, verbose_name="Начал")
+    last_found_at = models.DateTimeField(null=True, blank=True, verbose_name="Последний подарок")
+    coupon_used_at = models.DateTimeField(null=True, blank=True, verbose_name="Купон использован")
+    # Награды, которые игрок уже «распаковал» на странице ивента: 'bg', 'coupon', 'snow', 'frame'
+    opened = models.JSONField(default=list, blank=True, verbose_name="Открытые награды")
+    # Награды за 5 и 20 подарков можно выключить на странице ивента
+    show_profile_bg = models.BooleanField(default=True, verbose_name="Зимний фон профиля")
+    show_profile_snow = models.BooleanField(default=True, verbose_name="Снегопад в профиле")
+
+    class Meta:
+        verbose_name = 'Охота за подарками'
+        verbose_name_plural = 'Охота за подарками'
+
+    def __str__(self):
+        return f'{self.user}: {self.found_count}/{len(self.spots)}'

@@ -2,7 +2,8 @@ from django.contrib import admin
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
-from .models import Collection, Dlc, Game, Genre, Gift, News, Review, Screenshot, UserLibrary
+from . import gift_hunt as hunt_rules
+from .models import Collection, Dlc, Game, Genre, Gift, GiftHunt, News, Review, Screenshot, UserLibrary
 from .templatetags.store_extras import playtime
 from .thumbnails import thumbnail_url
 
@@ -220,3 +221,41 @@ class UserLibraryAdmin(admin.ModelAdmin):
     @admin.display(description='Время в игре', ordering='playtime_seconds')
     def playtime_display(self, obj):
         return playtime(obj.playtime_seconds)
+
+
+class GiftHuntProgressFilter(admin.SimpleListFilter):
+    title = 'прогресс'
+    parameter_name = 'progress'
+
+    def lookups(self, request, model_admin):
+        return [(str(need), f'{need}+ подарков') for need, *_ in hunt_rules.REWARDS]
+
+    def queryset(self, request, queryset):
+        if self.value() and self.value().isdigit():
+            return queryset.filter(found_count__gte=int(self.value()))
+        return queryset
+
+
+@admin.register(GiftHunt)
+class GiftHuntAdmin(admin.ModelAdmin):
+    """Новогодний ивент: кто участвует и сколько нашёл. Над списком — общая сводка."""
+    list_display = ('user', 'found_count', 'started_at', 'last_found_at', 'coupon_used_at')
+    list_filter = (GiftHuntProgressFilter,)
+    search_fields = ('user__username',)
+    list_select_related = ('user',)
+    readonly_fields = (
+        'user', 'spots', 'found', 'found_count', 'opened', 'started_at', 'last_found_at', 'coupon_used_at',
+    )
+
+    def has_add_permission(self, request):
+        return False  # охота создаётся сама при первом заходе игрока во время ивента
+
+    def changelist_view(self, request, extra_context=None):
+        total = hunt_rules.TOTAL
+        summary = {
+            'participants': GiftHunt.objects.count(),
+            'completed': GiftHunt.objects.filter(found_count__gte=total).count(),
+            'coupons_used': GiftHunt.objects.filter(coupon_used_at__isnull=False).count(),
+            'total': total,
+        }
+        return super().changelist_view(request, {**(extra_context or {}), 'gift_hunt_summary': summary})

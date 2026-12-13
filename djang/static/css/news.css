@@ -142,6 +142,7 @@
     margin-bottom: var(--padding-md);
     border-radius: var(--radius-sm);
     object-fit: cover;
+    cursor: zoom-in; /* по нажатию открывается целиком (store.js) */
 }
 
 .news-description a {

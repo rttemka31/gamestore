@@ -102,7 +102,8 @@ h1 {
     margin: 0 0 var(--padding-sm2);
     color: var(--text-primary);
     font-size: calc(18px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
 }
 
 .settings-card-danger {
@@ -553,7 +554,7 @@ h1 {
     height: 42px;
     flex-shrink: 0;
     border-radius: 50%;
-    border: 1px solid var(--card-border, rgba(255, 255, 255, .12));
+    border: 2px solid var(--card-border, rgba(255, 255, 255, .12));
     background: rgba(255, 255, 255, .06);
     color: var(--text-primary);
     font-size: calc(24px * var(--font-scale, 1));
