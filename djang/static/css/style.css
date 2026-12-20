@@ -28,14 +28,18 @@
     --text-secondary: #bcc9d6;
     --text-muted: #949fab; /* не темнее: иначе мелкий серый текст на карточках не проходит контраст 4.5:1 */
 
-    /* Один фиолетовый на весь сайт — для логотипа, кнопок, ссылок и меток.
-       Подобран посередине: белый текст на кнопках и фиолетовый текст на карточках читаются одинаково (~3.8:1) */
-    --accent: #6c71fd;
-    /* Цвет надписей акцентом. По умолчанию это тот же --accent; поднимается только яркость
-       слишком тёмных акцентов, которые пользователь выбрал сам, — оттенок при этом не меняется.
+    /* Один фиолетовый на весь сайт — для логотипа, кнопок, ссылок и меток. Такой же цвет по умолчанию
+       у профиля (Profile.accent_color). Белый текст на нём — 4.76:1 */
+    --accent: #625ff0;
+    /* Цвет надписей акцентом: тот же оттенок, но не темнее OKLCH-яркости 0.68 — так фиолетовый текст
+       на карточках держит контраст 4.5:1 (у своих тёмных акцентов яркость тоже поднимается).
        Первая строка — для старых браузеров без относительного синтаксиса цвета */
     --accent-text: var(--accent);
-    --accent-text: oklch(from var(--accent) max(l, 0.62) c h);
+    --accent-text: oklch(from var(--accent) max(l, 0.68) c h);
+    /* Цвет текста на акцентном фоне (кнопки, значки, метки). Выбирается сам по яркости акцента —
+       и для цвета, который пользователь выбрал в настройках: на тёмном акценте белый, на светлом
+       почти чёрный (см. @supports ниже). Темы задают его сами */
+    --on-accent: var(--text-primary);
     --success: #22c55e;
     --danger: #c7312a;
     --rating: #f5b301;   /* звёзды оценок */
@@ -111,6 +115,19 @@
     --transition: 0.2s ease;
 }
 
+/* Текст на акцентном фоне: белый, если акцент тёмный, и чёрный, если светлый. Решает яркость Y
+   (канал y в XYZ): белый текст даёт контраст 4.5:1 при Y ≤ 0.183, чёрный — при Y ≥ 0.175; на пороге 0.179
+   оба дают 4.58:1, так что любой акцент держит контраст. clamp(…) превращает «Y меньше порога» в 1 (белый),
+   «больше» — в 0 (чёрный) */
+@supports (color: color(from red xyz-d65 x y z)) {
+    :root {
+        --on-accent: color(from var(--accent) xyz-d65
+            calc(0.9505 * clamp(0, (0.179 - y) * 100000, 1))
+            clamp(0, (0.179 - y) * 100000, 1)
+            calc(1.089 * clamp(0, (0.179 - y) * 100000, 1)));
+    }
+}
+
 html[data-font="0"]   { --font-scale: 0.9; }
 html[data-font="2"]   { --font-scale: 1.1; }
 html[data-radius="0"] { --radius-scale: 0.5; }
@@ -118,7 +135,7 @@ html[data-radius="2"] { --radius-scale: 1.5; }
 
 ::selection {
     background: var(--accent);
-    color: var(--text-primary);
+    color: var(--on-accent);
 }
 
 * {
@@ -1086,7 +1103,7 @@ html[data-motion="reduced"] .auth-showcase-track {
 
 .cart-badge {
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     font-family: var(--font-display);
     font-size: calc(14px * var(--font-scale, 1));
     padding: 2px 10px;
@@ -1123,7 +1140,7 @@ html[data-motion="reduced"] .auth-showcase-track {
 .search-box button {
     border: none;
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     cursor: pointer;
     transition: 0.2s;
 }
@@ -1173,7 +1190,7 @@ html[data-motion="reduced"] .auth-showcase-track {
     border: 2px solid transparent;
     border-radius: var(--radius-sm);
     background: var(--accent);
-    color: var(--text-primary);
+    color: var(--on-accent);
     font-family: inherit;
     font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
@@ -1208,6 +1225,7 @@ html[data-motion="reduced"] .auth-showcase-track {
 .install-btn,
 .stop-button {
     background: var(--bg-card-hover);
+    color: var(--text-primary);
 }
 
 /* Опасные: обводка, а при наведении — красноватая заливка (так же ведёт себя «Выйти из игры») */
@@ -2005,7 +2023,7 @@ body.no-blur * {
 }
 
 .chip.active {
-    color: var(--text-primary);
+    color: var(--on-accent);
     background: var(--accent);
     border-color: var(--accent);
 }
@@ -2559,12 +2577,18 @@ html[data-motion="reduced"] *::after {
     100% { transform: scale(1.5); opacity: 0; }
 }
 
-/* Новогодняя рамка аватарки — награда за все 25 подарков. Тень не обрезается overflow: hidden самой аватарки */
+/* Новогодняя рамка аватарки — награда за все 25 подарков. Тень не обрезается overflow: hidden самой аватарки.
+   Кольцо из тонких слоёв: от светлой ледяной кромки у аватарки цвет плавно густеет к краю,
+   края слоёв чуть размыты (без резких полос), снаружи — мягкое двойное свечение */
 .has-winter-frame {
     box-shadow:
-        0 0 0 3px var(--winter-frame),
-        0 0 0 5px var(--winter-frame-deep),
-        0 0 14px 5px color-mix(in srgb, var(--winter-frame) 45%, transparent);
+        0 0 0 1px var(--winter-frame),
+        0 0 0 2px color-mix(in srgb, var(--winter-frame) 85%, var(--winter-frame-deep)),
+        0 0 0.5px 3px color-mix(in srgb, var(--winter-frame) 62%, var(--winter-frame-deep)),
+        0 0 1px 4px color-mix(in srgb, var(--winter-frame) 35%, var(--winter-frame-deep)),
+        0 0 2px 5px color-mix(in srgb, var(--winter-frame-deep) 70%, transparent),
+        0 0 12px 6px color-mix(in srgb, var(--winter-frame-deep) 32%, transparent),
+        0 0 26px 9px color-mix(in srgb, var(--winter-frame) 12%, transparent);
 }
 
 @media (min-width: 1101px) and (max-width: 1500px) {
@@ -3264,7 +3288,7 @@ html[data-motion="reduced"] *::after {
     border: none;
     overflow: hidden;
     vertical-align: middle;
-    color: #fff;
+    color: var(--on-accent);
     background: var(--accent);
     border-radius: 50%;
     font-family: var(--font-display, inherit);
@@ -3354,7 +3378,7 @@ html[data-hints="off"] .hint {
     width: 50px;
     height: 50px;
     overflow: hidden;
-    color: var(--text-primary);
+    color: var(--on-accent);
     background: var(--accent);
     border-radius: 50%;
     /* Буква вместо аватара — везде основным шрифтом и одной толщины (раньше было шесть
@@ -3731,6 +3755,114 @@ html[data-hints="off"] .hint {
     object-fit: cover;
 }
 
+/* Обёртка поверх обложки: две половинки бумаги с лентой крест-накрест и бант на перекрестье.
+   Бумага — расцветка data-look (ice, candy, pine, star), как у коробочек ивента. При распаковке
+   бант подлетает и исчезает, половинки разъезжаются в стороны и открывают обложку */
+.gift-unwrap {
+    --ribbon-w: 18px;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    aspect-ratio: 2 / 1;
+    cursor: pointer;
+}
+
+.gift-unwrap-half {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50.5%; /* половинки чуть заходят друг на друга: без щели посередине */
+    background:
+        linear-gradient(transparent calc(50% - var(--ribbon-w) / 2), var(--look-ribbon) 0 calc(50% + var(--ribbon-w) / 2), transparent 0),
+        radial-gradient(circle, var(--look-motif) 0 2.2px, transparent 2.8px) 0 0 / 14px 14px,
+        var(--look-paper);
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.28);
+    transition: transform 0.7s cubic-bezier(0.55, 0, 0.8, 0.4) 0.18s, opacity 0.4s ease-in 0.48s;
+}
+
+.gift-unwrap[data-look="candy"] .gift-unwrap-half {
+    background:
+        linear-gradient(transparent calc(50% - var(--ribbon-w) / 2), var(--look-ribbon) 0 calc(50% + var(--ribbon-w) / 2), transparent 0),
+        repeating-linear-gradient(-55deg, var(--look-motif) 0 5px, var(--look-paper) 0 14px);
+}
+
+/* Вертикальная лента — по половине у внутреннего края каждой половинки */
+.gift-unwrap-half::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(var(--ribbon-w) / 2 + 0.5%);
+    background: var(--look-ribbon);
+}
+
+.gift-unwrap-half.is-left {
+    left: 0;
+    transform-origin: left bottom;
+}
+
+.gift-unwrap-half.is-left::after {
+    right: 0;
+}
+
+.gift-unwrap-half.is-right {
+    right: 0;
+    transform-origin: right bottom;
+}
+
+.gift-unwrap-half.is-right::after {
+    left: 0;
+}
+
+.gift-unwrap-bow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 92px;
+    /* Узел банта (точка 24, 12.6 в его viewBox) стоит ровно на перекрестье лент */
+    transform: translate(-50%, -68.6%);
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+    animation: gift-unwrap-bow-wait 1.6s ease-in-out infinite;
+    transition: transform 0.45s cubic-bezier(0.4, -0.5, 0.7, 1), opacity 0.3s ease-in 0.15s;
+}
+
+@keyframes gift-unwrap-bow-wait {
+    50% { scale: 1.06; }
+}
+
+.gift-unwrap.is-unwrapped {
+    pointer-events: none;
+    visibility: hidden;
+    transition: visibility 0s 1s;
+}
+
+.gift-unwrap.is-unwrapped .gift-unwrap-bow {
+    animation: none;
+    transform: translate(-50%, -240%) rotate(-18deg) scale(0.7);
+    opacity: 0;
+}
+
+.gift-unwrap.is-unwrapped .is-left {
+    transform: translateX(-104%) rotate(-7deg);
+    opacity: 0;
+}
+
+.gift-unwrap.is-unwrapped .is-right {
+    transform: translateX(104%) rotate(7deg);
+    opacity: 0;
+}
+
+/* «Уменьшить анимацию» (в настройках сайта или системы): обложка сразу открыта */
+html[data-motion="reduced"] .gift-unwrap {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gift-unwrap {
+        display: none;
+    }
+}
+
 .gift-popup-info {
     display: flex;
     flex-direction: column;
@@ -3958,7 +4090,7 @@ html[data-hints="off"] .hint {
     width: 28px;
     height: 28px;
     overflow: hidden;
-    color: var(--text-primary);
+    color: var(--on-accent);
     font-size: calc(12px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     background: var(--accent); /* буква вместо аватарки — как у авторов отзывов */

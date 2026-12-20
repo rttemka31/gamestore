@@ -201,7 +201,7 @@ class Profile(models.Model):
     birth_date = models.DateField(blank=True, null=True)
 
     banner = models.ImageField(upload_to=banner_upload_to, blank=True, null=True)
-    accent_color = models.CharField(max_length=7, default='#6865f2')
+    accent_color = models.CharField(max_length=7, default='#625ff0')
     disable_blur = models.BooleanField(default=False)
     hide_stats = models.BooleanField(default=False)
 
@@ -438,6 +438,14 @@ class UserLibrary(models.Model):
 
 class Gift(models.Model):
     """Игра, подаренная другу: получатель видит в библиотеке, от кого она."""
+
+    class Wrap(models.TextChoices):
+        # Подарочная бумага — те же расцветки, что у коробочек новогоднего ивента ([data-look] в style.css)
+        ICE = 'ice', 'Ледяная'
+        CANDY = 'candy', 'Карамельная'
+        PINE = 'pine', 'Ёлочная'
+        STAR = 'star', 'Звёздная'
+
     # SET_NULL: удаление аккаунта дарителя не должно стирать запись о подарке у получателя
     sender = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -455,6 +463,8 @@ class Gift(models.Model):
     deliver_at = models.DateTimeField(null=True, blank=True, verbose_name="Вручить")
     delivered = models.BooleanField(default=True, verbose_name="Вручён")
     price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Цена")
+    # В какую бумагу завёрнут: получатель распаковывает подарок в окне «Вам подарили игру»
+    wrap = models.CharField(max_length=10, choices=Wrap.choices, default=Wrap.CANDY, verbose_name="Упаковка")
 
     class Meta:
         verbose_name = 'Подарок'

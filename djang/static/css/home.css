@@ -174,7 +174,7 @@
 
 .store-bar-link:hover .ui-icon,
 .store-bar-link:focus-visible .ui-icon {
-    color: var(--text-primary);
+    color: var(--on-accent);
     background: var(--accent);
 }
 

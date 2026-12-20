@@ -20,9 +20,9 @@ echo.
 rem Браузер открывается, как только сервер начал отвечать (ждём до 30 секунд)
 start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i = 0; $i -lt 30; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:8000/' -UseBasicParsing -TimeoutSec 2 -MaximumRedirection 0 | Out-Null; Start-Process 'http://127.0.0.1:8000/'; break } catch { if ($_.Exception.Response) { Start-Process 'http://127.0.0.1:8000/'; break }; Start-Sleep 1 } }"
 
-rem --insecure нужен, только когда в .env выключен DEBUG (публичный запуск): иначе не загрузятся стили.
-rem При обычной разработке (DEBUG включён) он ничего не меняет
-uv run manage.py runserver --insecure
+rem При разработке (DJANGO_DEBUG=1 в .env) это обычный runserver, при публичном запуске (DJANGO_DEBUG=0) —
+rem сборка статики и сервер waitress (см. mfs/management/commands/serve.py)
+uv run manage.py serve
 
 echo.
 echo Сервер остановлен.

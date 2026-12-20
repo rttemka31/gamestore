@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..models import Collection, Game, Genre, Gift, News, NewsLike, Profile, ReviewVote
+from ..thumbnails import thumbnail_url
 from .common import (
     _friend_profiles, _last_voters, _my_profile, _user_game_state, _voters_html, _with_likes, _with_nicknames,
 )
@@ -198,6 +199,27 @@ def catalog(request):
     })
 
 
+SIMILAR_GAMES_LIMIT = 6
+
+
+def _similar_games(game, limit=SIMILAR_GAMES_LIMIT):
+    """Похожие игры: сначала те, у которых больше общих жанров с этой, при равенстве — популярнее
+    (больше владельцев), потом новее. Игр без общих жанров здесь нет — блок тогда просто не показывается."""
+    genre_ids = [genre.pk for genre in game.genres.all()]
+    if not genre_ids:
+        return []
+    return list(
+        Game.objects.filter(pk__in=Game.objects.filter(genres__in=genre_ids).values('pk'))
+        .exclude(pk=game.pk)
+        .annotate(
+            shared_genres=Count('genres', filter=Q(genres__in=genre_ids), distinct=True),
+            popularity=Count('owners', distinct=True),
+        )
+        .prefetch_related('genres')
+        .order_by('-shared_genres', '-popularity', '-release_date', '-pk')[:limit]
+    )
+
+
 def game_detail(request, game_id):
     game = get_object_or_404(
         Game.objects.select_related('author').prefetch_related('genres', 'collections', 'screenshots'),
@@ -243,7 +265,8 @@ def game_detail(request, game_id):
         review.last_voters = voters.get(review.pk, [])
 
     # Подарить можно только платную игру; друзья, у которых она уже есть (или уже запланирована
-    # в подарок), показаны, но выбрать их нельзя
+    # в подарок), показаны, но выбрать их нельзя. Первыми идут те, у кого игра в списке желаемого
+    # (если этот список им открыт: он не скрыт и профиль не «Только я»)
     can_gift = request.user.is_authenticated and game.discounted_price > 0
     gift_friends, scheduled_gifts = [], []
     if can_gift:
@@ -252,9 +275,12 @@ def game_detail(request, game_id):
         owners = set(game.owners.filter(pk__in=ids).values_list('pk', flat=True))
         pending = set(Gift.objects.filter(game=game, receiver_id__in=ids, delivered=False)
                       .values_list('receiver_id', flat=True))
+        wishing = set(game.wishlist_set.filter(user_id__in=ids).values_list('user_id', flat=True))
         gift_friends = sorted(
-            ({'profile': p, 'owns': p.user_id in owners, 'scheduled': p.user_id in pending} for p in friends),
-            key=lambda f: (f['owns'] or f['scheduled'],
+            ({'profile': p, 'owns': p.user_id in owners, 'scheduled': p.user_id in pending,
+              'wants': (p.user_id in wishing and p.show_wishlist
+                        and p.profile_visibility != Profile.Visibility.PRIVATE)} for p in friends),
+            key=lambda f: (f['owns'] or f['scheduled'], not f['wants'],
                            (f['profile'].custom_nickname or f['profile'].user.username).casefold()),
         )
         scheduled_gifts = list(Gift.objects.filter(sender=request.user, game=game, delivered=False)
@@ -277,6 +303,8 @@ def game_detail(request, game_id):
         'gift_available': any(not (f['owns'] or f['scheduled']) for f in gift_friends),
         'scheduled_gifts': scheduled_gifts,
         'gift_min_time': timezone.localtime().strftime('%Y-%m-%dT%H:%M'),
+        'gift_wraps': Gift.Wrap.choices,
+        'similar_games': _similar_games(game),
         **_user_game_state(request),
     })
 
@@ -381,7 +409,7 @@ def game_search_ajax(request):
             'price': int(game.discounted_price),
             'old_price': int(game.price) if game.discount > 0 else None,
             'discount': game.discount,
-            'cover_url': game.cover.url if game.cover else '',
+            'cover_url': thumbnail_url(game.cover, '240'),
             'genres': ", ".join(g.name for g in game.genres.all()),
             'is_exclusive': game.is_not_on_steam,
         })

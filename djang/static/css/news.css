@@ -83,7 +83,7 @@
 }
 
 .news-create:hover {
-    color: var(--text-primary);
+    color: var(--on-accent);
     background: var(--accent);
 }
 

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load store_extras %}
 {% load static %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/news.css' %}?v=4">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/news.css' %}">{% endblock %}
 
 {% block title %}GameStore ➜ {{ item.title }}{% endblock %}
 {% block back_url %}{% url 'mfs:news' %}{% endblock %}
@@ -29,7 +29,7 @@
         <h1 class="news-article-title">{{ item.title }}</h1>
 
         {% if item.image %}
-            <img src="{{ item.image.url }}" alt="" class="news-article-image" decoding="async">
+            <img src="{{ item.image|thumb:'1280' }}" alt="" class="news-article-image" decoding="async">
         {% endif %}
 
         <div class="news-description">{{ item.description|news_format }}</div>

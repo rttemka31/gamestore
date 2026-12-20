@@ -1,8 +1,10 @@
 """Вход, профиль, настройки и приватность."""
+import importlib
 import re
 from datetime import timedelta
 
 from allauth.socialaccount.models import SocialAccount
+from django.apps import apps
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -123,9 +125,17 @@ class ProfileAndSettingsTests(StoreTestCase):
 
     def test_accent_color_must_be_hex(self):
         self.post_settings(form='appearance', accent_color='red;}body{display:none')
-        self.assertEqual(Profile.objects.get(user=self.user).accent_color, '#6865f2')
+        self.assertEqual(Profile.objects.get(user=self.user).accent_color, '#625ff0')
         self.post_settings(form='appearance', accent_color='#10b981')
         self.assertEqual(Profile.objects.get(user=self.user).accent_color, '#10b981')
+
+    def test_migration_darkens_only_old_default_accent(self):
+        migration = importlib.import_module('mfs.migrations.0044_gift_wrap_and_accent')
+        Profile.objects.filter(user=self.user).update(accent_color='#6865F2')
+        Profile.objects.filter(user=self.other).update(accent_color='#10b981')
+        migration.darken_default_accent(apps, None)
+        self.assertEqual(Profile.objects.get(user=self.user).accent_color, '#625ff0')
+        self.assertEqual(Profile.objects.get(user=self.other).accent_color, '#10b981')
 
     def test_password_validators_apply(self):
         response = self.post_settings(

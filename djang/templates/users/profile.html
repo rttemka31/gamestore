@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load store_extras %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=14">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}">{% endblock %}
 
 {% block title %}GameStore ➜ Профиль{% endblock %}
 
@@ -39,8 +39,8 @@
  
                     {% gift_hunt_rewards user as hunt_rewards %}
                     {% with tint=user.profile.banner|banner_tint %}<section class="profile-card{% if tint %} has-tint{% endif %}{% if hunt_rewards.bg %} has-winter-bg{% endif %}" id="profileCard"{% if tint %} style="--profile-tint: {{ tint }}"{% endif %}>{% endwith %}
-                        {% if hunt_rewards.snow %}<canvas class="profile-snow" data-profile-snow aria-hidden="true"></canvas><script src="{% static 'js/event/profile-snow.js' %}?v=2" defer></script>{% endif %}
-                        <div class="profile-banner" id="bannerPreview"{% if user.profile.banner %} style="background-image: url('{{ user.profile.banner.url }}');"{% endif %}>
+                        {% if hunt_rewards.snow %}<canvas class="profile-snow" data-profile-snow aria-hidden="true"></canvas><script src="{% static 'js/event/profile-snow.js' %}" defer></script>{% endif %}
+                        <div class="profile-banner" id="bannerPreview"{% if user.profile.banner %} style="background-image: url('{{ user.profile.banner|thumb:'1600' }}');"{% endif %}>
                             <label for="bannerInput" class="banner-overlay" id="bannerOverlay" style="display: none;" aria-label="Сменить баннер">{% include 'store/_icon.html' with name='camera' %}</label>
                         </div>
                         <input type="file" name="banner" id="bannerInput" accept="image/*" style="display: none;">
@@ -51,7 +51,7 @@
                             <div class="profile-avatar-wrapper">
                                 <div class="profile-avatar{% if user.profile.winter_frame %} has-winter-frame{% endif %}" id="avatarPreview">
                                     {% if user.profile.avatar %}
-                                        <img src="{{ user.profile.avatar.url }}" alt="" data-letter="{{ user.username|first|upper }}" id="avatarImg" crossorigin="anonymous">
+                                        <img src="{{ user.profile.avatar|thumb:'320x320' }}" alt="" data-letter="{{ user.username|first|upper }}" id="avatarImg" crossorigin="anonymous">
                                     {% else %}
                                         <span id="avatarLetter">{{ user.username|first|upper }}</span>
                                     {% endif %}
@@ -198,7 +198,7 @@
                                 <div class="activity-item">
                                     <div class="activity-cover">
                                         {% if item.game.cover %}
-                                            <img src="{{ item.game.cover.url }}" alt="{{ item.game.title }}" loading="lazy" decoding="async">
+                                            <img src="{{ item.game.cover|thumb:'480' }}" alt="{{ item.game.title }}" loading="lazy" decoding="async">
                                         {% else %}
                                             <span>{% include 'store/_icon.html' with name='gamepad' %}</span>
                                         {% endif %}
@@ -307,7 +307,7 @@
                         <a href="{% url 'mfs:user_profile' f.sender.user.username %}" class="activity-item-link">
                             <div class="activity-item">
                                 <div class="activity-cover-2">
-                                    {% if f.sender.avatar %}<img src="{{ f.sender.avatar.url }}" alt="" data-letter="{{ f.sender.user.username|first|upper }}">
+                                    {% if f.sender.avatar %}<img src="{{ f.sender.avatar|thumb:'192x192' }}" alt="" data-letter="{{ f.sender.user.username|first|upper }}">
                                     {% else %}<span>{{ f.sender.user.username|first|upper }}</span>{% endif %}
                                 </div>
                                 <div class="activity-info">
@@ -334,7 +334,7 @@
                         <a href="{% url 'mfs:user_profile' item.profile.user.username %}" class="activity-item-link">
                             <div class="activity-item">
                                 <div class="activity-cover-2{% if item.profile.winter_frame %} has-winter-frame{% endif %}">
-                                    {% if item.profile.avatar %}<img src="{{ item.profile.avatar.url }}" alt="" data-letter="{{ item.profile.user.username|first|upper }}">
+                                    {% if item.profile.avatar %}<img src="{{ item.profile.avatar|thumb:'192x192' }}" alt="" data-letter="{{ item.profile.user.username|first|upper }}">
                                     {% else %}<span>{{ item.profile.user.username|first|upper }}</span>{% endif %}
                                 </div>
                                 <div class="activity-info">
@@ -358,7 +358,7 @@
                         <a href="{% url 'mfs:user_profile' f.receiver.user.username %}" class="activity-item-link">
                             <div class="activity-item">
                                 <div class="activity-cover-2">
-                                    {% if f.receiver.avatar %}<img src="{{ f.receiver.avatar.url }}" alt="" data-letter="{{ f.receiver.user.username|first|upper }}">
+                                    {% if f.receiver.avatar %}<img src="{{ f.receiver.avatar|thumb:'192x192' }}" alt="" data-letter="{{ f.receiver.user.username|first|upper }}">
                                     {% else %}
                                         <span>{{ f.receiver.user.username|first|upper }}</span>
                                     {% endif %}
@@ -385,7 +385,7 @@
                         {% for block in blocked_users %}
                         <div class="activity-item">
                             <a href="{% url 'mfs:user_profile' block.blocked.username %}" class="activity-cover-2">
-                                {% if block.blocked.profile.avatar %}<img src="{{ block.blocked.profile.avatar.url }}" alt="" data-letter="{{ block.blocked.username|first|upper }}">
+                                {% if block.blocked.profile.avatar %}<img src="{{ block.blocked.profile.avatar|thumb:'192x192' }}" alt="" data-letter="{{ block.blocked.username|first|upper }}">
                                 {% else %}<span>{{ block.blocked.username|first|upper }}</span>{% endif %}
                                 <span class="ban-overlay" aria-hidden="true">{% include 'store/_icon.html' with name='ban' %}</span>
                             </a>
@@ -413,8 +413,8 @@
 </main>
 {% endblock %}
 {% block extra_js %}
-<script src="{% static 'js/avatar-crop.js' %}?v=1"></script>
-<script src="{% static 'js/favorites.js' %}?v=2"></script>
+<script src="{% static 'js/avatar-crop.js' %}"></script>
+<script src="{% static 'js/favorites.js' %}"></script>
 <script>
 (function () {
     const EXPORT_WIDTH = 1200; // ширина готовой обложки в пикселях
@@ -502,7 +502,7 @@
         const max = Number(zoomSlider.max);
         const pct = (zoomSlider.value - min) / (max - min) * 100;
         zoomSlider.style.background =
-            `linear-gradient(to right, var(--accent, #6c71fd) ${pct}%, rgba(255,255,255,.15) ${pct}%)`;
+            `linear-gradient(to right, var(--accent, #625ff0) ${pct}%, rgba(255,255,255,.15) ${pct}%)`;
     }
  
     zoomSlider.addEventListener('input', () => setZoom(zoomSlider.value));

@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -26,6 +27,8 @@ load_dotenv(BASE_DIR / '.env')
 # SECURITY WARNING: don't run with debug turned on in production!
 SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 DEBUG = os.environ.get('DJANGO_DEBUG') == '1'
+# Идут тесты (manage.py test): им не нужны собранные файлы статики
+TESTING = sys.argv[1:2] == ['test']
 
 # Адреса, с которых сайт принимает запросы; остальные получают 400. Поддомены записываются
 # с точкой в начале: «.trycloudflare.com», а не «*.trycloudflare.com»
@@ -54,6 +57,7 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
+    'whitenoise.runserver_nostatic',  # статику и при runserver раздаёт WhiteNoise — без кэша, правки видны сразу
     'django.contrib.staticfiles',
 
     'allauth',
@@ -65,6 +69,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # стили, скрипты и картинки из static/
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -158,6 +163,25 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / 'djang' / 'static',
 ]
+# Сюда collectstatic собирает статику для публичного запуска (manage.py serve делает это сам)
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# При публичном запуске (DEBUG выключен) у файлов статики в имени хэш содержимого: style.3f9a1c….css.
+# Изменился файл — изменилось имя, поэтому браузер и Cloudflare кэшируют его навсегда и никогда
+# не показывают старую версию. Вручную дописывать ?v=… к ссылкам не нужно.
+# При разработке и в тестах — обычные имена: собирать статику не нужно
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG or TESTING
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
+    },
+}
+# При разработке WhiteNoise берёт файлы прямо из djang/static и не даёт браузеру их кэшировать
+WHITENOISE_USE_FINDERS = DEBUG or TESTING
+WHITENOISE_AUTOREFRESH = DEBUG or TESTING
 
 LOGIN_URL = '/login/'
 #AUTH_USER_MODEL = 'mfs.CustomUser'

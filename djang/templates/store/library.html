@@ -4,7 +4,7 @@
 {% block title %}GameStore ➜ Библиотека{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/library.css' %}?v=49">
+    <link rel="stylesheet" href="{% static 'css/library.css' %}">
 {% endblock %}
 
 {% block back_link %}{% endblock %}{# библиотека — на весь экран, как приложение: строка «Назад» сдвинула бы её #}
@@ -127,7 +127,7 @@
 </div>
 {% endblock %}
 {% block extra_js %}
-<script src="{% static 'js/favorites.js' %}?v=2"></script>
+<script src="{% static 'js/favorites.js' %}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const detailView = document.getElementById('gameDetailView');

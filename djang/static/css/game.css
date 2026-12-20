@@ -239,7 +239,7 @@
     height: var(--icon-lg);
     background: var(--accent);
     border-radius: var(--radius-big);
-    color: var(--text-primary);
+    color: var(--on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -562,18 +562,21 @@
     background: var(--bg-card-hover);
 }
 
-/* Сама радиокнопка скрыта: выбранного друга показывает рамка карточки */
-.gift-friend input {
+/* Сама радиокнопка скрыта: выбранного друга (и упаковку) показывает рамка карточки */
+.gift-friend input,
+.gift-wrap input {
     position: absolute;
     opacity: 0;
     pointer-events: none;
 }
 
-.gift-friend:has(input:checked) {
+.gift-friend:has(input:checked),
+.gift-wrap:has(input:checked) {
     border-color: var(--accent);
 }
 
-.gift-friend:has(input:focus-visible) {
+.gift-friend:has(input:focus-visible),
+.gift-wrap:has(input:focus-visible) {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
@@ -615,6 +618,80 @@
 .gift-friend-note {
     color: var(--text-muted);
     font-size: calc(13px * var(--font-scale, 1));
+}
+
+/* Игра есть в списке желаемого друга: такие друзья стоят первыми. Сердце акцентное, текст —
+   обычный второстепенный (акцентный на карточке при наведении не держит контраст 4.5:1) */
+.gift-friend-wants {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.gift-friend-wants .heart-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--accent-text);
+    fill: currentColor;
+}
+
+/* Упаковка подарка: четыре коробочки в ряд. У выбранной и под курсором крышка чуть приподнята */
+.gift-wraps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: var(--padding-sm2);
+}
+
+.gift-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px 6px;
+    background: var(--bg-card);
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.gift-wrap:hover {
+    background: var(--bg-card-hover);
+}
+
+.gift-wrap-box {
+    width: 38px;
+    height: 38px;
+    overflow: visible;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.4));
+}
+
+.gift-wrap-lid {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    transition: transform 0.3s ease-out;
+}
+
+.gift-wrap:hover .gift-wrap-lid,
+.gift-wrap:has(input:checked) .gift-wrap-lid {
+    transform: translateY(-2.5px) rotate(-5deg);
+}
+
+.gift-wrap-name {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: calc(12px * var(--font-scale, 1));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gift-wrap:has(input:checked) .gift-wrap-name {
+    color: var(--text-primary);
 }
 
 .gift-dialog textarea {

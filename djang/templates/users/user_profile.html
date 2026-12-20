@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load store_extras %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}?v=14">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/profile.css' %}">{% endblock %}
 
 {% block title %}GameStore ➜ {{ target.nickname|default:target.user.username }}{% endblock %}
 
@@ -42,11 +42,11 @@
 
                 {% gift_hunt_rewards target.user as hunt_rewards %}
                 {% with tint=target.banner|banner_tint %}<section class="profile-card{% if tint %} has-tint{% endif %}{% if hunt_rewards.bg %} has-winter-bg{% endif %}{% if state == 'blocked' %} is-blocked{% endif %}" id="profile"{% if tint %} style="--profile-tint: {{ tint }}"{% endif %}>{% endwith %}
-                    {% if hunt_rewards.snow %}<canvas class="profile-snow" data-profile-snow aria-hidden="true"></canvas><script src="{% static 'js/event/profile-snow.js' %}?v=2" defer></script>{% endif %}
+                    {% if hunt_rewards.snow %}<canvas class="profile-snow" data-profile-snow aria-hidden="true"></canvas><script src="{% static 'js/event/profile-snow.js' %}" defer></script>{% endif %}
 
                     {% if target.banner %}
                     <div class="profile-banner"
-                         style="background-image: url('{{ target.banner.url }}');">
+                         style="background-image: url('{{ target.banner|thumb:'1600' }}');">
                     </div>
                     {% else %}
                         <div class="profile-banner"></div>
@@ -57,7 +57,7 @@
                         <div class="profile-avatar-wrapper">
                             <div class="profile-avatar{% if target.winter_frame %} has-winter-frame{% endif %}">
                                 {% if target.avatar %}
-                                <img src="{{ target.avatar.url }}"
+                                <img src="{{ target.avatar|thumb:'320x320' }}"
                                      alt="" data-letter="{{ target.user.username|first|upper }}">
                                 {% else %}
                                 <span>{{ target.user.username|first|upper }}</span>
@@ -234,7 +234,7 @@
                                     <div class="activity-item">
                                         <div class="activity-cover">
                                             {% if item.game.cover %}
-                                            <img src="{{ item.game.cover.url }}"
+                                            <img src="{{ item.game.cover|thumb:'480' }}"
                                                  alt="{{ item.game.title }}" loading="lazy" decoding="async">
                                             {% else %}
                                             <span>{% include 'store/_icon.html' with name='gamepad' %}</span>
@@ -306,7 +306,7 @@
                                 <div class="activity-item">
                                     <div class="activity-cover-2{% if item.profile.winter_frame %} has-winter-frame{% endif %}">
                                         {% if item.profile.avatar %}
-                                            <img src="{{ item.profile.avatar.url }}" alt="" data-letter="{{ item.profile.user.username|first|upper }}" loading="lazy" decoding="async">
+                                            <img src="{{ item.profile.avatar|thumb:'192x192' }}" alt="" data-letter="{{ item.profile.user.username|first|upper }}" loading="lazy" decoding="async">
                                         {% else %}
                                             <span>{{ item.profile.user.username|first|upper }}</span>
                                         {% endif %}

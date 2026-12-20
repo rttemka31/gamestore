@@ -62,11 +62,13 @@ DJANGO_DEBUG=0
 DJANGO_HTTPS=1
 ```
 
-And run the server like this (without `--insecure`, styles and scripts won't load when `DEBUG` is off; `start.bat` already runs with it):
+And start the site with (`start.bat` does the same):
 
 ```
-uv run manage.py runserver --insecure
+uv run manage.py serve
 ```
+
+With `DJANGO_DEBUG=1` this is the usual `runserver`. With `DJANGO_DEBUG=0` it collects static files into `staticfiles/` and serves the site with [waitress](https://docs.pylonsproject.org/projects/waitress/), a multi-threaded production server that runs on Windows. Static files are served by WhiteNoise, compressed and with a content hash in the name (`style.3f9a1c….css`), so browsers and Cloudflare cache them for good and never show an outdated version. The tunnel's `X-Forwarded-Proto` header is trusted only from `127.0.0.1`.
 
 With `DJANGO_HTTPS=1` the site won't open at http://127.0.0.1:8000/, so for regular development switch back to `DJANGO_DEBUG=1` and `DJANGO_HTTPS=0`.
 
@@ -79,7 +81,7 @@ For password reset by email to work, fill in the SMTP settings in `.env` (`EMAIL
 - "Launching" a game doesn't run it on your computer, it only counts playtime.
 - Scheduled gifts and expired discounts are checked at most once a minute, when someone visits the site. So a gift may arrive about a minute later than scheduled.
 - Django's built-in server can't serve video in chunks, so the trailer can't be seeked.
-- The database is SQLite and the server is `runserver`: enough for home and learning use, not for heavy load.
+- The database is SQLite: enough for home and learning use, not for heavy load.
 
 ## Structure
 

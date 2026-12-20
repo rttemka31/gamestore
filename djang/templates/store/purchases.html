@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load store_extras %}
+
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/purchases.css' %}">{% endblock %}
+
+{% block title %}GameStore ➜ История покупок{% endblock %}
+
+{% block content %}
+<main class="container purchases-page">
+    <h1 class="purchases-title">История покупок</h1>
+
+    {% if purchases or sent_gifts or received_gifts %}
+        <!-- Сколько потрачено: на свои покупки и на подарки друзьям (запланированные тоже оплачены) -->
+        <dl class="purchases-summary">
+            <div class="purchases-stat is-total">
+                <dt>Потрачено всего</dt>
+                <dd>{{ spent_total|floatformat:0 }}₴</dd>
+                {% if unknown_prices %}<dd class="purchases-stat-note">Без учёта старых покупок, цена которых не сохранилась ({{ unknown_prices }})</dd>{% endif %}
+            </div>
+            <div class="purchases-stat">
+                <dt>На свои игры</dt>
+                <dd>{{ spent_purchases|floatformat:0 }}₴ <span>· {{ purchases|length }} {{ purchases|length|ru_plural:"игра,игры,игр" }}</span></dd>
+            </div>
+            <div class="purchases-stat">
+                <dt>На подарки друзьям</dt>
+                <dd>{{ spent_gifts|floatformat:0 }}₴ <span>· {{ sent_gifts|length }} {{ sent_gifts|length|ru_plural:"подарок,подарка,подарков" }}</span></dd>
+            </div>
+        </dl>
+
+        <section class="purchases-section" aria-labelledby="purchasesOwn">
+            <div class="section-header">
+                <h2 id="purchasesOwn">Покупки</h2>
+            </div>
+            {% if purchases %}
+                <ul class="purchases-list">
+                    {% for entry in purchases %}
+                        <li class="purchase-row">
+                            {% include 'store/_purchase_cover.html' with game=entry.game %}
+                            <div class="purchase-info">
+                                <a href="{% url 'mfs:game_detail' entry.game_id %}" class="purchase-game">{{ entry.game.title }}</a>
+                                <span class="purchase-meta">{{ entry.purchased_at|date:"j E Y, H:i" }}</span>
+                            </div>
+                            {% if entry.price_paid is None %}
+                                <span class="purchase-price is-muted" title="Цена не сохранилась: покупка сделана до того, как магазин начал её записывать">—</span>
+                            {% elif entry.price_paid == 0 %}
+                                <span class="purchase-price is-muted">Бесплатно</span>
+                            {% else %}
+                                <span class="purchase-price">{{ entry.price_paid|floatformat:0 }}₴</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="purchases-empty">Своих покупок пока нет.</p>
+            {% endif %}
+        </section>
+
+        <section class="purchases-section" aria-labelledby="purchasesSent">
+            <div class="section-header">
+                <h2 id="purchasesSent">Подарки друзьям</h2>
+            </div>
+            {% if sent_gifts %}
+                <ul class="purchases-list">
+                    {% for gift in sent_gifts %}
+                        <li class="purchase-row">
+                            {% include 'store/_purchase_cover.html' with game=gift.game %}
+                            <div class="purchase-info">
+                                <a href="{% url 'mfs:game_detail' gift.game_id %}" class="purchase-game">{{ gift.game.title }}</a>
+                                <span class="purchase-meta">
+                                    Для <a href="{% url 'mfs:user_profile' gift.receiver.username %}" class="detail-author-link">{{ gift.receiver.username }}</a> ·
+                                    {% if gift.delivered %}
+                                        вручён {{ gift.deliver_at|default:gift.created_at|date:"j E Y, H:i" }}
+                                    {% else %}
+                                        <span class="purchase-status">будет вручён {{ gift.deliver_at|date:"j E Y, H:i" }}</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% if gift.price is None %}
+                                <span class="purchase-price is-muted" title="Цена не сохранилась: подарок сделан до того, как магазин начал её записывать">—</span>
+                            {% else %}
+                                <span class="purchase-price">{{ gift.price|floatformat:0 }}₴</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="purchases-empty">Вы ещё не дарили игр. Подарить игру другу можно на её странице.</p>
+            {% endif %}
+        </section>
+
+        <section class="purchases-section" aria-labelledby="purchasesReceived">
+            <div class="section-header">
+                <h2 id="purchasesReceived">Подарки вам</h2>
+            </div>
+            {% if received_gifts %}
+                <ul class="purchases-list">
+                    {% for gift in received_gifts %}
+                        <li class="purchase-row">
+                            {% include 'store/_purchase_cover.html' with game=gift.game %}
+                            <div class="purchase-info">
+                                <a href="{% url 'mfs:game_detail' gift.game_id %}" class="purchase-game">{{ gift.game.title }}</a>
+                                <span class="purchase-meta">
+                                    От {% if gift.sender %}<a href="{% url 'mfs:user_profile' gift.sender.username %}" class="detail-author-link">{{ gift.sender.username }}</a>{% else %}удалённого пользователя{% endif %} ·
+                                    {{ gift.deliver_at|default:gift.created_at|date:"j E Y, H:i" }}
+                                </span>
+                            </div>
+                            <span class="purchase-price is-muted">Подарок</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="purchases-empty">Вам пока не дарили игр.</p>
+            {% endif %}
+        </section>
+    {% else %}
+        {% url 'mfs:catalog' as catalog_url %}
+        {% include 'store/_empty_state.html' with icon='cart' title='Покупок пока нет' text='Здесь появятся купленные игры и подарки — ваши друзьям и друзей вам.' link_url=catalog_url link_text='Перейти в каталог' %}
+    {% endif %}
+</main>
+{% endblock %}

@@ -19,7 +19,7 @@
             <div class="review wall-post">
                 <a href="{% url 'mfs:user_profile' comment.author.username %}" class="review-avatar{% if comment.author.profile.winter_frame %} has-winter-frame{% endif %}" tabindex="-1" aria-hidden="true">
                     {% if comment.author.profile.avatar %}
-                        <img src="{{ comment.author.profile.avatar.url }}" alt="" data-letter="{{ comment.author.username|first|upper }}" loading="lazy" decoding="async">
+                        <img src="{{ comment.author.profile.avatar|thumb:'96x96' }}" alt="" data-letter="{{ comment.author.username|first|upper }}" loading="lazy" decoding="async">
                     {% else %}
                         <span>{{ comment.author.username|first|upper }}</span>
                     {% endif %}

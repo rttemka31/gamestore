@@ -5,7 +5,7 @@
 {% block title %}GameStore ➜ Корзина{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/cart.css' %}?v=41">
+    <link rel="stylesheet" href="{% static 'css/cart.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -27,7 +27,7 @@
                     <!-- Обложка -->
                     <div class="cart-cover">
                         {% if game.cover %}
-                            <img src="{{ game.cover.url }}" alt="{{ game.title }}" loading="lazy" decoding="async">
+                            <img src="{{ game.cover|thumb:'480' }}" alt="{{ game.title }}" loading="lazy" decoding="async">
                         {% else %}
                             <div class="no-cover">Нет обложки</div>
                         {% endif %}
@@ -146,7 +146,7 @@
                 <div class="rec-card">
                     <a href="{% url 'mfs:game_detail' game.id %}" class="rec-card-link">
                         {% if game.cover %}
-                            <img src="{{ game.cover.url }}" alt="{{ game.title }}" class="rec-card-img" loading="lazy" decoding="async">
+                            <img src="{{ game.cover|thumb:'480' }}" alt="{{ game.title }}" class="rec-card-img" loading="lazy" decoding="async">
                         {% else %}
                             <div class="rec-card-img" style="background: #1e293b; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px;">Нет обложки</div>
                         {% endif %}

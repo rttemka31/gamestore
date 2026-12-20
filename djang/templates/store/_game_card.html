@@ -1,12 +1,15 @@
+{% load store_extras %}
 <a href="{% url 'mfs:game_detail' game.id %}" class="game-card">
     <div class="game-image">
         {% if game.cover %}
-            <img src="{{ game.cover.url }}" alt="{{ game.title }}" loading="lazy" decoding="async">
+            <img src="{{ game.cover|thumb:'640' }}" alt="{{ game.title }}" loading="lazy" decoding="async">
         {% else %}
             <div class="no-cover">Нет обложки</div>
         {% endif %}
 
-        {% if game.is_not_on_steam %}
+        {% if show_owned and game.id in owned_game_ids %}
+            <span class="badge badge-exclusive game-card-label">В библиотеке</span>
+        {% elif game.is_not_on_steam %}
             <span class="badge badge-exclusive game-card-label">Эксклюзив</span>
         {% endif %}
     

@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
 {% load static socialaccount %}
 {% load l10n %}
+{% load store_extras %}
 
 {% block title %}GameStore ➜ Настройки{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/settings.css' %}?v=31">
+    <link rel="stylesheet" href="{% static 'css/settings.css' %}">
 
     {% if user.is_authenticated and user.profile.accent_color %}
     <style>
@@ -149,7 +150,7 @@
                             <div class="avatar-wrapper" id="avatarWrapper">
                                 <div class="settings-avatar" id="avatarPreview">
                                     {% if user.profile.avatar %}
-                                        <img src="{{ user.profile.avatar.url }}" alt="" data-letter="{{ user.username|first|upper }}" id="avatarImg">
+                                        <img src="{{ user.profile.avatar|thumb:'320x320' }}" alt="" data-letter="{{ user.username|first|upper }}" id="avatarImg">
                                     {% else %}
                                         <span id="avatarLetter">{{ user.username|first|upper }}</span>
                                     {% endif %}
@@ -192,7 +193,7 @@
                         <div class="settings-field">
                             <label>Обложка профиля</label>
                             <div class="banner-wrapper" id="bannerWrapper">
-                                <div class="settings-banner" id="bannerPreview" style="background-image: url('{% if user.profile.banner %}{{ user.profile.banner.url }}{% endif %}');">
+                                <div class="settings-banner" id="bannerPreview" style="background-image: url('{% if user.profile.banner %}{{ user.profile.banner|thumb:'1600' }}{% endif %}');">
                                     <label for="bannerInput" class="banner-overlay" style="font-size: 24px;" aria-label="Сменить баннер">{% include 'store/_icon.html' with name='camera' %}</label>
                                 </div>
                             </div>
@@ -360,13 +361,13 @@
                                 </div>
                             </label>
                             <div class="color-presets">
-                                <button type="button" class="color-dot {% if user.profile.accent_color == '#6865f2' or not user.profile.accent_color %}active{% endif %}" data-color="#6865f2" style="background: #6865f2;"></button>
+                                <button type="button" class="color-dot {% if user.profile.accent_color == '#625ff0' or not user.profile.accent_color %}active{% endif %}" data-color="#625ff0" style="background: #625ff0;"></button>
                                 <button type="button" class="color-dot {% if user.profile.accent_color == '#10b981' %}active{% endif %}" data-color="#10b981" style="background: #10b981;"></button>
                                 <button type="button" class="color-dot {% if user.profile.accent_color == '#f43f5e' %}active{% endif %}" data-color="#f43f5e" style="background: #f43f5e;"></button>
                                 <button type="button" class="color-dot {% if user.profile.accent_color == '#38b7ee' %}active{% endif %}" data-color="#38b7ee" style="background: #38b7ee;"></button>
                                 <button type="button" class="color-dot {% if user.profile.accent_color == '#ee9b0c' %}active{% endif %}" data-color="#ee9b0c" style="background: #ee9b0c;"></button>
                             </div>
-                            <input type="hidden" name="accent_color" id="accentColorInput" value="{{ user.profile.accent_color|default:'#6865f2' }}">
+                            <input type="hidden" name="accent_color" id="accentColorInput" value="{{ user.profile.accent_color|default:'#625ff0' }}">
                         </div>
 
                         <label class="settings-toggle-row">
@@ -585,7 +586,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
-<script src="{% static 'js/avatar-crop.js' %}?v=1"></script>
+<script src="{% static 'js/avatar-crop.js' %}"></script>
 <!-- Индикатор автосохранения -->
 <div id="saveStatus" class="save-status"></div>
 <script>
@@ -675,7 +676,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const max = Number(zoomSlider.max);
         const pct = (zoomSlider.value - min) / (max - min) * 100;
         zoomSlider.style.background =
-            `linear-gradient(to right, var(--accent, #6c71fd) ${pct}%, rgba(255,255,255,.15) ${pct}%)`;
+            `linear-gradient(to right, var(--accent, #625ff0) ${pct}%, rgba(255,255,255,.15) ${pct}%)`;
     }
  
     zoomSlider.addEventListener('input', () => setZoom(zoomSlider.value));

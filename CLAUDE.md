@@ -5,7 +5,7 @@
 Репозиторий: https://github.com/rttemka31/gamestore (основная ветка `main`, работа идёт в feature-ветках).
 
 ## Стек
-- Python 3.12, Django 6.1, django-allauth (Google, Discord), Pillow, python-dotenv
+- Python 3.12, Django 6.1, django-allauth (Google, Discord), Pillow, python-dotenv, WhiteNoise (статика), waitress (публичный запуск)
 - SQLite (`db.sqlite3` в корне, в git не попадает)
 - Фронтенд — шаблоны Django + чистые CSS/JS, без сборщика и без npm
 
@@ -16,7 +16,7 @@
 - Миграции: `uv run manage.py makemigrations mfs` → `uv run manage.py migrate`
 - Новая зависимость: `uv add <пакет>` (не через pip). Старая папка `venv\` и `requirements.txt` остались от прежней схемы.
 
-Настройки берутся из `.env` (образец — `example.env`). Для разработки `DJANGO_DEBUG=1`, `DJANGO_HTTPS=0`. Для публичного запуска через Cloudflare Tunnel — `DJANGO_DEBUG=0`, `DJANGO_HTTPS=1` и `runserver --insecure` (подробно в README).
+Настройки берутся из `.env` (образец — `example.env`). Для разработки `DJANGO_DEBUG=1`, `DJANGO_HTTPS=0`. Для публичного запуска через Cloudflare Tunnel — `DJANGO_DEBUG=0`, `DJANGO_HTTPS=1` и `uv run manage.py serve` (сборка статики + сервер waitress; подробно в README).
 
 ## Структура
 - `config/` — настройки, корневые URL, WSGI/ASGI

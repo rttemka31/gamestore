@@ -175,6 +175,9 @@ def gift_game(request, game_id):
         return redirect(back)
 
     message = request.POST.get('message', '').strip()[:GIFT_MESSAGE_LENGTH]
+    wrap = request.POST.get('wrap', '')
+    if wrap not in Gift.Wrap.values:
+        wrap = Gift.Wrap.CANDY
     deliver_at, error = _parse_deliver_at(request.POST.get('deliver_at', '').strip())
     if error:
         messages.error(request, error)
@@ -187,7 +190,8 @@ def gift_game(request, game_id):
         if Gift.objects.filter(receiver=friend, game=game, delivered=False).exists():
             messages.error(request, f'Эта игра уже запланирована в подарок {friend.username}.')
             return redirect(back)
-        gift = Gift(sender=request.user, receiver=friend, game=game, message=message, price=game.discounted_price)
+        gift = Gift(sender=request.user, receiver=friend, game=game, message=message,
+                    price=game.discounted_price, wrap=wrap)
         if deliver_at:
             # Игра придёт в назначенное время (ScheduledTasksMiddleware), до тех пор её можно отменить
             gift.deliver_at, gift.delivered = deliver_at, False
@@ -221,3 +225,31 @@ def gifts_seen(request):
     ids = [int(pk) for pk in request.POST.getlist('ids') if pk.isdigit()]
     Gift.objects.filter(receiver=request.user, pk__in=ids).update(seen=True)
     return JsonResponse({'status': 'success'})
+
+
+@login_required
+def purchase_history(request):
+    """История покупок: свои покупки, подарки друзьям и подарки себе, сколько всего потрачено.
+    Отдельной таблицы нет: покупки — это записи библиотеки, подарки — Gift. Полученный подарок тоже
+    лежит в библиотеке (с ценой — для статистики продаж), поэтому из покупок он исключается."""
+    user = request.user
+    received = list(Gift.objects.filter(receiver=user, delivered=True)
+                    .select_related('sender', 'game').order_by('-created_at', '-pk'))
+    sent = list(Gift.objects.filter(sender=user)
+                .select_related('receiver', 'game').order_by('delivered', '-created_at', '-pk'))
+    purchases = list(UserLibrary.objects.filter(user=user)
+                     .exclude(game_id__in=[gift.game_id for gift in received])
+                     .select_related('game').order_by('-purchased_at', '-pk'))
+
+    spent_purchases = sum(entry.price_paid or 0 for entry in purchases)
+    spent_gifts = sum(gift.price or 0 for gift in sent)
+    return render(request, 'store/purchases.html', {
+        'purchases': purchases,
+        'sent_gifts': sent,
+        'received_gifts': received,
+        'spent_purchases': spent_purchases,
+        'spent_gifts': spent_gifts,
+        'spent_total': spent_purchases + spent_gifts,
+        # Старые покупки и подарки сделаны до того, как магазин начал записывать цену: в итог они не входят
+        'unknown_prices': sum(entry.price_paid is None for entry in purchases) + sum(gift.price is None for gift in sent),
+    })

@@ -1,8 +1,9 @@
+{% load store_extras %}
 <div class="favorites-grid">
     {% for fav in favorites %}
         <a href="{% url 'mfs:game_detail' fav.game_id %}" class="fav-card"{% if can_edit %} draggable="true" data-fav-id="{{ fav.game_id }}"{% endif %}>
             {% if fav.game.cover %}
-                <img src="{{ fav.game.cover.url }}" alt="" draggable="false" loading="lazy" decoding="async">
+                <img src="{{ fav.game.cover|thumb:'640' }}" alt="" draggable="false" loading="lazy" decoding="async">
             {% else %}
                 <div class="no-cover">Нет обложки</div>
             {% endif %}

@@ -25,6 +25,7 @@ urlpatterns = [
     path('game/<int:game_id>/gift/', views.gift_game, name='gift_game'),
     path('gifts/seen/', views.gifts_seen, name='gifts_seen'),
     path('gifts/<int:pk>/cancel/', views.gift_cancel, name='gift_cancel'),
+    path('purchases/', views.purchase_history, name='purchase_history'),
     path('library/remove/<int:game_id>/', views.remove_from_library, name='remove_from_library'),
     path("news/", views.news, name="news"),
     path("news/<int:pk>/", views.news_detail, name="news_detail"),

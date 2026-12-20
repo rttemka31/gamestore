@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load store_extras %}
 {% load static %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}?v=6">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}">{% endblock %}
 
 {% block title %}GameStore ➜ {{ game.title }}{% endblock %}
 
@@ -38,20 +38,22 @@
 
         <!-- ОБЛОЖКА И ГАЛЕРЕЯ -->
         <div class="game-detail-cover">
-            <div class="main-image-box{% if game.trailer_file and game.trailer_sensitive or not game.trailer_file and not game.cover and game.screenshots.all.0.sensitive %} is-sensitive{% endif %}">
+            <div class="main-image-box{% if game.trailer_file and game.trailer_sensitive or not game.trailer_file and game.screenshots.all.0.sensitive %} is-sensitive{% endif %}">
                 {% if game.trailer_file %}
                     <video id="mainVideo" preload="metadata"{% if game.get_cover_url %} poster="{{ game.cover_hd|default:game.cover|thumb:'1280' }}"{% endif %} style="width: 100%; height: 100%; object-fit: cover;">
                         <source src="{{ game.trailer_file.url }}" type="video/mp4">
                     </video>
                 {% endif %}
                 
+                <!-- Обложки среди скриншотов нет: в маленьком разрешении она выглядит плохо. Главная картинка —
+                     первый скриншот; обложка — только если у игры нет ни трейлера, ни скриншотов -->
                 <img id="currentImage" 
-                    src="{% if game.cover %}{{ game.cover|thumb:'1280' }}{% elif game.screenshots.all %}{{ game.screenshots.all.0.image|thumb:'1280' }}{% endif %}" 
+                    src="{% if game.screenshots.all %}{{ game.screenshots.all.0.image|thumb:'1280' }}{% elif game.cover %}{{ game.cover|thumb:'1280' }}{% endif %}" 
                     alt="{{ game.title }}" fetchpriority="high" decoding="async" title="Открыть на весь экран"
                     {% if game.trailer_file or not game.cover and not game.screenshots.all %}style="display: none;"{% endif %}>
 
                 <!-- Неприятный контент (отмечается в админке): кадр размыт, пока посетитель сам не нажмёт «Показать» -->
-                <div class="sensitive-cover" id="sensitiveCover"{% if not game.trailer_file or not game.trailer_sensitive %}{% if game.trailer_file or game.cover or not game.screenshots.all.0.sensitive %} hidden{% endif %}{% endif %}>
+                <div class="sensitive-cover" id="sensitiveCover"{% if not game.trailer_file or not game.trailer_sensitive %}{% if game.trailer_file or not game.screenshots.all.0.sensitive %} hidden{% endif %}{% endif %}>
                     <p class="sensitive-cover-title">Осторожно: <span id="sensitiveKind">{% if game.trailer_file %}{{ game.get_trailer_sensitive_display|lower }}{% else %}{{ game.screenshots.all.0.get_sensitive_display|lower }}{% endif %}</span></p>
                     <p class="sensitive-cover-text">Этот материал может быть неприятен некоторым людям</p>
                     <button type="button" class="btn-secondary" id="sensitiveShow">Показать</button>
@@ -69,17 +71,10 @@
                     </div>
                 {% endif %}
                 
-                {% if game.cover %}
-                    <img src="{{ game.cover|thumb:'200x110' }}" data-full="{{ game.cover|thumb:'1280' }}"
-                         data-lightbox="game" data-original="{{ game.cover|thumb:'1920' }}" alt="" decoding="async"
-                         class="thumb {% if not game.trailer_file %}active{% endif %}" 
-                         onclick="showImage(this.dataset.full, this)">
-                {% endif %}
-                
                 {% for s in game.screenshots.all %}
                     {% if s.sensitive %}
                         <!-- Неприятный скриншот: рамка у обёртки, размыта только картинка внутри -->
-                        <div class="thumb media-thumb {% if not game.trailer_file and not game.cover and forloop.first %}active{% endif %}"
+                        <div class="thumb media-thumb {% if not game.trailer_file and forloop.first %}active{% endif %}"
                              data-full="{{ s.image|thumb:'1280' }}" data-sensitive="{{ s.get_sensitive_display|lower }}"
                              data-lightbox="game" data-original="{{ s.image|thumb:'1920' }}"
                              onclick="showImage(this.dataset.full, this)">
@@ -88,7 +83,7 @@
                     {% else %}
                         <img src="{{ s.image|thumb:'200x110' }}" data-full="{{ s.image|thumb:'1280' }}"
                              data-lightbox="game" data-original="{{ s.image|thumb:'1920' }}" alt="" loading="lazy" decoding="async"
-                             class="thumb {% if not game.trailer_file and not game.cover and forloop.first %}active{% endif %}"
+                             class="thumb {% if not game.trailer_file and forloop.first %}active{% endif %}"
                              onclick="showImage(this.dataset.full, this)">
                     {% endif %}
                 {% endfor %}
@@ -221,15 +216,27 @@
                                 <label class="gift-friend{% if friend.owns or friend.scheduled %} is-disabled{% endif %}">
                                     <input type="radio" name="friend" value="{{ profile.user_id }}"{% if friend.owns or friend.scheduled %} disabled{% else %} required{% endif %}>
                                     {% if profile.avatar %}
-                                        <img src="{{ profile.avatar.url }}" alt="" class="gift-friend-avatar" loading="lazy">
+                                        <img src="{{ profile.avatar|thumb:'96x96' }}" alt="" class="gift-friend-avatar" loading="lazy">
                                     {% else %}
                                         <span class="gift-friend-avatar" aria-hidden="true">{{ profile.user.username|first|upper }}</span>
                                     {% endif %}
                                     <span class="gift-friend-name">{% include 'users/_friend_name.html' %}</span>
                                     {% if friend.owns %}<span class="gift-friend-note">Уже есть</span>
-                                    {% elif friend.scheduled %}<span class="gift-friend-note">Уже запланирован</span>{% endif %}
+                                    {% elif friend.scheduled %}<span class="gift-friend-note">Уже запланирован</span>
+                                    {% elif friend.wants %}<span class="gift-friend-note gift-friend-wants">{% include 'store/_heart_icon.html' %}Хочет эту игру</span>{% endif %}
                                 </label>
                                 {% endwith %}
+                            {% endfor %}
+                        </div>
+                        <!-- Подарочная бумага: в ней друг получит подарок и распакует его в окне «Вам подарили игру» -->
+                        <p class="gift-label" id="giftWrapLabel">Упаковка</p>
+                        <div class="gift-wraps" role="radiogroup" aria-labelledby="giftWrapLabel">
+                            {% for value, label in gift_wraps %}
+                                <label class="gift-wrap" title="{{ label }}">
+                                    <input type="radio" name="wrap" value="{{ value }}"{% if value == 'candy' %} checked{% endif %}>
+                                    {% include 'store/_gift_wrap.html' with look=value uid='giftWrap'|add:value %}
+                                    <span class="gift-wrap-name">{{ label }}</span>
+                                </label>
                             {% endfor %}
                         </div>
                         <label class="gift-label" for="giftMessage">Сообщение (необязательно)</label>
@@ -275,6 +282,20 @@
         </div>
     </details>
 </section>
+
+    <!-- ПОХОЖИЕ ИГРЫ: больше общих жанров, затем популярнее; свои игры отмечены «В библиотеке» -->
+    {% if similar_games %}
+    <section class="detail-section games-section" aria-labelledby="similarTitle">
+        <div class="section-header">
+            <h2 id="similarTitle">Похожие игры</h2>
+        </div>
+        <div class="games-grid">
+            {% for similar in similar_games %}
+                {% include 'store/_game_card.html' with game=similar show_owned=True %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
     <!-- ОТЗЫВЫ -->
 <section class="detail-section" id="reviews">
@@ -337,7 +358,7 @@
             <div class="review">
                 <a href="{% url 'mfs:user_profile' review.user.username %}" class="review-avatar{% if review.user.profile.winter_frame %} has-winter-frame{% endif %}" tabindex="-1" aria-hidden="true">
                     {% if review.user.profile.avatar %}
-                        <img src="{{ review.user.profile.avatar.url }}" alt="" data-letter="{{ review.user.username|first|upper }}" loading="lazy" decoding="async">
+                        <img src="{{ review.user.profile.avatar|thumb:'96x96' }}" alt="" data-letter="{{ review.user.username|first|upper }}" loading="lazy" decoding="async">
                     {% else %}
                         <span>{{ review.user.username|first|upper }}</span>
                     {% endif %}

@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from ..models import (
     Block, FriendNickname, Friendship, Game, Gift, Profile, ProfileComment, Review, ReviewVote, UserLibrary,
 )
+from ..thumbnails import thumbnail_url
 from .common import (
     _favorites, _last_voters, _library_stats, _my_profile, _recent_games, _safe_url, _voters_html, _wall_context, _wishlist_games,
 )
@@ -79,7 +80,7 @@ def friends_search(request):
         users.append({
             'username': p.user.username,
             'nickname': nicknames.get(p.user_id) or p.nickname or p.user.username,
-            'avatar': p.avatar.url if p.avatar else '',
+            'avatar': thumbnail_url(p.avatar, '96x96'),
             'color': p.avatar_color or '#2a2a2a',
             'url': reverse('mfs:user_profile', args=[p.user.username]),
             'state': state,

@@ -13,6 +13,17 @@
                     <a href="{% url 'mfs:library' %}?active={{ gift.game_id }}" class="gift-popup-cover-link" aria-label="Открыть «{{ gift.game.title }}» в библиотеке">
                         <img src="{{ gift.game.cover|thumb:'480x240' }}" alt="" class="gift-popup-cover">
                     </a>
+                    <!-- Обложка приходит завёрнутой в бумагу, которую выбрал даритель: бумага расходится сама
+                         через миг или сразу по нажатию. При «Уменьшить анимацию» обёртки нет -->
+                    <div class="gift-unwrap" data-look="{{ gift.wrap }}" aria-hidden="true">
+                        <span class="gift-unwrap-half is-left"></span>
+                        <span class="gift-unwrap-half is-right"></span>
+                        <svg class="gift-unwrap-bow" viewBox="11 3 26 14">
+                            <path d="M24 13c-3-6-11-8-11-2.5 0 3 5 3.5 11 2.5Zm0 0c3-6 11-8 11-2.5 0 3-5 3.5-11 2.5Z" fill="var(--look-ribbon)"/>
+                            <path d="M24 13c-3-6-11-8-11-2.5 0 3 5 3.5 11 2.5Zm0 0c3-6 11-8 11-2.5 0 3-5 3.5-11 2.5Z" fill="none" stroke="#000" stroke-opacity=".18" stroke-width=".6"/>
+                            <circle cx="24" cy="12.6" r="2.3" fill="var(--look-ribbon-dark)"/>
+                        </svg>
+                    </div>
                 {% endif %}
                 <div class="gift-popup-info">
                     <span class="gift-popup-game">{{ gift.game.title }}</span>
@@ -50,5 +61,11 @@
         popup.addEventListener('click', e => { if (e.target === popup) popup.close(); });
         popup.showModal();
         popup.focus();  // иначе фокус встаёт на ник дарителя и вокруг него рисуется рамка
+        // Подарки распаковываются по очереди; нажатие на обёртку открывает подарок сразу
+        popup.querySelectorAll('.gift-unwrap').forEach((wrap, i) => {
+            const open = () => wrap.classList.add('is-unwrapped');
+            wrap.addEventListener('click', open);
+            setTimeout(open, 800 + i * 450);
+        });
     })();
 </script>
