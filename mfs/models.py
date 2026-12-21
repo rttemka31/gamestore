@@ -66,7 +66,9 @@ class BaseMediaProduct(models.Model):
         help_text="Трейлер будет размыт, пока посетитель сам не нажмёт «Показать».",
     )
     price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Цена")
-    discount = models.IntegerField(default=0, verbose_name="Скидка (%)")
+    discount = models.IntegerField(
+        default=0, verbose_name="Скидка (%)", validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
     discount_until = models.DateTimeField(
         null=True, blank=True, verbose_name="Скидка до",
         help_text="Пусто — скидка без срока. Когда срок пройдёт, скидка снимется сама.",
@@ -85,6 +87,12 @@ class BaseMediaProduct(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class PublishedGameManager(models.Manager):
+    """Игры, которые видны на сайте, — без черновиков."""
+    def get_queryset(self):
+        return super().get_queryset().filter(is_published=True)
 
 
 class Game(BaseMediaProduct):
@@ -106,6 +114,10 @@ class Game(BaseMediaProduct):
     collections = models.ManyToManyField(Collection, related_name='game_products', verbose_name="Подборки", blank=True)
     is_game_of_the_week = models.BooleanField(default=False, verbose_name="Игра недели")
     is_not_on_steam = models.BooleanField(default=False, verbose_name="Нет в Steam")
+    is_published = models.BooleanField(
+        default=True, verbose_name="Опубликована",
+        help_text="Без галочки игра — черновик: на сайте её не видно (кроме администраторов), купить её нельзя.",
+    )
     size_gb = models.DecimalField(
         max_digits=6, decimal_places=1, blank=True, null=True,
         validators=[MinValueValidator(Decimal('0.1'))],
@@ -114,9 +126,18 @@ class Game(BaseMediaProduct):
 
     owners = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='purchased_games', blank=True)
 
+    # Основной менеджер — все игры: им пользуются админка и связи (библиотека, желаемое), поэтому купленная
+    # игра не пропадает из библиотеки, даже если её вернули в черновики. Витрина берёт Game.objects
+    all_objects = models.Manager()
+    objects = PublishedGameManager()
+
     class Meta:
         verbose_name = "Игра"
         verbose_name_plural = "Игры"
+        default_manager_name = 'all_objects'
+
+    def get_absolute_url(self):
+        return reverse('mfs:game_detail', args=[self.pk])
 
     @property
     def get_icon_url(self):
@@ -141,6 +162,10 @@ class Screenshot(models.Model):
         verbose_name="Неприятный контент",
     )
 
+    class Meta:
+        verbose_name = "Скриншот"
+        verbose_name_plural = "Скриншоты"
+
     def __str__(self):
         return f"Скриншот для {self.game.title}"
 
@@ -156,7 +181,7 @@ def expire_discounts(now=None):
     сортировка и фильтр по цене в каталоге считают цену запросом по полю discount."""
     now = now or timezone.now()
     for model in (Game, Dlc):
-        model.objects.filter(discount_until__lte=now).update(discount=0, discount_until=None)
+        model._default_manager.filter(discount_until__lte=now).update(discount=0, discount_until=None)  # и у черновиков
 
 
 # 3. ПРОФИЛЬ И СИГНАЛЫ
@@ -263,6 +288,8 @@ class Review(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        verbose_name = "Отзыв"
+        verbose_name_plural = "Отзывы"
         constraints = [
             models.UniqueConstraint(fields=['user', 'game'], name='one_review_per_user_game'),
         ]

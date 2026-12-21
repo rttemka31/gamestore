@@ -1,0 +1,6 @@
+{% extends "admin/change_list.html" %}
+{# Рядом с «Добавить игру» — импорт из Steam #}
+{% block object-tools-items %}
+    {% if has_add_permission %}<li><a href="{% url 'admin:mfs_game_steam_import' %}" class="addlink">Импорт из Steam</a></li>{% endif %}
+    {{ block.super }}
+{% endblock %}

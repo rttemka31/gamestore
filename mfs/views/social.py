@@ -332,7 +332,7 @@ def user_profile(request, username):
 @login_required
 @require_POST
 def review_submit(request, game_id):
-    game = get_object_or_404(Game, pk=game_id)
+    game = get_object_or_404(Game.objects, pk=game_id)
 
     try:
         rating = int(request.POST.get('rating', ''))

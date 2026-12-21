@@ -21,8 +21,11 @@
             <h1 title="{{ game.title }}">{{ game.title }}</h1>
             {% if game.age_rating %}<span class="game-age-rating" title="Возрастной рейтинг">{{ game.age_rating }}</span>{% endif %}
         </div>
-        {% if is_featured or game.is_not_on_steam %}
+        {% if is_featured or game.is_not_on_steam or not game.is_published %}
         <div class="game-badges">
+            {% if not game.is_published %}
+                <span class="badge-with-hint"><span class="badge badge-draft">Черновик</span>{% include 'store/_hint.html' with title="Черновик" text="Игра ещё не опубликована: её видят только администраторы, в магазине и каталоге её нет, купить её нельзя. Опубликовать — галочка «Опубликована» в админке." %}</span>
+            {% endif %}
             {% if is_featured %}
                 <span class="badge-with-hint"><a class="badge badge-featured" href="{% url 'mfs:index' %}">Игра недели</a>{% include 'store/_hint.html' with title="Игра недели" text="Эта игра сейчас — игра недели: она стоит первой на главной странице магазина. Смена — в понедельник в 0:00 по Киеву." %}</span>
             {% endif %}

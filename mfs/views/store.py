@@ -116,8 +116,10 @@ def _catalog_category_options(categories, selected, hidden_ids=()):
     # Подборка только из бесплатных игр дублировала бы категорию «Бесплатные»,
     # поэтому в меню она появляется, лишь когда на неё перешли со страницы магазина
     collections = Collection.objects.annotate(
-        games_count=Count('game_products', filter=~Q(game_products__in=hidden_ids)),
-        paid_count=Count('game_products', filter=Q(game_products__price__gt=0, game_products__discount__lt=100)),
+        games_count=Count('game_products', filter=Q(game_products__is_published=True) & ~Q(game_products__in=hidden_ids)),
+        paid_count=Count('game_products', filter=Q(
+            game_products__is_published=True, game_products__price__gt=0, game_products__discount__lt=100,
+        )),
     ).filter(Q(paid_count__gt=0) | Q(slug=selected)).order_by('title')
 
     options = [{'value': '', 'label': 'Все игры', 'count': counts['total']}]
@@ -175,7 +177,7 @@ def catalog(request):
     # в настройках каталога можно выбрать просто алфавитный порядок
     genre_order = ('name',) if prefs and prefs.genre_sort == Profile.GenreSort.NAME else ('-games_count', 'name')
     genres = Genre.objects.annotate(
-        games_count=Count('games', filter=~Q(games__in=hidden_ids)),
+        games_count=Count('games', filter=Q(games__is_published=True) & ~Q(games__in=hidden_ids)),
     ).filter(games_count__gt=0).order_by(*genre_order)
 
     # Параметры фильтров без номера страницы — для ссылок пагинатора
@@ -221,8 +223,10 @@ def _similar_games(game, limit=SIMILAR_GAMES_LIMIT):
 
 
 def game_detail(request, game_id):
+    # Черновик видят только администраторы — чтобы проверить страницу перед публикацией
+    games = Game.all_objects if request.user.is_staff else Game.objects
     game = get_object_or_404(
-        Game.objects.select_related('author').prefetch_related('genres', 'collections', 'screenshots'),
+        games.select_related('author').prefetch_related('genres', 'collections', 'screenshots'),
         pk=game_id,
     )
 

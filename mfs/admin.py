@@ -1,8 +1,19 @@
-from django.contrib import admin
+from datetime import datetime, time, timedelta
+
+from django import forms
+from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
+from django.urls import path
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from . import gift_hunt as hunt_rules
+from . import steam_import
 from .models import Collection, Dlc, Game, Genre, Gift, GiftHunt, News, Review, Screenshot, UserLibrary
 from .templatetags.store_extras import playtime
 from .thumbnails import thumbnail_url
@@ -57,7 +68,7 @@ class CollectionAdmin(admin.ModelAdmin):
     list_display = ('title', 'slug')
     prepopulated_fields = {'slug': ('title',)}
 
-class ScreenshotInline(admin.TabularInline):  # Табличный вид вместо слоистого
+class ScreenshotInline(admin.TabularInline):
     model = Screenshot
     extra = 1
     fields = ('image', 'image_preview', 'sensitive')
@@ -72,20 +83,96 @@ class ScreenshotInline(admin.TabularInline):  # Табличный вид вме
         js = ('js/admin-preview.js',)
 
 
+class MultipleImageInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleImageField(forms.ImageField):
+    """Поле для нескольких картинок сразу: каждая проверяется как обычная картинка."""
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault('widget', MultipleImageInput(attrs={'accept': 'image/*'}))
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        files = data if isinstance(data, (list, tuple)) else [data]
+        return [image for image in (super(MultipleImageField, self).clean(file, initial) for file in files) if image]
+
+
+class GameAdminForm(forms.ModelForm):
+    screenshots_upload = MultipleImageField(
+        required=False, label='Добавить скриншоты',
+        help_text='Можно выбрать сразу несколько файлов — после сохранения они появятся в списке скриншотов внизу.',
+    )
+
+    class Meta:
+        model = Game
+        fields = '__all__'
+
+
+class DiscountActionForm(forms.Form):
+    discount = forms.IntegerField(label='Скидка, %', min_value=1, max_value=100)
+    last_day = forms.DateField(
+        label='Последний день скидки', required=False, widget=forms.DateInput(attrs={'type': 'date'}),
+        help_text='Скидка снимется сама в 0:00 следующего дня. Пусто — скидка без срока.',
+    )
+
+    def clean_last_day(self):
+        last_day = self.cleaned_data['last_day']
+        if last_day and last_day < timezone.localdate():
+            raise forms.ValidationError('Этот день уже прошёл.')
+        return last_day
+
+
+class CollectionActionForm(forms.Form):
+    collection = forms.ModelChoiceField(Collection.objects.order_by('title'), label='Подборка')
+
+
+class SteamImportForm(forms.Form):
+    link = forms.CharField(
+        label='Ссылка на игру в Steam или её номер', max_length=300,
+        widget=forms.TextInput(attrs={'placeholder': 'https://store.steampowered.com/app/105600/Terraria/', 'size': 60, 'autofocus': True}),
+    )
+
+    def clean_link(self):
+        try:
+            return steam_import.parse_app_id(self.cleaned_data['link'])
+        except steam_import.SteamImportError as error:
+            raise forms.ValidationError(str(error)) from error
+
+
+class DiscountFilter(admin.SimpleListFilter):
+    title = 'скидка'
+    parameter_name = 'sale'
+
+    def lookups(self, request, model_admin):
+        return [('yes', 'Со скидкой'), ('timed', 'Скидка со сроком'), ('no', 'Без скидки'), ('free', 'Бесплатные')]
+
+    def queryset(self, request, queryset):
+        return {
+            'yes': lambda: queryset.filter(discount__gt=0),
+            'timed': lambda: queryset.filter(discount__gt=0, discount_until__isnull=False),
+            'no': lambda: queryset.filter(discount=0, price__gt=0),
+            'free': lambda: queryset.filter(Q(price=0) | Q(discount__gte=100)),
+        }.get(self.value(), lambda: queryset)()
+
+
 @admin.register(Game)
 class GameAdmin(admin.ModelAdmin):
-    # Ваши существующие настройки списка
-    list_display = ('cover_thumb', 'title', 'price', 'discount', 'discount_until', 'is_not_on_steam', 'is_game_of_the_week')
+    form = GameAdminForm
+    list_display = ('cover_thumb', 'title', 'price', 'discount', 'discount_until_short',
+                    'is_published', 'is_not_on_steam', 'is_game_of_the_week')
     # Нажатие на обложку или название открывает игру — там обложку можно заменить
     list_display_links = ('cover_thumb', 'title')
-    list_editable = ('is_not_on_steam', 'is_game_of_the_week')
-    filter_horizontal = ('genres', 'collections')  # Сохранены и genres, и collections
+    # Цену, скидку и отметки можно менять прямо в списке и сохранить все строки одной кнопкой
+    list_editable = ('price', 'discount', 'is_published', 'is_not_on_steam', 'is_game_of_the_week')
+    list_filter = ('is_published', DiscountFilter, 'genres', 'collections', 'is_not_on_steam')
+    search_fields = ('title', 'description')
+    actions = ('set_discount', 'remove_discount', 'add_to_collection', 'publish', 'unpublish')
+    filter_horizontal = ('genres', 'collections')
     inlines = [ScreenshotInline]
 
-    # Только для чтения — подставьте сюда имена ваших превью-методов
     readonly_fields = ('icon_preview', 'cover_preview', 'cover_hd_preview', 'cover_site_preview')
 
-    # Группировка полей (Замените названия полей на те, что у вас в models.py!)
     fieldsets = (
         ('Основная информация', {
             'fields': (
@@ -103,12 +190,13 @@ class GameAdmin(admin.ModelAdmin):
                 ('cover_hd', 'cover_hd_preview'),
                 'cover_site_preview',
                 ('trailer_file', 'trailer_sensitive'),
+                'screenshots_upload',
             ),
         }),
-        ('Продажи и Статус', {
+        ('Продажи и статус', {
             'fields': (
                 ('price', 'discount', 'discount_until'),
-                ('is_not_on_steam', 'is_game_of_the_week'),  # Переключатели в одну строку
+                ('is_published', 'is_not_on_steam', 'is_game_of_the_week'),
                 'release_date',
                 'size_gb',
             ),
@@ -122,7 +210,92 @@ class GameAdmin(admin.ModelAdmin):
         # Автор новой игры по умолчанию — тот, кто её добавляет
         return {'author': request.user.pk, **super().get_changeform_initial_data(request)}
 
-    # Методы превью картинок
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        for image in form.cleaned_data.get('screenshots_upload') or []:
+            Screenshot.objects.create(game=form.instance, image=image)
+
+    # Импорт из Steam — своя страница внутри раздела игр: /admin/mfs/game/steam-import/
+    def get_urls(self):
+        return [
+            path('steam-import/', self.admin_site.admin_view(self.steam_import_view), name='mfs_game_steam_import'),
+            *super().get_urls(),
+        ]
+
+    def steam_import_view(self, request):
+        if not self.has_add_permission(request):
+            raise PermissionDenied
+        form = SteamImportForm(request.POST or None)
+        if request.method == 'POST' and form.is_valid():
+            try:
+                game, notes = steam_import.import_game(form.cleaned_data['link'], request.user)
+            except steam_import.SteamImportError as error:
+                form.add_error('link', str(error))
+            else:
+                self.log_addition(request, game, [{'added': {}}])
+                self.message_user(request, f'«{game.title}» добавлена из Steam черновиком: проверьте поля '
+                                           f'и поставьте галочку «Опубликована».', messages.SUCCESS)
+                for note in notes:
+                    self.message_user(request, note, messages.WARNING)
+                return redirect('admin:mfs_game_change', game.pk)
+        return TemplateResponse(request, 'admin/mfs/game/steam_import.html', {
+            **self.admin_site.each_context(request),
+            'title': 'Импорт игры из Steam',
+            'opts': self.model._meta,
+            'form': form,
+        })
+
+    # Действия над выбранными играми в списке
+    def _action_form_page(self, request, queryset, form, title, action, submit_label):
+        """Промежуточная страница действия: форма с параметрами, выбранные игры передаются скрытыми полями."""
+        return TemplateResponse(request, 'admin/mfs/game/action_form.html', {
+            **self.admin_site.each_context(request),
+            'title': title,
+            'opts': self.model._meta,
+            'form': form,
+            'games': queryset.order_by('title'),
+            'action': action,
+            'submit_label': submit_label,
+            'action_checkbox_name': admin.helpers.ACTION_CHECKBOX_NAME,
+        })
+
+    @admin.action(description='Скидка на выбранные игры…', permissions=['change'])
+    def set_discount(self, request, queryset):
+        form = DiscountActionForm(request.POST if 'apply' in request.POST else None)
+        if not form.is_valid():
+            return self._action_form_page(request, queryset, form, 'Скидка на выбранные игры', 'set_discount', 'Поставить скидку')
+        last_day = form.cleaned_data['last_day']
+        until = timezone.make_aware(datetime.combine(last_day + timedelta(days=1), time.min)) if last_day else None
+        count = queryset.update(discount=form.cleaned_data['discount'], discount_until=until)
+        self.message_user(request, f'Скидка {form.cleaned_data["discount"]}% поставлена на игры: {count}.', messages.SUCCESS)
+        return None
+
+    @admin.action(description='Снять скидку', permissions=['change'])
+    def remove_discount(self, request, queryset):
+        count = queryset.update(discount=0, discount_until=None)
+        self.message_user(request, f'Скидка снята с игр: {count}.', messages.SUCCESS)
+
+    @admin.action(description='Добавить в подборку…', permissions=['change'])
+    def add_to_collection(self, request, queryset):
+        form = CollectionActionForm(request.POST if 'apply' in request.POST else None)
+        if not form.is_valid():
+            return self._action_form_page(request, queryset, form, 'Добавить в подборку', 'add_to_collection', 'Добавить')
+        collection = form.cleaned_data['collection']
+        collection.game_products.add(*queryset)
+        self.message_user(request, f'В подборку «{collection}» добавлены игры: {queryset.count()}.', messages.SUCCESS)
+        return None
+
+    @admin.action(description='Опубликовать', permissions=['change'])
+    def publish(self, request, queryset):
+        count = queryset.update(is_published=True)
+        self.message_user(request, f'Опубликовано игр: {count}.', messages.SUCCESS)
+
+    @admin.action(description='Вернуть в черновики', permissions=['change'])
+    def unpublish(self, request, queryset):
+        count = queryset.update(is_published=False)
+        self.message_user(request, f'В черновики убрано игр: {count}.', messages.SUCCESS)
+
+    # Превью картинок
     def icon_preview(self, obj):
         return _preview(obj.icon if obj else None, 'icon', 'max-height: 50px; border-radius: 5px;')
     icon_preview.short_description = "Превью иконки"
@@ -152,6 +325,11 @@ class GameAdmin(admin.ModelAdmin):
             row, _cover_frames('hd', HD_COVER_FRAMES, cover_hd or cover),
             row, _cover_frames('cover', COVER_FRAMES, cover),
         )
+
+    @admin.display(description='Скидка до', ordering='discount_until')
+    def discount_until_short(self, obj):
+        # Коротко, чтобы столбцы списка помещались рядом с фильтром
+        return date_format(timezone.localtime(obj.discount_until), 'd.m.Y H:i') if obj.discount_until else '—'
 
     @admin.display(description='Обложка')
     def cover_thumb(self, obj):

@@ -23,6 +23,13 @@
     border-color: var(--rating);
 }
 
+/* «Черновик» — игра ещё не опубликована, страницу видят только администраторы */
+.badge-draft {
+    background: color-mix(in srgb, var(--warning) 14%, var(--bg-primary));
+    border-color: color-mix(in srgb, var(--warning) 60%, transparent);
+    color: var(--text-primary);
+}
+
 .detail-section h2 {
     color: var(--text-primary);
     font-size: calc(24px * var(--font-scale, 1));

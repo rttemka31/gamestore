@@ -55,7 +55,7 @@ def add_to_cart(request, game_id):
             return JsonResponse({'status': 'login_required'}, status=401)
         return redirect_to_login(back_url)
 
-    game = get_object_or_404(Game, pk=game_id)
+    game = get_object_or_404(Game.objects, pk=game_id)
     cart = _get_cart(request)
     owned = request.user.purchased_games.filter(pk=game.pk).exists()
 
@@ -158,7 +158,7 @@ def checkout(request):
 @require_POST
 def gift_game(request, game_id):
     """Дарит платную игру другу: она сразу попадает в его библиотеку, как при обычной покупке."""
-    game = get_object_or_404(Game, pk=game_id)
+    game = get_object_or_404(Game.objects, pk=game_id)
     back = reverse('mfs:game_detail', args=[game.pk])
 
     if game.discounted_price <= 0:
