@@ -3,6 +3,8 @@
 // с шестью лучами в цвете зимней рамки, три слоя глубины, порывы ветра, блики на гранях,
 // а снежинки разлетаются от курсора. Тают, не долетев до края баннера.
 // Идёт независимо от новогодней темы; не идёт, если пользователь просил меньше движения.
+// Кнопка со снежинкой в углу баннера выключает снег у того, кто смотрит профиль, — на всех профилях
+// и запоминается в браузере. Владелец награды может убрать снег у всех в «Моих наградах» на странице ивента.
 (() => {
     const canvas = document.querySelector('[data-profile-snow]');
     if (!canvas) return;
@@ -12,6 +14,9 @@
         canvas.remove();
         return;
     }
+    const OFF_KEY = 'gs-profile-snow-off';
+    let enabled = true;
+    try { enabled = localStorage.getItem(OFF_KEY) !== '1'; } catch (e) { /* хранилище закрыто — снег идёт */ }
 
     const ctx = canvas.getContext('2d');
     const card = canvas.parentElement;
@@ -93,9 +98,9 @@
 
     // ===== Слои глубины: дальние мелкие и медленные, ближние крупные, быстрые, сильнее слушаются ветра =====
     const LAYERS = [
-        { share: 0.45, size: [2.5, 4.5], speed: [8, 13], alpha: [0.3, 0.5], spin: 0, wind: 0.35 },
-        { share: 0.38, size: [6, 9], speed: [15, 22], alpha: [0.55, 0.8], spin: 0.5, wind: 0.7 },
-        { share: 0.17, size: [11, 16], speed: [24, 34], alpha: [0.8, 1], spin: 0.8, wind: 1 },
+        { share: 0.45, size: [2.8, 5], speed: [8, 13], alpha: [0.3, 0.5], spin: 0, wind: 0.35 },
+        { share: 0.38, size: [6.7, 10], speed: [15, 22], alpha: [0.55, 0.8], spin: 0.5, wind: 0.7 },
+        { share: 0.17, size: [12.3, 18], speed: [24, 34], alpha: [0.8, 1], spin: 0.8, wind: 1 },
     ];
     const between = ([a, b]) => a + Math.random() * (b - a);
     const pickLayer = () => {
@@ -229,9 +234,9 @@
         frame = requestAnimationFrame(tick);
     };
 
-    // Рисуем, только пока баннер виден и вкладка открыта
+    // Рисуем, только пока снег включён, баннер виден и вкладка открыта
     const update = () => {
-        const run = onScreen && !document.hidden;
+        const run = enabled && onScreen && !document.hidden;
         if (run && !frame) {
             last = performance.now();
             frame = requestAnimationFrame(tick);
@@ -240,6 +245,30 @@
             frame = 0;
         }
     };
+
+    // Выключенный снег сначала плавно гаснет (opacity в profile.css), и только потом перестаёт рисоваться
+    const toggle = document.querySelector('[data-profile-snow-toggle]');
+    const setEnabled = on => {
+        enabled = on;
+        canvas.classList.toggle('is-off', !on);
+        if (toggle) {
+            toggle.setAttribute('aria-pressed', String(on));
+            toggle.title = on ? 'Выключить снег' : 'Включить снег';
+        }
+        if (on) update();
+    };
+    canvas.addEventListener('transitionend', update);
+    if (toggle) {
+        toggle.hidden = false;
+        toggle.addEventListener('click', () => {
+            setEnabled(!enabled);
+            try {
+                if (enabled) localStorage.removeItem(OFF_KEY);
+                else localStorage.setItem(OFF_KEY, '1');
+            } catch (e) { /* не запомнится — выключено до перезагрузки страницы */ }
+        });
+    }
+    setEnabled(enabled);
 
     resize();
     window.addEventListener('resize', resize);

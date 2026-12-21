@@ -21,10 +21,13 @@
     popup.addEventListener('click', e => { if (e.target === popup) popup.close(); });
     popup.showModal();
     popup.focus();  // иначе фокус встаёт на ник дарителя и вокруг него рисуется рамка
-    // Подарки распаковываются по очереди; нажатие на обёртку открывает подарок сразу
-    popup.querySelectorAll('.gift-unwrap').forEach((wrap, i) => {
+    // Подарок открывает сам получатель — нажатием на обёртку. При «Уменьшить анимацию» обёртки
+    // не видно (style.css), поэтому подарки сразу считаются открытыми: видно и название игры
+    const reduced = document.documentElement.dataset.motion === 'reduced'
+        || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    popup.querySelectorAll('.gift-unwrap').forEach(wrap => {
         const open = () => wrap.classList.add('is-unwrapped');
-        wrap.addEventListener('click', open);
-        setTimeout(open, 800 + i * 450);
+        if (reduced) open();
+        else wrap.addEventListener('click', open, {once: true});
     });
 })();

@@ -237,6 +237,12 @@ class NewsTests(StoreTestCase):
         self.assertIn('<li>старый маркер</li>', news_format('• старый маркер'))
         self.assertEqual(news_plain('**Важно**\n- пункт'), 'Важно пункт')
 
+    def test_detail_screenshot_strip_has_arrows(self):
+        response = self.client.get(reverse('mfs:game_detail', args=[self.game.pk]))
+        self.assertContains(response, 'class="thumbs-scroller"')
+        self.assertContains(response, 'thumbs-arrow is-prev')
+        self.assertContains(response, 'thumbs-arrow is-next')
+
     def test_detail_links_to_neighbours(self):
         first = News.objects.create(title='First', description='x')
         second = News.objects.create(title='Second', description='x')

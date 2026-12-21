@@ -24,7 +24,7 @@
   - `models.py` — Game/Dlc (общий `BaseMediaProduct`), Genre, Collection, Screenshot, Profile, Friendship, Review, Wishlist, FavoriteGame, Cart, News, UserLibrary и др.
     - у Game два менеджера: `Game.objects` — только опубликованные (витрина, корзина, поиск), `Game.all_objects` — все, включая черновики (основной: админка и связи вроде библиотеки)
   - `admin.py` — админка: у игр поиск, фильтры, правка цены и скидки прямо в списке, действия (скидка до даты, подборка, публикация), загрузка скриншотов пачкой и импорт из Steam
-  - `steam_import.py` — импорт игры из Steam по ссылке (API appdetails, цены в гривнах): создаёт черновик с обложками и скриншотами
+  - `steam_import.py` — импорт игры из Steam по ссылке (API appdetails, цены в гривнах): создаёт черновик с обложкой, шапкой библиотеки (library_hero из IStoreBrowseService/GetItems), иконкой (clienticon через api.steamcmd.net) и до 8 скриншотов
   - `middleware.py` — снятие истёкших скидок и вручение подарков (не чаще раза в минуту)
   - `management/commands/` — `serve` (запуск сайта) и `backup_db` (копия базы перед миграцией)
   - `urls.py` — все адреса сайта (namespace `mfs`)

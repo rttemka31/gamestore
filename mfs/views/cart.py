@@ -90,7 +90,8 @@ def cart_detail(request):
     return render(request, 'store/cart.html', {
         'cart_items': cart_items,
         'total_price': total_price - coupon_saving,
-        'subtotal_price': total_price,
+        # «Стоимость» — без скидок: иначе строка «Скидка» под ней выглядела бы ещё одним вычетом
+        'full_price': full_price,
         'total_discount': total_discount,
         'recommended_games': recommended_games,
         'coupon_available': coupon_available,
@@ -111,10 +112,20 @@ def _coupon_in_cart(request, games):
 @login_required
 @require_POST
 def gift_coupon_toggle(request):
-    """Включить или убрать купон ивента в корзине. Списывается он только при покупке."""
-    request.session['gift_coupon'] = (
-        not request.session.get('gift_coupon') and hunt_rules.coupon_available(request.user)
-    )
+    """Включить или убрать купон ивента в корзине. Списывается он только при покупке.
+
+    Состояние берётся из того, что видно в корзине, а не из флага в сессии: флаг мог остаться
+    включённым после удаления платной игры, и тогда «Применить» молча выключал бы купон.
+    """
+    games = list(Game.objects.filter(id__in=_cart_ids(request)))
+    applied, _ = _coupon_in_cart(request, games)
+    if applied is not None or not hunt_rules.coupon_available(request.user):
+        request.session['gift_coupon'] = False
+    elif hunt_rules.coupon_target(games)[0] is None:
+        request.session['gift_coupon'] = False
+        messages.error(request, 'Купон действует только на платные игры — добавьте в корзину игру, которая стоит денег.')
+    else:
+        request.session['gift_coupon'] = True
     return redirect('mfs:cart_detail')
 
 

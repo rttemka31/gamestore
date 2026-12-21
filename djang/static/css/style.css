@@ -1204,7 +1204,8 @@ a.game-card:hover::after {
    Лайки и «Полезно / Не полезно» (.count-toggle, .vote-btn) — переключатели со своим видом, их это не касается.
    Цвет кольца — переменная --ring у каждого вида кнопок: акцентные, нейтральные, опасные. */
 :where(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
-       .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn, .avatar-remove) {
+       .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn, .avatar-remove,
+       .profile-snow-toggle) {
     position: relative; /* для блика; у кнопок с position: absolute остаётся их позиционирование */
     /* Кольцо есть всегда, но прозрачное и прижатое к кнопке: так при наведении
        плавно меняются только цвет и отступ */
@@ -1217,7 +1218,7 @@ a.game-card:hover::after {
 
 /* Нейтральные: серые кнопки и кнопки-значки поверх картинок */
 :where(.btn-secondary, .install-btn, .btn-muted, .buy-button.in-cart, .settings-btn, .wishlist-btn,
-       .lightbox-btn, .friend-menu-toggle) {
+       .lightbox-btn, .friend-menu-toggle, .profile-snow-toggle) {
     --ring: color-mix(in srgb, var(--text-primary) 16%, transparent);
     --ring-pressed: color-mix(in srgb, var(--text-primary) 32%, transparent);
 }
@@ -1238,7 +1239,7 @@ a.game-card:hover::after {
    кромку стекла в Liquid Glass) */
 :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
     .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
-    .avatar-remove)::after {
+    .avatar-remove, .profile-snow-toggle)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -1253,14 +1254,14 @@ a.game-card:hover::after {
 @media (hover: hover) {
     :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
         .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
-        .avatar-remove):hover:not(:disabled, :focus-visible) {
+        .avatar-remove, .profile-snow-toggle):hover:not(:disabled, :focus-visible) {
         outline-color: var(--ring);
         outline-offset: var(--btn-ring-gap);
     }
 
     :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
         .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
-        .avatar-remove):hover:not(:disabled)::after {
+        .avatar-remove, .profile-snow-toggle):hover:not(:disabled)::after {
         background-position: 0 0; /* полоса уезжает за правый край */
         transition: background-position var(--btn-shine-time) cubic-bezier(0.4, 0, 0.2, 1);
     }
@@ -1268,7 +1269,7 @@ a.game-card:hover::after {
 
 :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
     .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
-    .avatar-remove):active:not(:disabled) {
+    .avatar-remove, .profile-snow-toggle):active:not(:disabled) {
     outline-color: var(--ring-pressed);
     outline-offset: 1px;
     transform: translateY(1px);
@@ -3065,7 +3066,7 @@ html[data-motion="reduced"] *::after {
     color: var(--text-primary);
 }
 
-.library-about[open] .library-about-arrow {
+.library-about[open]:not(.is-closing) .library-about-arrow { /* is-closing — пока текст сворачивается (store.js) */
     transform: rotate(90deg);
 }
 
@@ -3614,8 +3615,23 @@ html[data-hints="off"] .hint {
     position: absolute;
     inset: 0 0 auto;
     z-index: 1;
+    display: block;
+    width: 100%;
     aspect-ratio: 2 / 1;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: inherit;
     cursor: pointer;
+}
+
+.gift-unwrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+}
+
+.gift-unwrap:hover .gift-unwrap-half {
+    filter: brightness(1.08);
 }
 
 .gift-unwrap-half {
@@ -3712,6 +3728,10 @@ html[data-motion="reduced"] .gift-unwrap {
     .gift-unwrap {
         display: none;
     }
+
+    .gift-popup-game {
+        animation: none;
+    }
 }
 
 .gift-popup-info {
@@ -3725,6 +3745,38 @@ html[data-motion="reduced"] .gift-unwrap {
     font-size: calc(18px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     overflow-wrap: anywhere;
+}
+
+/* Пока подарок завёрнут, название игры спрятано — вместо него подсказка. После распаковки оно
+   проявляется, когда бумага уже разъехалась */
+.gift-popup-hint {
+    display: none;
+    color: var(--text-muted);
+    font-size: calc(18px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+}
+
+.gift-popup-item:has(.gift-unwrap:not(.is-unwrapped)) .gift-popup-game {
+    display: none;
+}
+
+.gift-popup-item:has(.gift-unwrap:not(.is-unwrapped)) .gift-popup-hint {
+    display: block;
+}
+
+.gift-popup-item:has(.gift-unwrap.is-unwrapped) .gift-popup-game {
+    animation: gift-title-in 0.4s ease-out 0.45s both;
+}
+
+@keyframes gift-title-in {
+    from {
+        opacity: 0;
+        translate: 0 4px;
+    }
+}
+
+html[data-motion="reduced"] .gift-popup-game {
+    animation: none;
 }
 
 .gift-popup-from {
@@ -3858,6 +3910,13 @@ html[data-motion="reduced"] .gift-unwrap {
     border-radius: 50%;
     cursor: pointer;
     transition: transform 0.15s ease-out, outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
+    /* Свой зазор уже есть — рамка цвета фона, поэтому кольцо прилегает к ней вплотную:
+       с общим зазором маленькая круглая кнопка в кольце казалась вдвое больше */
+    --btn-ring-gap: 0px;
+}
+
+.avatar-remove:active:not(:disabled) {
+    outline-offset: 0px;
 }
 
 .avatar-remove[hidden] {

@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.db import models, transaction
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
@@ -143,7 +144,7 @@ class Game(BaseMediaProduct):
     def get_icon_url(self):
         if self.icon and hasattr(self.icon, 'url'):
             return self.icon.url
-        return '/media/default_icon.png'
+        return static('img/default-game-icon.svg')  # геймпад на сером фоне: у игры нет своей иконки
 
     @property
     def get_cover_url(self):

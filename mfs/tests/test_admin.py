@@ -22,6 +22,13 @@ def png_bytes():
     return buffer.getvalue()
 
 
+def ico_bytes():
+    """Иконка .ico с двумя размерами, как clienticon в Steam."""
+    buffer = io.BytesIO()
+    Image.new('RGBA', (64, 64), 'red').save(buffer, 'ICO', sizes=[(16, 16), (64, 64)])
+    return buffer.getvalue()
+
+
 class DraftGameTests(StoreTestCase):
     """Черновик не виден на сайте и не продаётся, но администратор может открыть его страницу."""
     def setUp(self):
@@ -180,17 +187,35 @@ STEAM_APP = {
 }
 
 
-def fake_steam(app=STEAM_APP, success=True):
-    """Подмена скачивания: ответ API, картинки, а большой картинки для шапки «нет» (как у части игр)."""
-    payload = json.dumps({'42': {'success': success, 'data': app}}).encode()
+CLIENT_ICON = 'c' * 40
+STEAM_ASSETS = {
+    'asset_url_format': 'steam/apps/42/${FILENAME}?t=1',
+    'library_hero': 'abc/library_hero_russian.jpg',
+    'library_hero_2x': 'abc/library_hero_russian_2x.jpg',
+    'community_icon': 'd' * 40,
+}
 
+
+def fake_steam(app=STEAM_APP, success=True, missing=()):
+    """Подмена скачивания: ответы API и картинки. missing — части адресов, которых в Steam «нет» (404)."""
     def download(url, limit):
-        if 'appdetails' in url:
-            return payload
-        if 'library_hero' in url:
+        if any(part in url for part in missing):
             raise OSError('HTTP Error 404')
+        if 'appdetails' in url:
+            return json.dumps({'42': {'success': success, 'data': app}}).encode()
+        if 'IStoreBrowseService' in url:
+            return json.dumps({'response': {'store_items': [{'appid': 42, 'assets': STEAM_ASSETS}]}}).encode()
+        if 'steamcmd.net' in url:
+            return json.dumps({'data': {'42': {'common': {'clienticon': CLIENT_ICON}}}}).encode()
+        if url.endswith('.ico'):
+            return ico_bytes()
         return png_bytes()
     return mock.patch.object(steam_import, '_download', side_effect=download)
+
+
+def downloaded(fake):
+    """Адреса, которые импорт пытался скачать."""
+    return [call.args[0] for call in fake.call_args_list]
 
 
 class SteamParsingTests(StoreTestCase):
@@ -240,14 +265,52 @@ class SteamImportTests(StoreTestCase):
         self.assertEqual(game.author, self.admin)
         self.assertEqual({g.name for g in game.genres.all()}, {'Экшен', 'Для одного игрока', 'Насилие'})
         self.assertTrue(game.cover.name.startswith('covers/steam_42_header'))
-        self.assertFalse(game.cover_hd)
         self.assertEqual(game.screenshots.count(), 2)
 
         text = ' '.join(notes)
         self.assertIn('скидка 50%', text)
         self.assertIn('Инди', text)
         self.assertNotIn('Достижения', text)
+        self.assertNotIn('Не удалось', text)
+
+    def test_library_hero_and_client_icon(self):
+        with fake_steam() as fake:
+            game, notes = steam_import.import_game(42, self.admin)
+        urls = downloaded(fake)
+        # Шапка — library_hero по адресу из списка картинок (с хешем), 2x не понадобилась
+        self.assertIn('https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/42/abc/library_hero_russian.jpg?t=1', urls)
+        self.assertFalse(any('library_hero_russian_2x' in url for url in urls))
+        self.assertTrue(game.cover_hd.name.startswith('covers_hd/steam_42_hero'))
+        # Иконка — clienticon: из .ico взят самый крупный размер и сохранён в PNG
+        self.assertIn(f'https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/42/{CLIENT_ICON}.ico', urls)
+        self.assertTrue(game.icon.name.startswith('icons/steam_42_icon') and game.icon.name.endswith('.png'))
+        with Image.open(game.icon) as icon:
+            self.assertEqual(icon.size, (64, 64))
+
+    def test_hero_2x_and_community_icon_as_fallback(self):
+        with fake_steam(missing=('library_hero_russian.jpg', '.ico')) as fake:
+            game, notes = steam_import.import_game(42, self.admin)
+        urls = downloaded(fake)
+        self.assertTrue(any('library_hero_russian_2x.jpg' in url for url in urls))
+        self.assertTrue(game.cover_hd)
+        self.assertIn(f'https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/42/{"d" * 40}.jpg', urls)
+        self.assertTrue(game.icon)
+        self.assertNotIn('Не удалось', ' '.join(notes))
+
+    def test_missing_pictures_are_noted(self):
+        with fake_steam(missing=('library_hero', 'images/apps', 'steamcmd.net', 'IStoreBrowseService')):
+            game, notes = steam_import.import_game(42, self.admin)
+        self.assertFalse(game.cover_hd)
+        self.assertFalse(game.icon)
+        text = ' '.join(notes)
         self.assertIn('HD обложку', text)
+        self.assertIn('иконку', text)
+
+    def test_screenshots_are_limited(self):
+        shots = [{'path_full': f'https://shared.akamai.steamstatic.com/ss_{n}.jpg'} for n in range(12)]
+        with fake_steam(app={**STEAM_APP, 'screenshots': shots}):
+            game, notes = steam_import.import_game(42, self.admin)
+        self.assertEqual(game.screenshots.count(), steam_import.MAX_SCREENSHOTS)
 
     def test_duplicate_title(self):
         Game.objects.create(title='space game', price=Decimal('1'))

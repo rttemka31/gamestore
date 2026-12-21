@@ -525,6 +525,11 @@ class PasswordResetTests(StoreTestCase):
     def test_login_page_links_to_reset(self):
         self.assertContains(self.client.get(reverse('mfs:login')), reverse('mfs:password_reset'))
 
+    def test_reset_page_keeps_tagline_of_login_page(self):
+        tagline = 'Игры, библиотека и друзья — в одном месте'
+        self.assertContains(self.client.get(reverse('mfs:login')), tagline)
+        self.assertContains(self.client.get(reverse('mfs:password_reset')), tagline)
+
 
 class ProfileWallTests(StoreTestCase):
     def befriend(self):

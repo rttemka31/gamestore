@@ -156,7 +156,9 @@ class GiftTests(StoreTestCase):
         self.game.save()
         self.client.post(self.url, {'friend': self.other.pk, 'wrap': 'pine'})
         self.client.force_login(self.other)
-        self.assertContains(self.client.get(reverse('mfs:index')), 'class="gift-unwrap" data-look="pine"')
+        response = self.client.get(reverse('mfs:index'))
+        self.assertContains(response, 'class="gift-unwrap" data-look="pine"')
+        self.assertContains(response, 'Нажмите на подарок, чтобы открыть')  # сам подарок не открывается
 
     def test_gift_needs_login_and_post(self):
         self.assertEqual(self.client.get(self.url).status_code, 405)

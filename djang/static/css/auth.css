@@ -284,10 +284,11 @@ html[data-motion="reduced"] .auth-showcase-track {
     font-size: calc(14px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     text-decoration: none;
+    transition: color 0.2s;
 }
 
-.auth-forgot:hover {
-    text-decoration: underline;
+.auth-forgot:hover { /* как остальные ссылки на сайте: без подчёркивания, светлеет */
+    color: var(--text-primary);
 }
 
 .auth-text {

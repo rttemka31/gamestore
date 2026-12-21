@@ -98,7 +98,7 @@ html[data-design="glass"] {
     & :where(.wishlist-btn, .play-badge, .lightbox-btn:not(.lightbox-close), .game-card-label,
              .hero-title-container, .timer-box, .buy-button, .play-button, .checkout-button, .btn-add-rec,
              .btn-primary, .friend-add-btn, .install-btn, .settings-btn:not(.fav-toggle), .stop-button,
-             .store-btn, .btn-muted, .btn-secondary, .season-toggle, .search-box)::before,
+             .store-btn, .btn-muted, .btn-secondary, .season-toggle, .search-box, .profile-snow-toggle)::before,
     & :where(.featured, a.game-card, .news-card, .news-article, .news-neighbour, .cart-item, .cart-summary,
              .rec-card, .profile-card, .settings-card, .device-item, .library-about, .description-box,
              .fav-slot, .about-team a, .activity-item, .settings-nav, .profile-sidebar, .user-dropdown-menu,
@@ -137,7 +137,7 @@ html[data-design="glass"] {
     /* У этих элементов рамка 2px прозрачная — кромка ложится прямо на неё, а не внутрь.
        Смещение задано самому слою (а не переменной у элемента), чтобы оно не доставалось
        кнопкам внутри таких карточек */
-    & :where(.wishlist-btn, .game-card-label, .timer-box, .season-toggle,
+    & :where(.wishlist-btn, .game-card-label, .timer-box, .season-toggle, .profile-snow-toggle,
              .buy-button, .play-button, .checkout-button, .btn-add-rec, .btn-primary, .friend-add-btn,
              .install-btn, .stop-button, .btn-muted, .btn-secondary,
              .news-article, .news-neighbour, .cart-summary, .settings-card, .device-item, .library-about,
@@ -168,6 +168,7 @@ html[data-design="glass"] {
 
     /* ---------- 1. Прозрачное стекло: кнопки и значки поверх картинок ---------- */
     & .wishlist-btn,
+    & .profile-snow-toggle,
     & .play-badge,
     & .lightbox-btn:not(.lightbox-close),
     & .game-card-label {
@@ -181,6 +182,7 @@ html[data-design="glass"] {
 
     /* Круглые кнопки — как капли */
     & .wishlist-btn,
+    & .profile-snow-toggle,
     & .play-badge,
     & .lightbox-btn:not(.lightbox-close) {
         border-radius: 50%;
@@ -194,6 +196,7 @@ html[data-design="glass"] {
 
     /* При наведении стекло светлеет; кольцо с зазором вокруг — общее для всех кнопок (style.css) */
     & .wishlist-btn:hover,
+    & .profile-snow-toggle:hover,
     & .lightbox-btn:not(.lightbox-close):hover {
         background: var(--lg-sheen), var(--lg-tint-hover);
     }
@@ -340,7 +343,7 @@ html[data-design="glass"] {
 
 /* Градиенты стекла растягиваются на весь элемент вместе с прозрачной рамкой: иначе под рамкой
    градиент начинался заново и у элементов с рамкой 2px появлялась вторая светлая полоса */
-html[data-design="glass"] :is(.wishlist-btn, .play-badge, .lightbox-btn, .game-card-label, .hero-title-container,
+html[data-design="glass"] :is(.wishlist-btn, .profile-snow-toggle, .play-badge, .lightbox-btn, .game-card-label, .hero-title-container,
         .timer-box, .buy-button, .play-button, .checkout-button, .btn-add-rec, .btn-primary, .friend-add-btn,
         .install-btn, .settings-btn, .stop-button, .store-btn, .btn-muted, .btn-secondary, .season-toggle,
         .featured, a.game-card, .news-card, .news-article, .news-neighbour, .empty-news, .cart-item, .cart-summary,
@@ -356,6 +359,7 @@ html[data-design="glass"] :is(.wishlist-btn, .play-badge, .lightbox-btn, .game-c
 @media (hover: hover) and (min-width: 769px) {
     html[data-design="glass"][data-glass-refract] {
         & .wishlist-btn,
+        & .profile-snow-toggle,
         & .play-badge,
         & .lightbox-btn:not(.lightbox-close),
         & .game-card-label {

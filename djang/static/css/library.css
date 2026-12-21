@@ -87,8 +87,8 @@
 }
 
 .steam-sidebar {
-    width: 250px;
-    min-width: 250px;
+    width: 280px;
+    min-width: 280px;
     background-color: var(--bg-primary);
     border-right: 2px solid var(--border-subtle);
     display: flex;
@@ -596,15 +596,66 @@
     color: var(--text-primary);
 }
 
+/* До пяти кадров без пустых мест: сетка из 6 долей — два крупных кадра по 3 доли, под ними три по 2.
+   Если кадров меньше: один — во всю ширину, три — в ряд, четыре — 2×2 */
 .library-screenshots {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: var(--padding-sm2);
 }
 
+.library-screenshots > a {
+    grid-column: span 2;
+}
+
+.library-screenshots > a:nth-child(-n + 2),
+.library-screenshots > a:first-child:nth-last-child(4) ~ a {
+    grid-column: span 3;
+}
+
+.library-screenshots > a:first-child:nth-last-child(1) {
+    grid-column: 1 / -1;
+}
+
+.library-screenshots > a:first-child:nth-last-child(3),
+.library-screenshots > a:first-child:nth-last-child(3) ~ a {
+    grid-column: span 2;
+}
+
+/* В широкой колонке (большой монитор) крупные кадры вышли бы огромными — тогда все пять в один ряд */
+section:has(> .library-screenshots) {
+    container-type: inline-size;
+}
+
+@container (min-width: 900px) {
+    .library-screenshots {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .library-screenshots > a,
+    .library-screenshots > a:nth-child(-n + 2),
+    .library-screenshots > a:first-child:nth-last-child(1),
+    .library-screenshots > a:first-child:nth-last-child(3) ~ a,
+    .library-screenshots > a:first-child:nth-last-child(4) ~ a {
+        grid-column: auto;
+    }
+}
+
+/* На телефоне две колонки: при нечётном числе кадров первый — во всю ширину */
 @media (max-width: 480px) {
     .library-screenshots {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .library-screenshots > a,
+    .library-screenshots > a:nth-child(-n + 2),
+    .library-screenshots > a:first-child:nth-last-child(3) ~ a,
+    .library-screenshots > a:first-child:nth-last-child(4) ~ a {
+        grid-column: auto;
+    }
+
+    .library-screenshots > a:first-child:nth-last-child(odd) {
+        grid-column: 1 / -1;
     }
 }
 

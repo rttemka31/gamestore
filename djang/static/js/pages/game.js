@@ -66,6 +66,46 @@ document.getElementById('currentImage')?.addEventListener('click', () => {
     window.gsLightbox.open(items.map(item => item.dataset.original), Math.max(0, active));
 });
 
+// Лента миниатюр без полосы прокрутки: если кадры не влезают, у края, где есть ещё, лента гаснет и
+// появляется стрелка (has-prev / has-next, стили — в game.css). Стрелка листает на ширину ленты без
+// одного кадра, чтобы крайний не терялся из вида; выбранный кадр докручивается из-под гаснущего края
+(() => {
+    const scroller = document.querySelector('.thumbs-scroller');
+    const list = scroller?.querySelector('.thumbnails-list');
+    if (!list) return;
+    const EDGE = 64;  // px: ширина гаснущего края, как --fade-prev / --fade-next
+    const behavior = () => (document.documentElement.dataset.motion === 'reduced'
+        || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
+    const update = () => {
+        const max = list.scrollWidth - list.clientWidth;
+        scroller.classList.toggle('has-prev', list.scrollLeft > 2);
+        scroller.classList.toggle('has-next', list.scrollLeft < max - 2);
+    };
+    const page = direction => {
+        const step = list.clientWidth - (list.firstElementChild?.offsetWidth || 0);
+        list.scrollBy({left: direction * Math.max(step, 80), behavior: behavior()});
+    };
+    const reveal = thumb => {
+        const box = list.getBoundingClientRect();
+        const rect = thumb.getBoundingClientRect();
+        let delta = 0;
+        if (rect.left < box.left + EDGE) delta = rect.left - box.left - EDGE;
+        else if (rect.right > box.right - EDGE) delta = rect.right - box.right + EDGE;
+        if (delta) list.scrollBy({left: delta, behavior: behavior()});
+    };
+
+    scroller.querySelector('.thumbs-arrow.is-prev').addEventListener('click', () => page(-1));
+    scroller.querySelector('.thumbs-arrow.is-next').addEventListener('click', () => page(1));
+    list.addEventListener('click', e => {
+        const thumb = e.target.closest('.thumb');
+        if (thumb) reveal(thumb);
+    });
+    list.addEventListener('scroll', update, {passive: true});
+    new ResizeObserver(update).observe(list);
+    update();
+})();
+
 function showImage(src, element) {
     const video = document.getElementById('mainVideo');
     const img = document.getElementById('currentImage');

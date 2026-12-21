@@ -199,14 +199,13 @@
     text-decoration: none;
 }
 
+/* Как остальные ссылки на сайте: без подчёркивания, при наведении меняется только цвет */
 .cart-actions a:hover {
     color: var(--text-primary);
-    text-decoration: underline;
 }
 
 .remove-btn:hover {
     color: var(--danger-text);
-    text-decoration: underline;
 }
 
 .cart-actions span {
@@ -567,6 +566,7 @@
     border: none;
     font-size: calc(14px * var(--font-scale, 1));
     cursor: pointer;
+    transition: color 0.2s;
 }
 
 /* Телефоны. Стоит в конце файла: базовые правила рекомендаций и пустой корзины объявлены выше

@@ -13,20 +13,21 @@
                     <a href="{% url 'mfs:library' %}?active={{ gift.game_id }}" class="gift-popup-cover-link" aria-label="Открыть «{{ gift.game.title }}» в библиотеке">
                         <img src="{{ gift.game.cover|thumb:'480x240' }}" alt="" class="gift-popup-cover">
                     </a>
-                    <!-- Обложка приходит завёрнутой в бумагу, которую выбрал даритель: бумага расходится сама
-                         через миг или сразу по нажатию. При «Уменьшить анимацию» обёртки нет -->
-                    <div class="gift-unwrap" data-look="{{ gift.wrap }}" aria-hidden="true">
+                    <!-- Обложка приходит завёрнутой в бумагу, которую выбрал даритель: получатель сам нажимает
+                         на подарок, и бумага расходится. При «Уменьшить анимацию» обёртки нет -->
+                    <button type="button" class="gift-unwrap" data-look="{{ gift.wrap }}" aria-label="Открыть подарок">
                         <span class="gift-unwrap-half is-left"></span>
                         <span class="gift-unwrap-half is-right"></span>
-                        <svg class="gift-unwrap-bow" viewBox="11 3 26 14">
+                        <svg class="gift-unwrap-bow" viewBox="11 3 26 14" aria-hidden="true">
                             <path d="M24 13c-3-6-11-8-11-2.5 0 3 5 3.5 11 2.5Zm0 0c3-6 11-8 11-2.5 0 3-5 3.5-11 2.5Z" fill="var(--look-ribbon)"/>
                             <path d="M24 13c-3-6-11-8-11-2.5 0 3 5 3.5 11 2.5Zm0 0c3-6 11-8 11-2.5 0 3-5 3.5-11 2.5Z" fill="none" stroke="#000" stroke-opacity=".18" stroke-width=".6"/>
                             <circle cx="24" cy="12.6" r="2.3" fill="var(--look-ribbon-dark)"/>
                         </svg>
-                    </div>
+                    </button>
                 {% endif %}
                 <div class="gift-popup-info">
                     <span class="gift-popup-game">{{ gift.game.title }}</span>
+                    {% if gift.game.cover %}<span class="gift-popup-hint">Нажмите на подарок, чтобы открыть</span>{% endif %}
                     <span class="gift-popup-from">Подарок от {% if gift.sender %}<a href="{% url 'mfs:user_profile' gift.sender.username %}" class="detail-author-link">{{ gift.sender.username }}</a>{% else %}удалённого пользователя{% endif %}</span>
                     {% if gift.message %}<p class="gift-popup-message">«{{ gift.message }}»</p>{% endif %}
                 </div>

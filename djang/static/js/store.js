@@ -530,6 +530,39 @@ document.addEventListener('keydown', e => {
     if (el && e.key === 'Enter') el.classList.toggle('is-expanded');
 });
 
+// ---------- Плавное раскрытие «Об игре» ----------
+// <details class="library-about"> сам открывается и закрывается рывком, поэтому высоту текста анимируем здесь.
+// Панель библиотеки подгружается позже, поэтому нажатия слушаем на всём документе. Повторное нажатие
+// посреди анимации разворачивает её с того же места. При «Уменьшить анимацию» — как раньше, сразу.
+document.addEventListener('click', e => {
+    const details = e.target.closest('.library-about > summary')?.parentElement;
+    const body = details?.querySelector('.library-about-text');
+    const reduced = document.documentElement.dataset.motion === 'reduced'
+        || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!body || !body.animate || reduced) return;
+    e.preventDefault();
+
+    const closing = details.open && !details.classList.contains('is-closing');
+    const now = getComputedStyle(body);
+    const from = details.open
+        ? {height: `${body.getBoundingClientRect().height}px`, marginTop: now.marginTop, opacity: now.opacity}
+        : {height: '0px', marginTop: '0px', opacity: 0};
+    body.getAnimations().forEach(animation => animation.cancel());
+    details.open = true;
+    details.classList.toggle('is-closing', closing);
+    const to = closing
+        ? {height: '0px', marginTop: '0px', opacity: 0}
+        : {height: `${body.offsetHeight}px`, marginTop: getComputedStyle(body).marginTop, opacity: 1};
+
+    body.style.overflow = 'hidden';
+    const animation = body.animate([from, to], {duration: 350, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)'});
+    animation.onfinish = () => {
+        body.style.overflow = '';
+        if (closing) details.open = false;
+        details.classList.remove('is-closing');
+    };
+});
+
 // ---------- Просмотр картинок на весь экран ----------
 // window.gsLightbox.open(urls, index). Любая ссылка или картинка с data-lightbox="группа" и
 // data-original открывает просмотр по нажатию; стрелки листают картинки той же группы.

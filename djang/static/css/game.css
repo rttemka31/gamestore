@@ -275,25 +275,121 @@
     display: block;
 }
 
+/* Лента без полосы прокрутки: листается стрелками, свайпом и тачпадом. Со стороны, где есть ещё кадры,
+   край ленты плавно гаснет и поверх него стоит стрелка (классы has-prev / has-next ставит game.js) */
+@property --fade-prev {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --fade-next {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+.thumbs-scroller {
+    position: relative;
+}
+
 .thumbnails-list {
+    --thumb-gap: 8px;
     display: flex;
-    gap: 10px;
+    gap: var(--thumb-gap);
     overflow-x: auto;
     align-items: center;
     justify-content: center;
     justify-content: safe center; /* Если миниатюры не помещаются, первая не обрезается слева */
     padding: 5px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-prev), #000 calc(100% - var(--fade-next)), transparent);
+    transition: --fade-prev 0.25s, --fade-next 0.25s;
+}
+
+.thumbnails-list::-webkit-scrollbar {
+    display: none;
+}
+
+.thumbs-scroller.has-prev .thumbnails-list {
+    --fade-prev: 64px;
+}
+
+.thumbs-scroller.has-next .thumbnails-list {
+    --fade-next: 64px;
+}
+
+.thumbs-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    box-shadow: 0 4px 12px var(--shadow);
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 -50%;
+    scale: 0.85;
+    transition: opacity 0.2s, scale 0.2s, visibility 0s 0.2s, background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.thumbs-arrow.is-prev {
+    left: 4px;
+}
+
+.thumbs-arrow.is-next {
+    right: 4px;
+}
+
+.thumbs-scroller.has-prev .thumbs-arrow.is-prev,
+.thumbs-scroller.has-next .thumbs-arrow.is-next {
+    opacity: 1;
+    visibility: visible;
+    scale: 1;
+    transition-delay: 0s;
+}
+
+.thumbs-arrow:hover {
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.thumbs-arrow:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.thumbs-arrow .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+/* В ряд помещаются шесть миниатюр — трейлер и 5 скриншотов видны целиком, без прокрутки.
+   На узком экране миниатюра не мельче 88px, остальные — прокруткой */
+.thumbnails-list > .thumb {
+    flex: 0 0 max(88px, calc((100% - 5 * var(--thumb-gap)) / 6));
+    min-width: 0; /* иначе картинка во flex-ряду не уже своего файла (200px) */
+    width: auto;
+    height: auto;
+    aspect-ratio: 20 / 11;
 }
 
 .thumbnails-list img.thumb {
-    width: 100px !important;
-    height: 55px !important;
     object-fit: cover;
     border-radius: var(--radius-sm);
     cursor: pointer;
     opacity: 0.5;
     border: 2px solid transparent;
-    flex-shrink: 0;
     transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
@@ -319,8 +415,8 @@
 
 .video-thumb img,
 .media-thumb img {
-    width: 100px !important;
-    height: 55px !important;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     opacity: 0.5;
     transition: opacity 0.2s;

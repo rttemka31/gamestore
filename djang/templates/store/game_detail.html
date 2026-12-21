@@ -63,7 +63,9 @@
                 </div>
             </div>
 
-            <!-- ЛЕНТА МИНИАТЮР -->
+            <!-- ЛЕНТА МИНИАТЮР: без полосы прокрутки; если миниатюры не влезают, у краёв появляются стрелки (game.js) -->
+            <div class="thumbs-scroller">
+            <button type="button" class="thumbs-arrow is-prev" aria-label="Предыдущие кадры"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="thumbnails-list">
                 {% if game.trailer_file %}
                     <div class="thumb video-thumb active"{% if game.trailer_sensitive %} data-sensitive="{{ game.get_trailer_sensitive_display|lower }}"{% endif %} onclick="showVideo(this)">
@@ -90,6 +92,8 @@
                              onclick="showImage(this.dataset.full, this)">
                     {% endif %}
                 {% endfor %}
+            </div>
+            <button type="button" class="thumbs-arrow is-next" aria-label="Следующие кадры"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
         </div>
 

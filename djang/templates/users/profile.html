@@ -39,7 +39,7 @@
  
                     {% gift_hunt_rewards user as hunt_rewards %}
                     {% with tint=user.profile.banner|banner_tint %}<section class="profile-card{% if tint %} has-tint{% endif %}{% if hunt_rewards.bg %} has-winter-bg{% endif %}" id="profileCard"{% if tint %} style="--profile-tint: {{ tint }}"{% endif %}>{% endwith %}
-                        {% if hunt_rewards.snow %}<canvas class="profile-snow" data-profile-snow aria-hidden="true"></canvas><script src="{% static 'js/event/profile-snow.js' %}" defer></script>{% endif %}
+                        {% if hunt_rewards.snow %}<canvas class="profile-snow" data-profile-snow aria-hidden="true"></canvas><button type="button" class="profile-snow-toggle" data-profile-snow-toggle aria-pressed="true" aria-label="Снегопад" title="Выключить снег" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5"/><path d="m9.4 4.2 2.6 2 2.6-2M9.4 19.8l2.6-2 2.6 2M4.2 10.5l3.1-.5-1.2-3M19.8 13.5l-3.1.5 1.2 3M4.2 13.5l3.1.5-1.2 3M19.8 10.5l-3.1-.5 1.2-3"/><path class="profile-snow-toggle-off" d="m3.5 3.5 17 17"/></g></svg></button><script src="{% static 'js/event/profile-snow.js' %}" defer></script>{% endif %}
                         <div class="profile-banner" id="bannerPreview"{% if user.profile.banner %} style="background-image: url('{{ user.profile.banner|thumb:'1600' }}');"{% endif %}>
                             <label for="bannerInput" class="banner-overlay" id="bannerOverlay" style="display: none;" aria-label="Сменить баннер">{% include 'store/_icon.html' with name='camera' %}</label>
                         </div>
