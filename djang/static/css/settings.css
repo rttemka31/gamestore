@@ -37,11 +37,6 @@ h1 {
     font-weight: var(--text-normal);
 }
 
-.settings-head p {
-    margin: 0 0 32px;
-    color: var(--text-muted);
-}
-
 .settings-layout {
     display: grid;
     grid-template-columns: 250px 1fr;
@@ -89,18 +84,6 @@ h1 {
     transition: transform 0.2s ease;
 }
 
-.settings-nav-link:hover {
-    transform: translateX(5px);
-    background-color: var(--bg-card);
-    color: var(--text-primary);
-    border-left: 3px solid var(--accent);
-}
-
-.settings-nav-link.active {
-    background-color: var(--bg-card-hover);
-    color: var(--text-primary);
-}
-
 .settings-nav-link.settings-nav-danger {
     color: var(--danger-text);
     text-decoration: none;
@@ -137,13 +120,6 @@ h1 {
     border-color: rgba(239, 68, 68, .25);
 }
 
-.settings-avatar-row {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 25px;
-}
- 
 .settings-avatar img {
     width: 100%;
     height: 100%;
@@ -180,16 +156,6 @@ h1 {
     background: rgba(0, 0, 0, 0.7);
 }
 
-.settings-avatar-placeholder {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: var(--text-semibold);
-    font-size: calc(24px * var(--font-scale, 1));
-}
-
 .settings-form {
     display: flex;
     flex-direction: column;
@@ -221,7 +187,7 @@ h1 {
     color: var(--text-primary);
     font-size: calc(14px * var(--font-scale, 1));
     outline: none;
-    transition: 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s;
     margin: 0;
     color: var(--text-secondary);
     height: 42px;
@@ -408,37 +374,11 @@ h1 {
     background-repeat: no-repeat;
 }
 
-.banner-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.55);
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(24px * var(--font-scale, 1));
-    cursor: pointer;
-    z-index: 3;
-    
-    /* Делаем плавание/появление при ховере: */
-    opacity: 0;
-    transition: opacity 0.2s ease, background 0.2s ease;
-}
-
 .settings-banner:hover .banner-overlay {
     opacity: 1;
     background: rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(2.5px);
 }
-
-
-
-
-
-
 
 .avatar-wrapper {
     position: relative;
@@ -506,46 +446,6 @@ h1 {
     backdrop-filter: blur(1px);
 }
 
-.banner-crop-modal {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, .7);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 20px;
-}
- 
-.banner-crop-box {
-    background: var(--bg-secondary);
-    border: 2px solid var(--card-border, rgba(255, 255, 255, .08));
-    border-radius: var(--radius-md);
-    padding: 20px;
-    width: min(680px, 100%);
-}
- 
-.banner-crop-box h3 {
-    margin: 0 0 15px;
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-
-.banner-crop-stage {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 2 / 1;
-    overflow: hidden;
-    border-radius: var(--radius-md);
-    background: #000;
-    cursor: grab;
-    touch-action: none;
-}
- 
-.banner-crop-stage.dragging {
-    cursor: grabbing;
-}
- 
 .banner-crop-stage img {
     position: absolute;
     top: 0;
@@ -556,26 +456,6 @@ h1 {
     will-change: transform;
 }
 
-.banner-crop-frame {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    width: 100%;
-    aspect-ratio: 4.3 / 1; /* было 5.7/1 — пересчитано под высоту 200px */
-    transform: translateY(-50%);
-    pointer-events: none;
-    border: 2px solid rgba(255, 255, 255, .9);
-    border-radius: var(--radius-sm);
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, .65); /* затемняет всё, что вне рамки */
-}
- 
-.banner-crop-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 15px;
-}
- 
 .zoom-btn {
     width: 42px;
     height: 42px;
@@ -591,52 +471,6 @@ h1 {
     align-items: center;
     justify-content: center;
     transition: background .15s;
-}
- 
-.zoom-btn:hover {
-    background: rgba(255, 255, 255, .14);
-}
- 
-#bannerZoom {
-    flex: 1;
-    -webkit-appearance: none;
-    appearance: none;
-    height: 5px;
-    border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, .15); /* перезаписывается JS-ом для заливки по значению */
-    outline: none;
-}
- 
-#bannerZoom::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 22.5px;
-    height: 22.5px;
-    border-radius: 50%;
-    background: #fff;
-    border: 3px solid var(--accent);
-    cursor: pointer;
-}
- 
-#bannerZoom::-moz-range-thumb {
-    width: 22.5px;
-    height: 22.5px;
-    border-radius: 50%;
-    background: #fff;
-    border: 3px solid var(--accent);
-    cursor: pointer;
-}
- 
-#bannerZoom::-moz-range-track {
-    height: 5px;
-    border-radius: var(--radius-pill);
-    background: transparent;
-}
- 
-.banner-crop-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 20px;
 }
 
 /* Тонкая дорожка и кружок. Через .settings-field — иначе перебивает общий стиль полей (высота 42px, рамка) */
@@ -867,21 +701,6 @@ h1 {
 /* Значки Discord и Google — скругляются вместе с остальным сайтом (настройка «Скругление элементов») */
 .device-icon img {
     border-radius: var(--radius-verysm);
-}
-
-/* Заблокированные: аватарка вместо значка устройства */
-.device-icon-avatar {
-    overflow: hidden;
-    color: var(--text-primary);
-    font-weight: var(--text-semibold);
-    border-radius: 50%;
-}
-
-.device-icon-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 0;
 }
 
 a.device-name {

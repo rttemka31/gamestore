@@ -1,38 +1,8 @@
 /* Токены, шрифт и базовые стили (body, настройки размера и скругления) — в style.css */
 
 /* =========================
-   CONTAINER & SEARCH
-========================= */
-
-.container {
-    width: min(1200px, 90%);
-    margin: 0 auto;
-    padding: 20px 0 100px;
-}
-
-.search-area {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
-}
-
-.search-area h1 {
-    margin: 0;
-    color: var(--text-primary);
-    font-size: calc(32px * var(--font-scale, 1));
-}
-
-/* Указываем display: inline-block явно */
-/* Универсальный класс для <a>, <button> и <input> */
-
-/* =========================
    SECTIONS & GRID
 ========================= */
-
-.games-section {
-    margin-bottom: 55px;
-}
 
 .section-header {
     display: flex;
@@ -54,121 +24,10 @@
     text-shadow: 0 6px 6px rgba(0, 0, 0, 1);
 }
 
-.last-launch-text {
-    font-weight: var(--text-regular);
-}
-
 .last-launch-wrapper {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-}
-
-.games-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 15px;
-    align-items: start;
-}
-
-/* =========================
-   GAME CARD
-========================= */
-
-.game-image {
-    position: relative;
-    width: 100%;
-    height: 150px;
-    overflow: hidden;
-}
-
-.game-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.35s, filter 0.35s;
-}
-
-.game-card:hover .game-image img {
-    filter: brightness(1.15);
-}
-
-.game-card .no-cover {
-    width: 100%;
-    height: 150px;
-    background: var(--bg-surface);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-}
-
-.game-info {
-    padding: var(--padding-sm2);
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-}
-
-.game-info h3 {
-    margin: 0 0 10px;
-    color: var(--text-primary);
-    font-size: calc(18px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-}
-
-.game-info p {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: calc(14px * var(--font-scale, 1));
-    line-height: 1.5;
-    min-height: 20px;
-}
-
-.game-bottom {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: auto;
-    min-height: 30px;
-}
-
-.purchase-box {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-    margin-top: 25px;
-    padding-top: 30px;
-    border-top: 2px solid rgba(255, 255, 255, 0.08);
-}
-
-.purchase-price {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.detail-section {
-    margin-bottom: 50px;
-}
-
-.detail-section h2 {
-    color: var(--text-primary);
-    font-size: calc(24px * var(--font-scale, 1));
-    margin-bottom: 25px;
-}
-
-.description-box {
-    padding: var(--padding-md);
-    background: var(--bg-secondary);
-    border-radius: var(--radius-md);
-    border:
-        2px solid var(--border);
-    color: var(--text-secondary);
-    line-height: 1.5;
 }
 
 /* =========================
@@ -176,78 +35,15 @@
 ========================= */
 
 @media (max-width: 900px) {
-
     .profile {
         display: none;
-    }
-
-    .featured {
-        grid-template-columns: 1fr;
-    }
-
-    .featured > img {
-        min-height: 250px;
-    }
-
-    .games-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    .search-area {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 20px;
-    }
-
-    .search-box {
-        width: 100%;
-    }
-
-    .game-detail {
-        grid-template-columns: 1fr;
-    }
-
-    .game-detail-cover img {
-        min-height: 300px;
     }
 }
 
 @media (max-width: 600px) {
-
     .container {
         width: 92%;
         padding-top: 30px;
-    }
-
-    /* Исправлено: на смартфонах выводим по 1 карточке в ряд */
-    .games-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .featured-info {
-        padding: 25px;
-    }
-
-    .featured-info h2 {
-        font-size: 32px;
-    }
-
-    .game-detail-title {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .game-detail-title h1 {
-        font-size: 32px;
-    }
-
-    .purchase-box {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .buy-button {
-        width: 100%;
     }
 }
 
@@ -271,32 +67,6 @@
     opacity: 0;
     z-index: 1000;
     pointer-events: none;
-}
-
-.toast-notification.show {
-    top: 85px; /* Появляется прямо под вашей шапкой (navbar height 74px) */
-    opacity: 1;
-}
-::-webkit-scrollbar {
-  width: 9px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--bg-primary);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--bg-card);
-  border-radius: var(--radius-sm);
-}
-
-::-webkit-scrollbar-thumb::before {
-  background: var(--bg-card);
-  border-radius: var(--radius-sm);
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: var(--bg-card-hover);
 }
 
 .cart-badge {
@@ -388,11 +158,6 @@
     font-weight: var(--text-semibold);
 }
 
-.game-icon {
-    font-size: calc(14px * var(--font-scale, 1));
-    opacity: 0.7;
-}
-
 .sidebar-empty {
     padding: var(--padding-md);
     color: var(--text-muted);
@@ -439,17 +204,6 @@
     object-fit: cover;
     object-position: center 30%; /* Идеальное центрирование картинки */
     z-index: 1;
-}
-
-.hero::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 2;
-    pointer-events: none; /* чтобы клики проходили сквозь слой */
 }
 
 /* 3. Размытие краев к черному (box-shadow) + нижнее затемнение для текста */
@@ -525,43 +279,12 @@
     padding: var(--padding-big) 40px 60px;
 }
 
-.section-block h3 {
-    font-size: calc(16px * var(--font-scale, 1));
-    letter-spacing: 1px;
-    color: var(--accent-text);
-    margin-bottom: 15px;
-}
-
-.description-text {
-    color: var(--text-secondary);
-    font-size: calc(16px * var(--font-scale, 1));
-    line-height: 1.75;
-    background-color: rgba(0, 0, 0, 0.25);
-    padding: var(--padding-md);
-    border-radius: var(--radius-md);
-    border-left: 3px solid var(--accent-text);
-    margin: 0;
-}
-
 /* ПУСТОЕ СОСТОЯНИЕ */
 /* Пустая библиотека: блок «пусто» по центру основной области */
 .library-empty-wrap {
     width: min(560px, 100%);
     margin: 100px auto 0;
     padding: 0 var(--space-4);
-}
-
-.empty-state {
-    margin: auto;
-    text-align: center;
-    padding-top: 100px;
-    color: var(--text-primary);
-}
-
-.empty-state.h2  {
-    color: var(--text-primary);
-    font-size: calc(24px * var(--font-scale, 1));
-    font-weight: var(--text-semibold) !important;
 }
 
 /* Иконка в левом списке (как в Steam) */

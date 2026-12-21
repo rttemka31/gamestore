@@ -70,7 +70,7 @@
 }
 
 .news-title {
-    color: white;
+    color: var(--text-primary);
     font-size: calc(32px * var(--font-scale, 1));
     font-family: var(--font-display);
     font-weight: var(--text-normal);

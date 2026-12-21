@@ -322,7 +322,7 @@ html[data-design="glass"] .profile-card::after {
     padding: var(--padding-sm2);
     border-radius: var(--radius-md);
     background: var(--bg-card); /* как у карточек каталога */
-    transition: 0.2s;
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, filter 0.2s;
     min-height: 130px;
     max-height: 130px;
     transition: background 0.3s, box-shadow 0.3s; /* как у карточек корзины */
@@ -550,7 +550,7 @@ html[data-design="glass"] .profile-card::after {
         padding-right: var(--padding-sm2);
     }
 
-    .friend-add-btn { padding: 7px 10px; font-size: 14px; }
+    .friend-add-btn { padding: 7px 10px; font-size: calc(14px * var(--font-scale, 1)); }
 }
 
 #friendSearchResults button,
@@ -868,7 +868,7 @@ html[data-design="glass"] .profile-card::after {
     #friendSearchResults button,
     #friendSearchResults .friend-add-btn {
         padding: 7px 9px;
-        font-size: 12px;
+        font-size: calc(12px * var(--font-scale, 1));
     }
 
     /* Шапка профиля: аватар и имя в строку, кнопка — отдельной строкой во всю ширину; ничего не уходит за край */

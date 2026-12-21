@@ -1,18 +1,5 @@
 /* Токены, шрифт и базовые стили (body, настройки размера и скругления) — в style.css */
 
-.cart-link {
-    color: var(--text-secondary);
-    text-decoration: none;
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    transition: 0.2s;
-}
-
-.cart-link:hover,
-.cart-link.active {
-    color: var(--success);
-}
-
 /* =========================
    CONTAINER
 ========================= */
@@ -308,10 +295,6 @@
     font-size: calc(14px * var(--font-scale, 1));
 }
 
-.discount-row {
-    color: var(--success) ;
-}
-
 .summary-line {
     height: 1px;
     margin:
@@ -355,53 +338,10 @@
 }
 
 /* =========================
-   EMPTY CART
-========================= */
-
-.empty-cart {
-    min-height: 400px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    background: var(--bg-surface);
-    border:
-        2px solid var(--border);
-    box-shadow: var(--shadow-md);
-    border-radius: var(--radius-md);
-}
-
-.empty-icon {
-    font-size: var(--icon-xl);
-    margin-bottom: 15px;
-    opacity: 0.7;
-}
-
-.empty-cart h2 {
-    margin: 0 0 10px;
-
-    color: var(--text-primary);
-
-    font-size: calc(24px * var(--font-scale, 1));
-}
-
-.empty-cart p {
-    margin: 0 0 30px;
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-}
-
-.empty-cart a {
-    text-decoration: none;
-}
-
-/* =========================
    ADAPTIVE
 ========================= */
 
 @media (max-width: 900px) {
-
     .cart-layout {
         grid-template-columns: minmax(0, 1fr); /* 1fr растягивался под длинное название игры */
     }
@@ -409,18 +349,16 @@
     .cart-summary {
         position: static;
     }
-
 }
 
 @media (max-width: 650px) {
-
     .cart-container {
         width: 92%;
         padding-top: 15px; /* как у .container на телефоне */
     }
 
     .cart-title h1 {
-        font-size: 32px;
+        font-size: calc(32px * var(--font-scale, 1));
     }
 
     .cart-item {
@@ -502,38 +440,6 @@
     aspect-ratio: 2 / 1; /* как обложки в каталоге */
     object-fit: cover;
     display: block;
-}
-
-a.game-card {
-    position: relative;
-    min-width: 250px;
-    min-height: 300px;
-    overflow: hidden;
-    background: var(--bg-card);
-    border-radius: var(--radius-md);
-    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
-    border: none; 
-    cursor: pointer;
-    text-decoration: none;
-    color: var(--text-primary);
-    display: flex;
-    flex-direction: column;
-}
-
-a.game-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius-md);
-    border: 2px solid transparent;
-    transition: border-color 0.2s;
-    pointer-events: none;
-    z-index: 2;
-}
-
-a.game-card:hover {
-    transform: translateY(-8px);
-    box-shadow: var(--shadow-md);
 }
 
 .rec-card {
@@ -637,27 +543,6 @@ a.game-card:hover {
     color: var(--text-primary);
 }
 
-::-webkit-scrollbar {
-  width: 9px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--bg-primary);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--bg-card);
-  border-radius: var(--radius-sm);
-}
-
-::-webkit-scrollbar-thumb::before {
-  background: var(--bg-card);
-  border-radius: var(--radius-sm);
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: var(--bg-card-hover);
-}
 /* Вся карточка — ссылка на игру, а кнопка "Удалить" лежит поверх неё */
 .cart-item-link {
     position: absolute;
@@ -708,12 +593,6 @@ a.game-card:hover {
 
     .rec-card:hover {
         transform: none;
-    }
-
-    /* пустая корзина не должна занимать полэкрана */
-    .empty-cart {
-        min-height: 0;
-        padding: var(--space-6) var(--space-4);
     }
 }
 

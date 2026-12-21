@@ -243,7 +243,7 @@ textarea {
     text-decoration: none;
     font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-normal);
-    transition: 0.2s;
+    transition: color 0.2s;
 }
 
 .nav-link:hover,
@@ -322,7 +322,7 @@ textarea {
     box-shadow: var(--shadow-md);
     margin-bottom: var(--section-gap);
     border: none;
-    transition: 0.2s;
+    transition: background 0.2s, filter 0.2s;
 }
 
 .featured::after {
@@ -393,11 +393,11 @@ textarea {
     text-decoration: none;
     font-weight: var(--text-semibold);
     font-size: calc(16px * var(--font-scale, 1));
-    transition: 0.2s;
+    transition: color 0.2s;
 }
 
 .section-header a:hover {
-    color: white;
+    color: var(--text-primary);
 }
 
 .games-grid {
@@ -491,7 +491,7 @@ a.game-card:hover::after {
 
 .game-info h3 {
     margin: 0 0 8px;
-    color: white;
+    color: var(--text-primary);
     font-size: calc(18px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
 }
@@ -704,7 +704,7 @@ a.game-card:hover::after {
     flex-shrink: 0;
     box-sizing: border-box; /* Чтобы рамка не раздувала размер миниатюры */
     border: 2px solid transparent; /* Заранее резервируем место под рамку */
-    transition: all var(--transition);
+    transition: border-color var(--transition), border-width var(--transition), box-shadow var(--transition);
 }
 
 .thumb.active {
@@ -1017,7 +1017,7 @@ a.game-card:hover::after {
     border: 2px solid var(--border);
     border-radius: var(--radius-sm);
     overflow: hidden; /* Аккуратно срезает углы у инпута и кнопки */
-    transition: 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .search-box:hover {
@@ -1033,7 +1033,7 @@ a.game-card:hover::after {
     border: none;
     outline: none;
     padding: var(--padding-sm);
-    color: white;
+    color: var(--text-primary);
     background: transparent;
     font-size: calc(14px * var(--font-scale, 1));
 }
@@ -1091,7 +1091,7 @@ a.game-card:hover::after {
     background: var(--accent);
     color: var(--on-accent);
     cursor: pointer;
-    transition: 0.2s;
+    transition: background-color 0.2s, color 0.2s, filter 0.2s;
 }
 
 /* Кнопка лупы — плашка внутри поля, а не край поля */
@@ -1411,7 +1411,7 @@ a.game-card:hover::after {
     position: relative; /* Чтобы absolute оверлея позиционировался относительно аватара */
     justify-content: center;
     background: var(--accent);
-    font-size: 64px;
+    font-size: calc(64px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     color: var(--text-primary);
     background: var(--bg-surface);
@@ -1628,7 +1628,7 @@ body.no-blur * {
     width: 22.5px;
     height: 22.5px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--text-primary);
     border: 3px solid var(--accent);
     cursor: pointer;
 }
@@ -1638,7 +1638,7 @@ body.no-blur * {
     width: 22.5px;
     height: 22.5px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--text-primary);
     border: 3px solid var(--accent);
     cursor: pointer;
 }
@@ -1752,7 +1752,7 @@ body.no-blur * {
     /* поиск на телефоне той же высоты 44px, что и на компьютере */
 
     .search-box input {
-        font-size: 16px; /* 16px — чтобы iOS не зумил страницу при фокусе */
+        font-size: max(16px, calc(16px * var(--font-scale, 1))); /* 16px — чтобы iOS не зумил страницу при фокусе */
     }
 
     /* ----- Игра недели ----- */
@@ -1762,11 +1762,11 @@ body.no-blur * {
 
     /* ----- Секции ----- */
     .section-header h2 {
-        font-size: 24px;
+        font-size: calc(24px * var(--font-scale, 1));
     }
 
     .section-header a {
-        font-size: 14px;
+        font-size: calc(14px * var(--font-scale, 1));
     }
 
     .game-image {
@@ -1774,7 +1774,7 @@ body.no-blur * {
     }
 
     .game-info h3 {
-        font-size: 18px;
+        font-size: calc(18px * var(--font-scale, 1));
     }
 
     .game-bottom {
@@ -1894,7 +1894,7 @@ body.no-blur * {
     font-size: calc(14px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     text-decoration: none;
-    transition: 0.2s;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .chip:hover {
@@ -2119,11 +2119,11 @@ label:hover > .ui-check {
 
     .logo {
         margin-right: 5px;
-        font-size: 16px;
+        font-size: calc(16px * var(--font-scale, 1));
     }
 
     .nav-link {
-        font-size: 16px;
+        font-size: calc(16px * var(--font-scale, 1));
     }
 
     /* В одну колонку блок выше 375px: без снятия max-height описание и кнопка обрезались */
@@ -3128,7 +3128,7 @@ html[data-motion="reduced"] *::after {
 .hint:focus-visible,
 .hint.hint-open {
     color: var(--accent);
-    background: #fff;
+    background: var(--text-primary);
     -webkit-text-stroke: 0.3px currentColor;
 }
 
@@ -3253,7 +3253,7 @@ html[data-hints="off"] .hint {
     width: 48px;
     height: 48px;
     padding: 0;
-    color: #fff;
+    color: var(--text-primary);
     background: rgba(255, 255, 255, 0.1);
     border: none;
     border-radius: 50%;
@@ -4044,11 +4044,11 @@ html[data-motion="reduced"] .gift-unwrap {
     }
 
     .game-genres {
-        font-size: 14px;
+        font-size: calc(14px * var(--font-scale, 1));
     }
 
     .release-date {
-        font-size: 14px;
+        font-size: calc(14px * var(--font-scale, 1));
         margin-bottom: 15px;
     }
 

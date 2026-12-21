@@ -13,7 +13,7 @@
     color: var(--text-primary);
     font-size: calc(14px * var(--font-scale, 1));
     outline: none;
-    transition: 0.2s;
+    transition: border-color 0.2s;
     margin: 0;
 }
 

@@ -24,7 +24,7 @@
 }
 
 .detail-section h2 {
-    color: white;
+    color: var(--text-primary);
     font-size: calc(24px * var(--font-scale, 1));
     margin-bottom: var(--title-gap);
     font-family: var(--font-display);
@@ -114,7 +114,7 @@
 
 .game-detail-title h1 {
     margin: 0;
-    color: white;
+    color: var(--text-primary);
     font-size: calc(32px * var(--font-scale, 1));
     font-family: var(--font-display);
     font-weight: var(--text-normal);
@@ -168,7 +168,7 @@
 
 .game-detail-info h2 {
     margin-top: 0;
-    color: white;
+    color: var(--text-primary);
     font-size: calc(24px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
 }
@@ -287,7 +287,7 @@
     opacity: 0.5;
     border: 2px solid transparent;
     flex-shrink: 0;
-    transition: all 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .thumbnails-list img.thumb:hover {
@@ -368,7 +368,7 @@
     }
 
     .game-detail-title h1 {
-        font-size: 32px;
+        font-size: calc(32px * var(--font-scale, 1));
     }
 
     .purchase-box {
