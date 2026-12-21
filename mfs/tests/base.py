@@ -12,7 +12,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from ..models import ScheduledTasksMiddleware, Game
+from ..middleware import ScheduledTasksMiddleware
+from ..models import Game
 
 
 MEDIA_ROOT = tempfile.mkdtemp()

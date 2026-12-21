@@ -112,7 +112,6 @@ class Game(BaseMediaProduct):
         verbose_name="Размер игры (ГБ)",
     )
 
-    # ИСПРАВЛЕНО: Заменено User на settings.AUTH_USER_MODEL
     owners = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='purchased_games', blank=True)
 
     class Meta:
@@ -158,22 +157,6 @@ def expire_discounts(now=None):
     now = now or timezone.now()
     for model in (Game, Dlc):
         model.objects.filter(discount_until__lte=now).update(discount=0, discount_until=None)
-
-
-class ScheduledTasksMiddleware:
-    """Не чаще раза в минуту снимает истёкшие скидки и вручает подарки, время которых пришло.
-    Так не тратится запрос на каждую страницу, а отдельный планировщик не нужен."""
-    CACHE_KEY = 'scheduled-tasks-checked'
-
-    def __init__(self, get_response):
-        self.get_response = get_response
-
-    def __call__(self, request):
-        from django.core.cache import cache
-        if cache.add(self.CACHE_KEY, True, 60):
-            expire_discounts()
-            deliver_due_gifts()
-        return self.get_response(request)
 
 
 # 3. ПРОФИЛЬ И СИГНАЛЫ

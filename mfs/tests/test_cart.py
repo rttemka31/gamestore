@@ -7,7 +7,8 @@ from django.core.cache import cache
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Friendship, Game, Genre, Gift, ScheduledTasksMiddleware, UserLibrary, Wishlist, deliver_due_gifts
+from ..middleware import ScheduledTasksMiddleware
+from ..models import Friendship, Game, Genre, Gift, UserLibrary, Wishlist, deliver_due_gifts
 from .base import StoreTestCase, make_png
 
 

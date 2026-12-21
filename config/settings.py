@@ -75,7 +75,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'mfs.sessions.DeviceTrackingMiddleware',  # устройства, на которых выполнен вход (список в настройках)
-    'mfs.models.ScheduledTasksMiddleware',  # снимает истёкшие скидки и вручает отложенные подарки
+    'mfs.middleware.ScheduledTasksMiddleware',  # снимает истёкшие скидки и вручает отложенные подарки
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 

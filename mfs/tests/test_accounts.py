@@ -484,7 +484,7 @@ class AvatarRemoveTests(StoreTestCase):
         self.assertNotEqual(banner1, banner2)
         self.assertTrue(avatar2.startswith('avatars/') and avatar2.endswith('.png'))
         self.assertTrue(banner2.startswith('banners/'))
-        self.assertNotIn('a.png', avatar2)  # исходное имя файла не используется
+        self.assertNotEqual(avatar2.rsplit('/', 1)[-1], 'a.png')  # исходное имя файла не используется
 
 
 @override_settings(EMAIL_ENABLED=True, EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')

@@ -12,8 +12,9 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
 
+from ..middleware import ScheduledTasksMiddleware
 from ..models import (
-    Collection, ScheduledTasksMiddleware, Game, Genre, News, NewsLike, Profile, Review, ReviewVote, Screenshot,
+    Collection, Game, Genre, News, NewsLike, Profile, Review, ReviewVote, Screenshot,
     UserLibrary, expire_discounts,
 )
 from ..templatetags.store_extras import banner_tint, news_format, news_plain, playtime_words
