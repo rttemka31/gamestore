@@ -6,6 +6,30 @@
 */
 
 /* =========================
+   Подпись раздела и карточки избранного
+========================= */
+
+.profile-info .profile-title {
+    margin: 0 0 var(--space-2);
+    font-size: calc(24px * var(--font-scale, 1));
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+}
+
+.fav-card {
+    position: relative;
+    display: block;
+    aspect-ratio: 2 / 1; /* как обложки в каталоге: при 16:9 края обложки обрезались */
+    overflow: hidden;
+    color: var(--text-primary);
+    background: var(--bg-card); /* как у карточек каталога */
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    /* Яркость и фон тоже меняются плавно: без них свет при наведении вспыхивал рывком */
+    transition: transform 0.3s, box-shadow 0.3s, background 0.3s, filter 0.3s;
+}
+
+/* =========================
    BUTTONS & BADGES
 ========================= */
 

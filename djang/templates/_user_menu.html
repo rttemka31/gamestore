@@ -1,0 +1,19 @@
+{# Меню пользователя под ником в шапке: общее для base.html и base_mini.html. Открывает и закрывает его js/nav.js #}
+<div class="user-dropdown">
+    <a href="javascript:void(0)" class="nav-link user-name" id="userMenuBtn">
+        {{ request.user.username }} ▾
+    </a>
+    <div class="user-dropdown-menu" id="userDropdownMenu">
+        <a href="{% url 'mfs:profile' %}" class="admin-item">Профиль</a>
+        <a href="{% url 'mfs:profile' %}#wishlist" class="admin-item">Желаемое</a>
+        <a href="{% url 'mfs:purchase_history' %}" class="admin-item">История покупок</a>
+        {% if request.user.is_staff %}
+            <a href="{% url 'admin:index' %}" class="admin-item" target="_blank">Админ-панель</a>
+        {% endif %}
+        <a href="{% url 'mfs:settings' %}" class="admin-item">Настройки</a>
+        <form method="post" action="{% url 'mfs:logout' %}" class="logout-form">
+            {% csrf_token %}
+            <button type="submit" class="logout-item">Выйти</button>
+        </form>
+    </div>
+</div>

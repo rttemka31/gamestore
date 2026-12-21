@@ -6,6 +6,102 @@
 */
 
 /* =========================
+   «Игра недели» и «Полезно / Не полезно» у отзывов
+========================= */
+
+/* «Игра недели» на странице игры — в цвет звёзд, ссылка ведёт на главную, где эта игра первая */
+.badge-featured {
+    background: color-mix(in srgb, var(--rating) 14%, var(--bg-primary));
+    border-color: color-mix(in srgb, var(--rating) 60%, transparent);
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.badge-featured:hover {
+    background: color-mix(in srgb, var(--rating) 24%, var(--bg-primary));
+    border-color: var(--rating);
+}
+
+.detail-section h2 {
+    color: white;
+    font-size: calc(24px * var(--font-scale, 1));
+    margin-bottom: var(--title-gap);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+}
+
+.vote-pill:has(.vote-btn:hover:not(:disabled)) {
+    border-color: var(--accent);
+}
+
+.vote-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 14px;
+    color: var(--text-primary);
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.vote-down {
+    padding: 0 11px;
+}
+
+.vote-btn .ui-icon {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.175s ease-out;
+}
+
+.vote-down .ui-icon {
+    transform: rotate(180deg);
+}
+
+.vote-btn:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+}
+
+.vote-up:active:not(:disabled) .ui-icon {
+    transform: scale(0.85);
+}
+
+.vote-down:active:not(:disabled) .ui-icon {
+    transform: rotate(180deg) scale(0.85);
+}
+
+.vote-btn.active {
+    color: var(--accent);
+}
+
+.vote-btn.active .js-count {
+    color: var(--text-primary); /* закрашен только значок, число остаётся белым и читаемым */
+}
+
+.vote-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.vote-btn:disabled {
+    cursor: default;
+}
+
+.vote-sep {
+    flex: 0 0 2px;
+    margin: 7px 0;
+    background: var(--border);
+}
+
+/* =========================
    GAME DETAIL PAGE
 ========================= */
 

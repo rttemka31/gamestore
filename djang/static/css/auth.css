@@ -6,6 +6,34 @@
 */
 
 /* =========================
+   Поля и кнопка формы входа
+========================= */
+
+.form-group input {
+    background: var(--bg-secondary);
+    border: 2px solid var(--border-accent);
+    border-radius: var(--radius-sm);
+    padding: 9px 14px;
+    color: var(--text-primary);
+    font-size: calc(14px * var(--font-scale, 1));
+    outline: none;
+    transition: 0.2s;
+}
+
+.auth-submit {
+    width: 100%;
+}
+
+@keyframes auth-showcase-scroll {
+    from { transform: translateY(0); }
+    to { transform: translateY(calc(-100% / 3)); }
+}
+
+html[data-motion="reduced"] .auth-showcase-track {
+    animation: none !important;
+}
+
+/* =========================
    SECTIONS & GRID
 ========================= */
 

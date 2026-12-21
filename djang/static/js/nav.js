@@ -37,3 +37,49 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.matches) setOpen(false);
     });
 });
+
+// Меню пользователя под ником в шапке: открывается по нажатию, закрывается нажатием мимо него
+document.addEventListener('DOMContentLoaded', () => {
+    const userMenuBtn = document.getElementById('userMenuBtn');
+    const userDropdownMenu = document.getElementById('userDropdownMenu');
+
+    if (userMenuBtn && userDropdownMenu) {
+        // Клик по имени пользователя
+        userMenuBtn.addEventListener('click', (e) => {
+            e.preventDefault();  // Запрещаем переход по ссылке
+            e.stopPropagation(); // Чтобы клик не уходил на document
+            userDropdownMenu.classList.toggle('show');
+        });
+
+        // Закрываем меню при клике в любое другое место
+        document.addEventListener('click', (e) => {
+            if (!userDropdownMenu.contains(e.target) && !userMenuBtn.contains(e.target)) {
+                userDropdownMenu.classList.remove('show');
+            }
+        });
+    }
+});
+
+// Кнопка «Установить» в шапке: приложения пока нет — короткая плашка об этом
+document.addEventListener('DOMContentLoaded', function () {
+    const installBtn = document.querySelector('.install-btn');
+    const toast = document.getElementById('installToast');
+    let toastTimeout;
+
+    if (installBtn && toast) {
+        installBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+
+            // Сбрасываем таймер, если нажмут несколько раз подряд
+            clearTimeout(toastTimeout);
+
+            // Показываем плашку
+            toast.classList.add('show');
+
+            // Прячем через 3 секунды
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        });
+    }
+});

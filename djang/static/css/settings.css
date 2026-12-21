@@ -1,5 +1,32 @@
 /* Токены и настройки размера/скругления — в style.css */
 
+/* =========================
+   Готовые цвета акцента
+========================= */
+
+.color-presets {
+    display: flex;
+    gap: var(--padding-sm2);
+    margin-top: var(--padding-sm);
+}
+
+.color-dot {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.color-dot:hover {
+    transform: scale(1.2);
+}
+
+.color-dot.active {
+    border-color: var(--text-primary);
+}
+
 .settings-page {
     max-width: 1350px;
 }

@@ -1,0 +1,84 @@
+/* Каталог (store/catalog.html): сортировка, счётчик игр, «Ещё N жанров».
+   Общие для каталога и новостей фильтры слева — в style.css («КАТАЛОГ, ЧИПЫ, УВЕДОМЛЕНИЯ») */
+
+.filter-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+
+    background: var(--bg-secondary);
+    border: 2px solid var(--border); /* рамка как у поля поиска рядом */
+    border-radius: var(--radius-sm);
+    padding: 9px 14px;
+    color: var(--text-primary);
+    font-size: calc(14px * var(--font-scale, 1));
+    outline: none;
+    transition: 0.2s;
+    margin: 0;
+}
+
+.filter-select::-ms-expand {
+    display: none;
+}
+
+.filter-select:hover {
+    border-color: var(--border-accent);
+}
+
+.filter-select:focus {
+    border-color: var(--accent);
+}
+
+.filter-select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+.catalog-count {
+    color: var(--text-muted);
+    font-size: calc(24px * var(--font-scale, 1));
+}
+
+.catalog-hidden-note {
+    color: var(--text-muted);
+    font-size: calc(14px * var(--font-scale, 1));
+    text-decoration: none;
+}
+
+.catalog-hidden-note:hover {
+    color: var(--text-primary);
+}
+
+/* Жанры: первые 8 видны всегда (и все отмеченные), остальные — по кнопке «Ещё N» */
+.filter-group:not(.show-all) .filter-option-extra {
+    display: none;
+}
+
+.filter-more {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: 8px 10px;
+    color: var(--accent-text);
+    background: none;
+    border: none;
+    border-radius: var(--radius-verysm);
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.filter-more:hover {
+    background-color: var(--bg-card);
+}
+
+.catalog-main .games-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.catalog-toolbar .filter-select {
+    height: 44px; /* как поле поиска рядом */
+}
