@@ -1,6 +1,7 @@
 """Витрина: каталог, новости, страницы и ссылки жанров."""
 import io
 import os
+from unittest import mock
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -9,15 +10,18 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from ..middleware import ScheduledTasksMiddleware
 from ..models import (
-    Collection, ScheduledTasksMiddleware, Game, Genre, News, NewsLike, Profile, Review, ReviewVote, Screenshot,
+    Collection, Game, Genre, News, NewsLike, Profile, Review, ReviewVote, Screenshot,
     UserLibrary, expire_discounts,
 )
 from ..templatetags.store_extras import banner_tint, news_format, news_plain, playtime_words
 from ..thumbnails import thumbnail_url
+from ..views import store as store_views
 from ..views.store import _featured_game_id, _pick_featured_game
 from .base import StoreTestCase
 
@@ -233,6 +237,12 @@ class NewsTests(StoreTestCase):
         self.assertIn('<li>старый маркер</li>', news_format('• старый маркер'))
         self.assertEqual(news_plain('**Важно**\n- пункт'), 'Важно пункт')
 
+    def test_detail_screenshot_strip_has_arrows(self):
+        response = self.client.get(reverse('mfs:game_detail', args=[self.game.pk]))
+        self.assertContains(response, 'class="thumbs-scroller"')
+        self.assertContains(response, 'thumbs-arrow is-prev')
+        self.assertContains(response, 'thumbs-arrow is-next')
+
     def test_detail_links_to_neighbours(self):
         first = News.objects.create(title='First', description='x')
         second = News.objects.create(title='Second', description='x')
@@ -421,6 +431,35 @@ class ThumbnailTests(StoreTestCase):
         # Исходник пропал — отдаём его адрес, страница не падает
         self.assertEqual(thumbnail_url(shot.image, '640'), shot.image.url)
 
+    def test_animated_avatar_stays_animated(self):
+        buffer = io.BytesIO()
+        frames = [Image.new('RGB', (300, 300), color) for color in ('red', 'green', 'blue')]
+        frames[0].save(buffer, 'GIF', save_all=True, append_images=frames[1:], duration=[100, 150, 200], loop=0)
+        profile = self.user.profile
+        profile.avatar = SimpleUploadedFile('a.gif', buffer.getvalue(), content_type='image/gif')
+        profile.save()
+        with Image.open(self.thumb_file(thumbnail_url(profile.avatar, '96x96'))) as image:
+            self.assertEqual((image.format, image.size, image.n_frames), ('WEBP', (96, 96), 3))
+
+    def test_avatars_covers_and_search_use_previews(self):
+        buffer = io.BytesIO()
+        Image.new('RGB', (400, 400), 'red').save(buffer, 'PNG')
+        profile = self.other.profile
+        profile.avatar = SimpleUploadedFile('a.png', buffer.getvalue(), content_type='image/png')
+        profile.save()
+        self.game.cover = SimpleUploadedFile('c.png', buffer.getvalue(), content_type='image/png')
+        self.game.save()
+
+        self.assertContains(self.client.get(reverse('mfs:catalog')), 'src="/media/thumbs/640/covers/')
+        cover = self.client.get(reverse('mfs:game_search_ajax'), {'q': 'Alp'}).json()['games'][0]['cover_url']
+        self.assertTrue(cover.startswith('/media/thumbs/240/covers/'))
+
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse('mfs:user_profile', args=['bob'])),
+                            'src="/media/thumbs/320x320/avatars/')
+        avatar = self.client.get(reverse('mfs:friends_search'), {'q': 'bob'}).json()['users'][0]['avatar']
+        self.assertTrue(avatar.startswith('/media/thumbs/96x96/avatars/'))
+
     def test_game_page_uses_previews(self):
         self.make_screenshot((1600, 900))
         response = self.client.get(reverse('mfs:game_detail', args=[self.game.pk]))
@@ -564,6 +603,22 @@ class Round14Tests(StoreTestCase):
         response = self.client.get(reverse('mfs:game_detail', args=[self.game.pk]))
         # Исходника нет на диске — превью отдаёт его же адрес; главное, что это HD обложка, как у постера видео
         self.assertContains(response, '<img src="/media/covers_hd/h.png" alt="Трейлер"')
+
+    def test_cover_is_not_among_screenshots(self):
+        # Обложка в маленьком разрешении выглядит плохо — в ленте скриншотов её нет, первым показывается скриншот
+        Game.objects.filter(pk=self.game.pk).update(cover='covers/c.png')
+        Screenshot.objects.create(game=self.game, image='screenshots/a.png')
+        response = self.client.get(reverse('mfs:game_detail', args=[self.game.pk]))
+        self.assertNotContains(response, 'data-original="/media/covers/c.png"')
+        html = response.content.decode()
+        self.assertIn('src="/media/screenshots/a.png"', html.split('id="currentImage"')[1].split('>')[0])
+        self.assertEqual(html.count('data-lightbox="game" data-original='), 1)
+
+        # Без трейлера и скриншотов главной картинкой остаётся обложка, чтобы окно не было пустым
+        Screenshot.objects.all().delete()
+        html = self.client.get(reverse('mfs:game_detail', args=[self.game.pk])).content.decode()
+        self.assertIn('src="/media/covers/c.png"', html.split('id="currentImage"')[1].split('>')[0])
+        self.assertEqual(html.count('data-lightbox="game" data-original='), 0)
 
     def test_admin_shows_covers_in_site_proportions(self):
         admin = User.objects.create_superuser('root', password='Str0ng-pass-123')
@@ -808,3 +863,70 @@ class HomeStoreBarTests(StoreTestCase):
         self.assertContains(response, 'class="store-bar"')
         self.assertContains(response, reverse('mfs:catalog') + '?category=sale')
         self.assertContains(response, 'id="game-search-input"')
+
+
+class SimilarGamesTests(StoreTestCase):
+    def setUp(self):
+        super().setUp()
+        self.action = Genre.objects.create(name='Action', slug='action')
+        self.rpg = Genre.objects.create(name='RPG', slug='rpg')
+        self.game.genres.add(self.action, self.rpg)
+        self.detail = reverse('mfs:game_detail', args=[self.game.pk])
+
+    def make(self, title, *genres):
+        game = Game.objects.create(author=self.other, title=title, price=10)
+        game.genres.add(*genres)
+        return game
+
+    def test_more_shared_genres_first_then_popular(self):
+        self.make('Quiet', self.rpg)
+        self.make('Popular', self.action).owners.add(self.user, self.other)
+        self.make('Both', self.action, self.rpg)
+        self.make('Unrelated', Genre.objects.create(name='Puzzle', slug='puzzle'))
+        titles = [g.title for g in self.client.get(self.detail).context['similar_games']]
+        self.assertEqual(titles, ['Both', 'Popular', 'Quiet'])
+
+    def test_six_at_most_and_owned_are_marked(self):
+        games = [self.make(f'Game {i}', self.action) for i in range(8)]
+        games[0].owners.add(self.user)
+        response = self.client.get(self.detail)
+        self.assertEqual(len(response.context['similar_games']), 6)
+        self.assertContains(response, 'Похожие игры')
+        self.assertNotContains(response, 'game-card-label">В библиотеке')
+
+        self.client.force_login(self.user)
+        response = self.client.get(self.detail)
+        self.assertContains(response, 'game-card-label">В библиотеке', count=1)
+
+    def test_no_block_without_genres(self):
+        self.assertNotContains(self.client.get(reverse('mfs:game_detail', args=[self.game2.pk])), 'Похожие игры')
+
+
+@override_settings(ALLOWED_HOSTS=['testserver', '127.0.0.1', 'localhost', '.trycloudflare.com'])
+class SiteLinkTests(StoreTestCase):
+    """«Открыть на телефоне»: ссылка, по которой сайт откроется на телефоне."""
+    url = reverse('mfs:site_link')
+
+    def test_public_address_as_is(self):
+        data = self.client.get(self.url, HTTP_HOST='abc.trycloudflare.com').json()
+        self.assertEqual(data, {'url': 'https://abc.trycloudflare.com/', 'public': True})  # туннель — всегда HTTPS
+        data = self.client.get(self.url, HTTP_HOST='testserver').json()
+        self.assertEqual(data, {'url': 'http://testserver/', 'public': True})
+
+    def test_local_address_uses_tunnel(self):
+        with mock.patch.object(store_views, '_quick_tunnel_url', return_value='https://abc.trycloudflare.com/'):
+            data = self.client.get(self.url, HTTP_HOST='127.0.0.1:8000').json()
+        self.assertEqual(data, {'url': 'https://abc.trycloudflare.com/', 'public': True})
+
+    def test_local_address_without_tunnel(self):
+        with mock.patch.object(store_views, 'urlopen', side_effect=OSError('connection refused')) as urlopen:
+            data = self.client.get(self.url, HTTP_HOST='127.0.0.1:8000').json()
+            self.client.get(self.url, HTTP_HOST='localhost:8000')  # второй раз — из кэша, без запросов
+        self.assertEqual(data, {'url': 'http://127.0.0.1:8000/', 'public': False})
+        self.assertEqual(urlopen.call_count, len(store_views.CLOUDFLARED_METRICS_PORTS))
+
+    def test_menu_item(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('mfs:index'))
+        self.assertContains(response, 'id="phoneLinkBtn"')
+        self.assertContains(response, 'id="phoneLinkDialog"')

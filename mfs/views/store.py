@@ -1,15 +1,20 @@
 """Витрина: главная, каталог, страница игры, новости, поиск и 404."""
 from datetime import date, datetime, time, timedelta
+import json
 import random
+from urllib.request import urlopen
 
+from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db.models import Avg, Count, DecimalField, Exists, ExpressionWrapper, F, OuterRef, Prefetch, Q, Subquery
 from django.http import JsonResponse
+from django.http.request import split_domain_port
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..models import Collection, Game, Genre, Gift, News, NewsLike, Profile, ReviewVote
+from ..thumbnails import thumbnail_url
 from .common import (
     _friend_profiles, _last_voters, _my_profile, _user_game_state, _voters_html, _with_likes, _with_nicknames,
 )
@@ -115,8 +120,10 @@ def _catalog_category_options(categories, selected, hidden_ids=()):
     # Подборка только из бесплатных игр дублировала бы категорию «Бесплатные»,
     # поэтому в меню она появляется, лишь когда на неё перешли со страницы магазина
     collections = Collection.objects.annotate(
-        games_count=Count('game_products', filter=~Q(game_products__in=hidden_ids)),
-        paid_count=Count('game_products', filter=Q(game_products__price__gt=0, game_products__discount__lt=100)),
+        games_count=Count('game_products', filter=Q(game_products__is_published=True) & ~Q(game_products__in=hidden_ids)),
+        paid_count=Count('game_products', filter=Q(
+            game_products__is_published=True, game_products__price__gt=0, game_products__discount__lt=100,
+        )),
     ).filter(Q(paid_count__gt=0) | Q(slug=selected)).order_by('title')
 
     options = [{'value': '', 'label': 'Все игры', 'count': counts['total']}]
@@ -174,7 +181,7 @@ def catalog(request):
     # в настройках каталога можно выбрать просто алфавитный порядок
     genre_order = ('name',) if prefs and prefs.genre_sort == Profile.GenreSort.NAME else ('-games_count', 'name')
     genres = Genre.objects.annotate(
-        games_count=Count('games', filter=~Q(games__in=hidden_ids)),
+        games_count=Count('games', filter=Q(games__is_published=True) & ~Q(games__in=hidden_ids)),
     ).filter(games_count__gt=0).order_by(*genre_order)
 
     # Параметры фильтров без номера страницы — для ссылок пагинатора
@@ -198,9 +205,32 @@ def catalog(request):
     })
 
 
+SIMILAR_GAMES_LIMIT = 6
+
+
+def _similar_games(game, limit=SIMILAR_GAMES_LIMIT):
+    """Похожие игры: сначала те, у которых больше общих жанров с этой, при равенстве — популярнее
+    (больше владельцев), потом новее. Игр без общих жанров здесь нет — блок тогда просто не показывается."""
+    genre_ids = [genre.pk for genre in game.genres.all()]
+    if not genre_ids:
+        return []
+    return list(
+        Game.objects.filter(pk__in=Game.objects.filter(genres__in=genre_ids).values('pk'))
+        .exclude(pk=game.pk)
+        .annotate(
+            shared_genres=Count('genres', filter=Q(genres__in=genre_ids), distinct=True),
+            popularity=Count('owners', distinct=True),
+        )
+        .prefetch_related('genres')
+        .order_by('-shared_genres', '-popularity', '-release_date', '-pk')[:limit]
+    )
+
+
 def game_detail(request, game_id):
+    # Черновик видят только администраторы — чтобы проверить страницу перед публикацией
+    games = Game.all_objects if request.user.is_staff else Game.objects
     game = get_object_or_404(
-        Game.objects.select_related('author').prefetch_related('genres', 'collections', 'screenshots'),
+        games.select_related('author').prefetch_related('genres', 'collections', 'screenshots'),
         pk=game_id,
     )
 
@@ -243,7 +273,8 @@ def game_detail(request, game_id):
         review.last_voters = voters.get(review.pk, [])
 
     # Подарить можно только платную игру; друзья, у которых она уже есть (или уже запланирована
-    # в подарок), показаны, но выбрать их нельзя
+    # в подарок), показаны, но выбрать их нельзя. Первыми идут те, у кого игра в списке желаемого
+    # (если этот список им открыт: он не скрыт и профиль не «Только я»)
     can_gift = request.user.is_authenticated and game.discounted_price > 0
     gift_friends, scheduled_gifts = [], []
     if can_gift:
@@ -252,9 +283,12 @@ def game_detail(request, game_id):
         owners = set(game.owners.filter(pk__in=ids).values_list('pk', flat=True))
         pending = set(Gift.objects.filter(game=game, receiver_id__in=ids, delivered=False)
                       .values_list('receiver_id', flat=True))
+        wishing = set(game.wishlist_set.filter(user_id__in=ids).values_list('user_id', flat=True))
         gift_friends = sorted(
-            ({'profile': p, 'owns': p.user_id in owners, 'scheduled': p.user_id in pending} for p in friends),
-            key=lambda f: (f['owns'] or f['scheduled'],
+            ({'profile': p, 'owns': p.user_id in owners, 'scheduled': p.user_id in pending,
+              'wants': (p.user_id in wishing and p.show_wishlist
+                        and p.profile_visibility != Profile.Visibility.PRIVATE)} for p in friends),
+            key=lambda f: (f['owns'] or f['scheduled'], not f['wants'],
                            (f['profile'].custom_nickname or f['profile'].user.username).casefold()),
         )
         scheduled_gifts = list(Gift.objects.filter(sender=request.user, game=game, delivered=False)
@@ -277,6 +311,8 @@ def game_detail(request, game_id):
         'gift_available': any(not (f['owns'] or f['scheduled']) for f in gift_friends),
         'scheduled_gifts': scheduled_gifts,
         'gift_min_time': timezone.localtime().strftime('%Y-%m-%dT%H:%M'),
+        'gift_wraps': Gift.Wrap.choices,
+        'similar_games': _similar_games(game),
         **_user_game_state(request),
     })
 
@@ -365,6 +401,49 @@ def news_like(request, pk):
                          'voters_html': _voters_html(voters, count)})
 
 
+LOCAL_HOSTS = {'127.0.0.1', 'localhost', '[::1]'}
+# cloudflared держит на этом компьютере сервер метрик на одном из этих портов; /quicktunnel отдаёт
+# адрес быстрого туннеля (*.trycloudflare.com)
+CLOUDFLARED_METRICS_PORTS = range(20241, 20246)
+QUICK_TUNNEL_CACHE_KEY = 'quick-tunnel-url'
+
+
+def _quick_tunnel_url():
+    """Публичный адрес сайта через Cloudflare Tunnel, запущенный на этом компьютере, или ''."""
+    url = cache.get(QUICK_TUNNEL_CACHE_KEY)
+    if url is not None:
+        return url
+    url = ''
+    for port in CLOUDFLARED_METRICS_PORTS:
+        try:
+            with urlopen(f'http://127.0.0.1:{port}/quicktunnel', timeout=0.25) as response:
+                hostname = json.loads(response.read(4096)).get('hostname', '')
+        except (OSError, ValueError, AttributeError):
+            continue
+        if hostname:
+            url = f'https://{hostname}/'
+            break
+    cache.set(QUICK_TUNNEL_CACHE_KEY, url, 60)  # туннель перезапускают с новым адресом — проверяем раз в минуту
+    return url
+
+
+def site_link(request):
+    """Ссылка на сайт для окна «Открыть на телефоне» в меню пользователя.
+
+    Сайт открыт по публичному адресу — отдаём его же. Открыт на этом компьютере (127.0.0.1) — такая ссылка
+    на телефоне не откроется, поэтому ищем адрес запущенного Cloudflare Tunnel; public=False, если его нет.
+    """
+    domain, _ = split_domain_port(request.get_host())
+    if domain.endswith('.trycloudflare.com'):  # туннель всегда отдаёт сайт по HTTPS
+        return JsonResponse({'url': f'https://{domain}/', 'public': True})
+    if domain not in LOCAL_HOSTS:
+        return JsonResponse({'url': request.build_absolute_uri('/'), 'public': True})
+    tunnel = _quick_tunnel_url()
+    if tunnel:
+        return JsonResponse({'url': tunnel, 'public': True})
+    return JsonResponse({'url': request.build_absolute_uri('/'), 'public': False})
+
+
 def game_search_ajax(request):
     query = request.GET.get('q', '').strip()
     
@@ -381,7 +460,7 @@ def game_search_ajax(request):
             'price': int(game.discounted_price),
             'old_price': int(game.price) if game.discount > 0 else None,
             'discount': game.discount,
-            'cover_url': game.cover.url if game.cover else '',
+            'cover_url': thumbnail_url(game.cover, '240'),
             'genres': ", ".join(g.name for g in game.genres.all()),
             'is_exclusive': game.is_not_on_steam,
         })

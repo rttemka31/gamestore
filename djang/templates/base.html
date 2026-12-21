@@ -15,22 +15,22 @@
     <meta property="og:description" content="{% block og_description %}Магазин и библиотека видеоигр: каталог, скидки, отзывы и друзья.{% endblock %}">
     {% block og_image %}{% static 'img/icons/gamestore.png' as og_icon %}<meta property="og:image" content="{{ og_icon|absolute_url:request }}">{% endblock %}
     <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
-    <meta name="theme-color" content="#6c71fd">
+    <meta name="theme-color" content="#625ff0">
 
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=141">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
     {# Стили отдельных страниц (profile.css, game.css…) — сразу после style.css и до тем, чтобы темы их перекрывали #}
     {% block page_css %}{% endblock %}
     {# Сезонные темы: season.js включает нужную атрибутом data-season у <html> #}
-    <link rel="stylesheet" href="{% static 'css/event/halloween.css' %}?v=16">
-    <link rel="stylesheet" href="{% static 'css/event/newyear.css' %}?v=4">
-    <script src="{% static 'js/event/season.js' %}?v=1"></script>
-    <script src="{% static 'js/event/newyear.js' %}?v=2" defer></script>
-    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}?v=23">
+    <link rel="stylesheet" href="{% static 'css/event/halloween.css' %}">
+    <link rel="stylesheet" href="{% static 'css/event/newyear.css' %}">
+    <script src="{% static 'js/event/season.js' %}"></script>
+    <script src="{% static 'js/event/newyear.js' %}" defer></script>
+    <link rel="stylesheet" href="{% static 'css/design/liquid-glass.css' %}">
     <link id="siteIcon" rel="icon"
-        href="{% static 'img/icons/gamestore.png' %}?v=2"
-        data-default="{% static 'img/icons/gamestore.png' %}?v=2"
-        data-halloween="{% static 'img/icons/gamestore_halloween.png' %}?v=2"
-        data-newyear="{% static 'img/icons/gamestore_newyear.png' %}?v=1">
+        href="{% static 'img/icons/gamestore.png' %}"
+        data-default="{% static 'img/icons/gamestore.png' %}"
+        data-halloween="{% static 'img/icons/gamestore_halloween.png' %}"
+        data-newyear="{% static 'img/icons/gamestore_newyear.png' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
@@ -59,7 +59,8 @@
     {% include '_role_icons.html' %}
     {% include '_liquid_glass.html' %}
 
-    <!-- Общий Navbar для всего сайта -->
+    <!-- Шапка сайта. base_mini.html (вход, регистрация, 404) заменяет её короткой -->
+    {% block navbar %}
     <header class="navbar">
         <div class="nav-left">
             <div class="logo">GAME<span>STORE</span></div>
@@ -94,23 +95,7 @@
             <button class="install-btn"><span class="arrow-down">➜</span> Установить</button>
             
             {% if request.user.is_authenticated %}
-                <div class="user-dropdown">
-                    <a href="javascript:void(0)" class="nav-link user-name" id="userMenuBtn">
-                        {{ request.user.username }} ▾
-                    </a>
-                    <div class="user-dropdown-menu" id="userDropdownMenu">
-                        <a href="{% url 'mfs:profile' %}" class="admin-item">Профиль</a>
-                        <a href="{% url 'mfs:profile' %}#wishlist" class="admin-item">Желаемое</a>
-                        {% if request.user.is_staff %}
-                            <a href="{% url 'admin:index' %}" class="admin-item" target="_blank">Админ-панель</a>
-                        {% endif %}
-                        <a href="{% url 'mfs:settings' %}" class="admin-item">Настройки</a>
-                        <form method="post" action="{% url 'mfs:logout' %}" class="logout-form">
-                            {% csrf_token %}
-                            <button type="submit" class="logout-item">Выйти</button>
-                        </form>
-                    </div>
-                </div>
+                {% include '_user_menu.html' %}
             {% else %}
                 <a href="{% url 'mfs:login' %}" class="nav-link nav-login">ВХОД</a>
             {% endif %}
@@ -127,6 +112,7 @@
             <i class="nav-toggle-dot" data-library-badge-dot aria-hidden="true"{% if not new_games %} hidden{% endif %}></i>
         </button>
     </header>
+    {% endblock %}
 
     <!-- «Назад» над содержимым страницы — одинаковый на всех страницах. Главная и библиотека его прячут.
          Ссылка (back_url) нужна, если на страницу пришли не с нашего сайта -->
@@ -141,8 +127,13 @@
 
     {% include '_footer.html' %}
 
+    {# Подарок ивента на странице, всплывающие сообщения и окно «Вам подарили игру». В base_mini.html их нет #}
+    {% block overlays %}
     {% gift_hunt_box as hunt_box %}
-    {% if hunt_box %}{% include 'store/_gift_box.html' with box=hunt_box %}{% endif %}
+    {% if hunt_box %}
+        {% include 'store/_gift_box.html' with box=hunt_box %}
+        <script src="{% static 'js/event/gift-hunt.js' %}" defer></script>
+    {% endif %}
 
     {% if messages %}
     <div class="messages-stack" role="status">
@@ -156,56 +147,11 @@
         {% new_gifts as gifts %}
         {% if gifts %}{% include '_gift_popup.html' %}{% endif %}
     {% endif %}
+    {% endblock %}
 
-    <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const userMenuBtn = document.getElementById('userMenuBtn');
-        const userDropdownMenu = document.getElementById('userDropdownMenu');
-
-        if (userMenuBtn && userDropdownMenu) {
-            // Клик по имени пользователя
-            userMenuBtn.addEventListener('click', (e) => {
-                e.preventDefault();  // Запрещаем переход по ссылке
-                e.stopPropagation(); // Чтобы клик не уходил на document
-                userDropdownMenu.classList.toggle('show');
-            });
-
-            // Закрываем меню при клике в любое другое место
-            document.addEventListener('click', (e) => {
-                if (!userDropdownMenu.contains(e.target) && !userMenuBtn.contains(e.target)) {
-                    userDropdownMenu.classList.remove('show');
-                }
-            });
-        }
-    });
-    </script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const installBtn = document.querySelector('.install-btn');
-            const toast = document.getElementById('installToast');
-            let toastTimeout;
-
-            if (installBtn && toast) {
-                installBtn.addEventListener('click', function (e) {
-                    e.preventDefault();
-
-                    // Сбрасываем таймер, если нажмут несколько раз подряд
-                    clearTimeout(toastTimeout);
-
-                    // Показываем плашку
-                    toast.classList.add('show');
-
-                    // Прячем через 3 секунды
-                    toastTimeout = setTimeout(() => {
-                        toast.classList.remove('show');
-                    }, 3000);
-                });
-            }
-        });
-    </script>
-    <script src="{% static 'js/store.js' %}?v=27"></script>
-    {% if hunt_box %}<script src="{% static 'js/event/gift-hunt.js' %}?v=1" defer></script>{% endif %}
-    <script src="{% static 'js/nav.js' %}?v=2"></script>
+    {# Корзина, «Купить», избранное — только в полной шапке #}
+    {% block site_js %}<script src="{% static 'js/store.js' %}"></script>{% endblock %}
+    <script src="{% static 'js/nav.js' %}"></script>
     {% block extra_js %}{% endblock %}
     <div id="installToast" class="toast-notification">
     Приложение пока недоступно для установки

@@ -1,72 +1,7 @@
-@font-face {
-    font-family: "Unbounded";
-    src: url("../fonts/unbounded.ttf") format("truetype");
-    font-weight: 100 900;
-    font-style: normal;
-}
-
-/* =========================
-   ОСНОВНЫЕ НАСТРОЙКИ
-========================= */
-
-:root {
-    --bg-primary: #111216;
-    --bg-secondary: #17181f;
-    --bg-card: #252833;
-
-    --font-display: "Unbounded", Inter, sans-serif;
-    --text-primary: #ffffff;
-    --text-secondary: #bcc9d6;
-    --text-muted: #949fab;
-
-    --accent: #6c71fd;
-    --border: rgba(255, 255, 255, 0.2);
-    --border-subtle: rgba(255, 255, 255, 0.1);
-
-    --shadow: rgba(0, 0, 0, 0.2);
-    --font-scale: 1;
-    --radius-scale: 1;
-    --radius-verysm: calc(2.5px * var(--radius-scale));
-    --radius-sm: calc(5px * var(--radius-scale));
-    --radius-md: calc(10px * var(--radius-scale));
-    --radius-big: calc(50px * var(--radius-scale));
-
-    --padding-sm: 8px;
-    --padding-sm2: 15px;
-    --padding-md: 20px;
-    --padding-big: 30px;
-
-    /* те же значения, что в style.css: у Inter есть только 400, 600 и 800 */
-    --text-regular: 400;
-    --text-normal: 500;
-    --text-semibold: 600;
-    --text-bold: 800;
-    --transition: 0.2s ease;
-}
-
-html[data-font="0"]   { --font-scale: 0.9; }
-html[data-font="2"]   { --font-scale: 1.1; }
-html[data-radius="0"] { --radius-scale: 0.5; }
-html[data-radius="2"] { --radius-scale: 1.5; }
-
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    margin: 0;
-    background: radial-gradient(
-        circle at 50% 0%,
-        #282a36 0%,
-        var(--bg-secondary) 35%,
-        var(--bg-primary) 70%
-    );
-    background-attachment: fixed;
-    color: var(--text-primary);
-    font-family: Inter, Helvetica, sans-serif;
-}
+/*
+   СТРАНИЦА 404 (404.html)
+   Подключается только на ней, сразу после style.css и до тем. Шапка, подвал, шрифты и токены — общие, из style.css.
+*/
 
 .error-container {
     max-width: 600px;
@@ -86,18 +21,13 @@ body {
 }
 
 .error-title {
+    margin: 0 0 30px;
     font-size: calc(24px * var(--font-scale, 1));
     font-family: var(--font-display);
     font-weight: var(--text-normal);
     color: var(--text-primary);
-    margin-bottom: 30px;
 }
-.error-subtitle {
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-    margin-bottom: 20px;
-    line-height: 1.5;
-}
+
 .error-reasons {
     background: var(--bg-card);
     border: 2px solid var(--border);
@@ -105,17 +35,18 @@ body {
     padding: 30px;
     text-align: left;
     margin-bottom: 30px;
-    box-shadow: 0 15px 25px var(--shadow);
+    box-shadow: var(--shadow-md);
 }
 
 .error-reasons h3 {
+    margin: 0 0 15px;
     font-size: calc(16px * var(--font-scale, 1));
     color: var(--text-primary);
-    margin-bottom: 15px;
     font-weight: var(--text-semibold);
 }
 
 .error-reasons ul {
+    margin: 0;
     padding-left: 20px;
     color: var(--text-secondary);
 }
@@ -128,78 +59,4 @@ body {
 
 .error-reasons li:last-child {
     margin-bottom: 0;
-}
-
-.error-actions {
-    display: flex;
-    gap: 15px;
-    justify-content: center;
-}
-
-@media (max-width: 900px) {
-    .navbar {
-        padding: 0 4%;
-    }
-
-    .nav-left {
-        gap: 15px;
-    }
-
-    .logo {
-        margin-right: 5px;
-    }
-}
-
-@media (max-width: 600px) {
-    .navbar {
-        height: auto;
-        padding: 20px 5%;
-        flex-direction: column;
-        gap: 20px;
-    }
-
-    .nav-left {
-        flex-wrap: wrap;
-        justify-content: center;
-    }
-
-    .nav-right {
-        display: none;
-    }
-
-    .container {
-        width: 92%;
-        padding-top: 30px;
-    }
-
-    /* Исправлено: на смартфонах выводим по 1 карточке в ряд */
-    .games-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .featured-info {
-        padding: 25px;
-    }
-
-    .featured-info h2 {
-        font-size: 32px;
-    }
-
-    .game-detail-title {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .game-detail-title h1 {
-        font-size: 32px;
-    }
-
-    .purchase-box {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .buy-button {
-        width: 100%;
-    }
 }

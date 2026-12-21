@@ -46,7 +46,7 @@
 
 .featured-info h2 {
     margin: 0 0 15px;
-    color: white;
+    color: var(--text-primary);
     font-size: calc(28px * var(--font-scale, 1));
     font-family: var(--font-display);
     font-weight: var(--text-normal);
@@ -174,7 +174,7 @@
 
 .store-bar-link:hover .ui-icon,
 .store-bar-link:focus-visible .ui-icon {
-    color: var(--text-primary);
+    color: var(--on-accent);
     background: var(--accent);
 }
 
@@ -311,7 +311,7 @@
 
 @media (max-width: 600px) {
     .store-title {
-        font-size: 24px;
+        font-size: calc(24px * var(--font-scale, 1));
     }
 
     .featured-info {
@@ -327,7 +327,7 @@
     }
 
     .featured-label {
-        font-size: 14px;
+        font-size: calc(14px * var(--font-scale, 1));
     }
 
     /* Таймер — в той же строке, что «Игра недели ?», прижат к правому краю
@@ -340,28 +340,28 @@
     }
 
     .timer-label {
-        font-size: 11px;
+        font-size: calc(11px * var(--font-scale, 1));
         letter-spacing: 0;
     }
 
     .timer-box {
-        font-size: 12px;
+        font-size: calc(12px * var(--font-scale, 1));
         padding: 6px 5px;
         margin-left: 0;
     }
 
     .featured-info h2 {
-        font-size: 24px;
+        font-size: calc(24px * var(--font-scale, 1));
         margin-bottom: 10px;
     }
 
     .featured-info p {
-        font-size: 14px;
+        font-size: calc(14px * var(--font-scale, 1));
         line-height: 1.6;
     }
 
     .featured-release-date {
-        font-size: 14px;
+        font-size: calc(14px * var(--font-scale, 1));
         margin-top: 5px;
     }
 
@@ -379,15 +379,15 @@
 
 @media (max-width: 380px) {
     .store-title {
-        font-size: 24px;
+        font-size: calc(24px * var(--font-scale, 1));
     }
 
     .featured-info h2 {
-        font-size: 18px;
+        font-size: calc(18px * var(--font-scale, 1));
     }
 
     .timer-box {
-        font-size: 11px;
+        font-size: calc(11px * var(--font-scale, 1));
         padding: 6px 4px;
         letter-spacing: 0;
     }
@@ -398,6 +398,6 @@
     }
 
     .featured-label {
-        font-size: 13px;
+        font-size: calc(13px * var(--font-scale, 1));
     }
 }

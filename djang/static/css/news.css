@@ -6,6 +6,16 @@
 */
 
 /* =========================
+   Страница новостей
+========================= */
+
+.news-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 50px;
+}
+
+/* =========================
    NEWS
 ========================= */
 
@@ -60,7 +70,7 @@
 }
 
 .news-title {
-    color: white;
+    color: var(--text-primary);
     font-size: calc(32px * var(--font-scale, 1));
     font-family: var(--font-display);
     font-weight: var(--text-normal);
@@ -83,7 +93,7 @@
 }
 
 .news-create:hover {
-    color: var(--text-primary);
+    color: var(--on-accent);
     background: var(--accent);
 }
 

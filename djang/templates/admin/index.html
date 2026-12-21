@@ -1,0 +1,13 @@
+{% extends "admin/index.html" %}
+{# Над списком разделов — быстрые ссылки на то, что делается чаще всего #}
+{% block content %}
+<nav class="admin-quick-links" aria-label="Быстрые действия">
+    {% if perms.mfs.add_game %}
+        <a class="button" role="button" href="{% url 'admin:mfs_game_add' %}">Добавить игру</a>
+        <a class="button" role="button" href="{% url 'admin:mfs_game_steam_import' %}">Импорт из Steam</a>
+    {% endif %}
+    {% if perms.mfs.view_game %}<a class="button secondary" role="button" href="{% url 'admin:mfs_game_changelist' %}?is_published__exact=0">Черновики игр</a>{% endif %}
+    {% if perms.mfs.add_news %}<a class="button secondary" role="button" href="{% url 'admin:mfs_news_add' %}">Написать новость</a>{% endif %}
+</nav>
+{{ block.super }}
+{% endblock %}

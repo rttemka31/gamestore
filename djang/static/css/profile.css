@@ -6,6 +6,30 @@
 */
 
 /* =========================
+   Подпись раздела и карточки избранного
+========================= */
+
+.profile-info .profile-title {
+    margin: 0 0 var(--space-2);
+    font-size: calc(24px * var(--font-scale, 1));
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+}
+
+.fav-card {
+    position: relative;
+    display: block;
+    aspect-ratio: 2 / 1; /* как обложки в каталоге: при 16:9 края обложки обрезались */
+    overflow: hidden;
+    color: var(--text-primary);
+    background: var(--bg-card); /* как у карточек каталога */
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    /* Яркость и фон тоже меняются плавно: без них свет при наведении вспыхивал рывком */
+    transition: transform 0.3s, box-shadow 0.3s, background 0.3s, filter 0.3s;
+}
+
+/* =========================
    BUTTONS & BADGES
 ========================= */
 
@@ -298,7 +322,7 @@ html[data-design="glass"] .profile-card::after {
     padding: var(--padding-sm2);
     border-radius: var(--radius-md);
     background: var(--bg-card); /* как у карточек каталога */
-    transition: 0.2s;
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, filter 0.2s;
     min-height: 130px;
     max-height: 130px;
     transition: background 0.3s, box-shadow 0.3s; /* как у карточек корзины */
@@ -526,7 +550,7 @@ html[data-design="glass"] .profile-card::after {
         padding-right: var(--padding-sm2);
     }
 
-    .friend-add-btn { padding: 7px 10px; font-size: 14px; }
+    .friend-add-btn { padding: 7px 10px; font-size: calc(14px * var(--font-scale, 1)); }
 }
 
 #friendSearchResults button,
@@ -844,7 +868,7 @@ html[data-design="glass"] .profile-card::after {
     #friendSearchResults button,
     #friendSearchResults .friend-add-btn {
         padding: 7px 9px;
-        font-size: 12px;
+        font-size: calc(12px * var(--font-scale, 1));
     }
 
     /* Шапка профиля: аватар и имя в строку, кнопка — отдельной строкой во всю ширину; ничего не уходит за край */
@@ -1010,13 +1034,17 @@ html[data-design="glass"] .profile-card::after {
 
 /* ===== Награды новогоднего ивента «Охота за подарками» ===== */
 
-/* За 5 подарков: иней на карточке — холодный оттенок и узор из снежинок по краям */
+/* За 5 подарков: иней на карточке — холодный оттенок, свечение снизу по углам и узор из снежинок.
+   Узор — ряды со сдвигом на полшага (как кирпичная кладка): в одном ряду кристаллы чередуются с искорками,
+   в следующем наоборот, а кристаллы соседних рядов повёрнуты на 30°. Цвет в SVG — значение --winter-frame */
 .profile-card.has-winter-bg {
     --profile-bg: color-mix(in srgb, var(--winter-frame-deep) 14%, var(--bg-surface));
     background-image:
         radial-gradient(circle at 8% 100%, color-mix(in srgb, var(--winter-frame) 22%, transparent), transparent 40%),
         radial-gradient(circle at 96% 100%, color-mix(in srgb, var(--winter-frame) 16%, transparent), transparent 35%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg stroke='%23bfe8ff' stroke-opacity='.13' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M28 18v20M19.3 23l17.4 10M19.3 33l17.4-10'/%3E%3C/g%3E%3C/svg%3E");
+        linear-gradient(to bottom, transparent 55%, color-mix(in srgb, var(--winter-frame-deep) 10%, transparent)),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='76' viewBox='0 0 88 76'%3E%3Cg fill='none' stroke='%23bfe8ff' stroke-linecap='round'%3E%3Cpath stroke-opacity='.15' stroke-width='1.2' d='M22.0 19.0L22.0 9.5M22.0 14.1L19.2 12.1M22.0 14.1L24.8 12.1M22.0 11.4L20.4 10.3M22.0 11.4L23.6 10.3M22.0 19.0L30.2 14.2M26.3 16.5L26.6 13.1M26.3 16.5L29.4 18.0M28.6 15.2L28.7 13.3M28.6 15.2L30.3 16.0M22.0 19.0L30.2 23.8M26.3 21.5L29.4 20.0M26.3 21.5L26.6 24.9M28.6 22.8L30.3 22.0M28.6 22.8L28.7 24.7M22.0 19.0L22.0 28.5M22.0 23.9L24.8 25.9M22.0 23.9L19.2 25.9M22.0 26.6L23.6 27.7M22.0 26.6L20.4 27.7M22.0 19.0L13.8 23.8M17.7 21.5L17.4 24.9M17.7 21.5L14.6 20.0M15.4 22.8L15.3 24.7M15.4 22.8L13.7 22.0M22.0 19.0L13.8 14.2M17.7 16.5L14.6 18.0M17.7 16.5L17.4 13.1M15.4 15.2L13.7 16.0M15.4 15.2L15.3 13.3M66.0 57.0L70.8 48.8M68.5 52.7L67.0 49.6M68.5 52.7L71.9 52.4M69.8 50.4L69.0 48.7M69.8 50.4L71.7 50.3M66.0 57.0L75.5 57.0M70.9 57.0L72.9 54.2M70.9 57.0L72.9 59.8M73.6 57.0L74.7 55.4M73.6 57.0L74.7 58.6M66.0 57.0L70.8 65.2M68.5 61.3L71.9 61.6M68.5 61.3L67.0 64.4M69.8 63.6L71.7 63.7M69.8 63.6L69.0 65.3M66.0 57.0L61.2 65.2M63.5 61.3L65.0 64.4M63.5 61.3L60.1 61.6M62.2 63.6L63.0 65.3M62.2 63.6L60.3 63.7M66.0 57.0L56.5 57.0M61.1 57.0L59.1 59.8M61.1 57.0L59.1 54.2M58.4 57.0L57.3 58.6M58.4 57.0L57.3 55.4M66.0 57.0L61.2 48.8M63.5 52.7L60.1 52.4M63.5 52.7L65.0 49.6M62.2 50.4L60.3 50.3M62.2 50.4L63.0 48.7'/%3E%3Cpath stroke-opacity='.13' stroke-width='1.1' d='M66 16V22M63 19H69M22 54V60M19 57H25'/%3E%3C/g%3E%3Cg fill='%23bfe8ff' fill-opacity='.12'%3E%3Ccircle cx='44' cy='38' r='1.1'/%3E%3Ccircle cx='0' cy='38' r='1.1'/%3E%3Ccircle cx='88' cy='38' r='1.1'/%3E%3Ccircle cx='44' cy='0' r='1.1'/%3E%3Ccircle cx='44' cy='76' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+    background-position: 0 0, 0 0, 0 0, 14px 10px;
 }
 
 /* За 20 подарков: снег над баннером (рисует js/event/profile-snow.js) */
@@ -1028,9 +1056,84 @@ html[data-design="glass"] .profile-card::after {
     width: 100%;
     height: 200px; /* высота баннера */
     pointer-events: none;
+    transition: opacity 0.4s;
+}
+
+.profile-snow.is-off {
+    opacity: 0;
+}
+
+/* Кнопка «Выключить снег» в правом верхнем углу баннера (рядом нет других кнопок).
+   Вид — как у остальных кнопок-значков поверх картинок («В желаемое» на обложке):
+   тёмное стекло и рамка; кольцо и блик при наведении — общие (style.css) */
+.profile-snow-toggle {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    color: var(--text-primary);
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    backdrop-filter: blur(5px);
+    cursor: pointer;
+    transition: transform 0.15s ease-out, color 0.2s, outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
+}
+
+.profile-snow-toggle[hidden] {
+    display: none; /* показывает profile-snow.js: при «Уменьшить анимацию» снега нет и кнопка не нужна */
+}
+
+.profile-snow-toggle .ui-icon {
+    width: 20px;
+    height: 20px;
+}
+
+/* Снег выключен: снежинка бледнее и перечёркнута */
+.profile-snow-toggle[aria-pressed="false"] {
+    color: var(--text-muted);
+}
+
+.profile-snow-toggle:not([aria-pressed="false"]) .profile-snow-toggle-off {
+    display: none;
 }
 
 /* За 25 подарков: значок в статистике и снежинка на рамке аватарки */
+
+/* Блик раз в несколько секунд обегает зимнюю рамку большой аватарки — лёд «ловит свет».
+   Слой над аватаркой, но маска оставляет только полоску кольца (5px за краем аватарки) */
+.profile-avatar-wrapper:has(.has-winter-frame)::before {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    z-index: 1;
+    border-radius: 50%;
+    background: conic-gradient(transparent 0 76%, var(--winter-frame) 86%, transparent 96%);
+    mask: radial-gradient(closest-side, transparent calc(100% - 5.5px), #000 calc(100% - 4.5px));
+    mix-blend-mode: plus-lighter;
+    pointer-events: none;
+    opacity: 0;
+    animation: winter-frame-glint 7s ease-in-out 1.5s infinite;
+}
+
+@keyframes winter-frame-glint {
+    0% { transform: rotate(0); opacity: 0; }
+    6% { opacity: 0.9; }
+    40% { opacity: 0.9; }
+    48%, 100% { transform: rotate(360deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-avatar-wrapper:has(.has-winter-frame)::before {
+        animation: none;
+    }
+}
+
 
 .profile-avatar-wrapper:has(.has-winter-frame)::after {
     content: '❄';

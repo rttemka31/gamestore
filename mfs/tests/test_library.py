@@ -6,9 +6,9 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import FavoriteGame, Friendship, Game, News, Profile, Review, UserLibrary, Wishlist
+from ..models import FavoriteGame, Friendship, Game, News, Profile, Review, Screenshot, UserLibrary, Wishlist
 from ..templatetags.store_extras import playtime
-from .base import StoreTestCase
+from .base import StoreTestCase, make_png
 
 
 class LibraryPanelTests(StoreTestCase):
@@ -102,6 +102,17 @@ class LibraryPanelTests(StoreTestCase):
     def test_game_panel_escapes_news_and_review_text(self):
         Review.objects.create(user=self.user, game=self.game, rating=5, text='<script>alert(1)</script>')
         self.assertNotContains(self.client.get(self.url), '<script>alert(1)')
+
+    def test_panel_shows_five_screenshots(self):
+        for _ in range(7):
+            Screenshot.objects.create(game=self.game, image=make_png())
+        content = self.client.get(self.url).content.decode()
+        panel = content[content.index('class="library-screenshots"'):]
+        self.assertEqual(panel.count('data-lightbox="library-'), 5)
+
+    def test_game_without_icon_gets_placeholder(self):
+        # Раньше вела на несуществующий /media/default_icon.png — в списке была «битая» картинка
+        self.assertContains(self.client.get(self.url), 'img/default-game-icon.svg')
 
     def test_empty_library_still_renders(self):
         self.game.owners.remove(self.user)

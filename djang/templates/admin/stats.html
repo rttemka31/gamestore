@@ -4,30 +4,33 @@
 {% block extrastyle %}
 {{ block.super }}
 <style>
-    /* Цвета — из темы админки (admin_custom.css), как у остальных страниц */
+    /* Цвета — переменные админки Django и admin_custom.css, как у остальных страниц */
     .stats-periods { display: flex; gap: 8px; margin: 0 0 20px; }
-    .stats-periods a { padding: 6px 12px; border: 1px solid var(--admin-border); border-radius: 6px; }
-    .stats-periods a.active { color: #fff !important; background: var(--admin-accent); border-color: var(--admin-accent); }
+    .stats-periods a { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 6px; }
+    .stats-periods a.active { color: var(--button-fg); background: var(--button-bg); border-color: var(--button-bg); }
     .stats-totals { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 24px; }
-    .stats-total { padding: 14px; background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 8px; }
-    .stats-total strong { display: block; font-size: 24px; line-height: 1.2; color: var(--admin-text); }
-    .stats-total span { color: var(--admin-text-muted); }
+    .stats-total { padding: 14px; background: var(--admin-surface); border: 1px solid var(--border-color); border-radius: 8px; }
+    .stats-total strong { display: block; font-size: 24px; line-height: 1.2; color: var(--body-fg); }
+    .stats-total span { color: var(--body-quiet-color); }
     .stats-block { margin-bottom: 28px; }
-    .stats-block h2 { margin: 0 0 10px; color: var(--admin-text); }
+    .stats-block h2 { margin: 0 0 10px; color: var(--body-fg); }
     .stats-chart { display: flex; align-items: flex-end; gap: 2px; height: 160px; padding: 8px; background: var(--admin-surface);
-        border: 1px solid var(--admin-border); border-radius: 8px; }
+        border: 1px solid var(--border-color); border-radius: 8px; }
     .stats-bar { flex: 1; min-width: 2px; height: 100%; display: flex; align-items: flex-end; }
-    .stats-bar span { display: block; width: 100%; min-height: 1px; background: var(--admin-accent); border-radius: 3px 3px 0 0; }
-    .stats-bar.empty span { background: var(--admin-border); }
-    .stats-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--admin-text-muted); font-size: 12px; }
-    .stats-note { color: var(--admin-text-muted); }
-    .stats-table, .stats-table tr, .stats-table td { background: var(--admin-surface) !important; }
-    .stats-table { border: 1px solid var(--admin-border); }
+    .stats-bar span { display: block; width: 100%; min-height: 1px; background: var(--button-bg); border-radius: 3px 3px 0 0; }
+    .stats-bar.empty span { background: var(--border-color); }
+    .stats-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--body-quiet-color); font-size: 12px; }
+    .stats-note { color: var(--body-quiet-color); }
+    .stats-table, .stats-table tr, .stats-table td { background: var(--admin-surface); }
+    .stats-table { border: 1px solid var(--border-color); }
 </style>
 {% endblock %}
 
 {% block breadcrumbs %}
-<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Начало</a> › Статистика</div>
+<ol class="breadcrumbs">
+    <li><a href="{% url 'admin:index' %}">Начало</a></li>
+    <li aria-current="page">Статистика</li>
+</ol>
 {% endblock %}
 
 {% block content %}

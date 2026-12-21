@@ -1,0 +1,5 @@
+{% load store_extras %}
+{# Обложка игры в строке истории покупок: маленькая WebP-миниатюра, без обложки — пустая плашка #}
+<a href="{% url 'mfs:game_detail' game.id %}" class="purchase-cover" tabindex="-1" aria-hidden="true">
+    {% if game.cover %}<img src="{{ game.cover|thumb:'192x96' }}" alt="" loading="lazy" decoding="async">{% endif %}
+</a>

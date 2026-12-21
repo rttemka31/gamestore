@@ -12,7 +12,8 @@
     {{ block.super }}
 {% endblock %}
 
-{% block extrastyle %}
+{# Свои стили — последними, после стилей виджетов и responsive.css: так хватает того же селектора, без !important #}
+{% block responsive %}
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'css/admin_custom.css' %}">
 {% endblock %}

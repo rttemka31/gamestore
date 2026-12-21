@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% load static admin_urls %}
+{# Импорт игры из Steam: GameAdmin.steam_import_view #}
+
+{% block extrahead %}{{ block.super }}<script src="{% static 'js/admin-steam-import.js' %}" defer></script>{% endblock %}
+
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} steam-import{% endblock %}
+
+{% block breadcrumbs %}
+<ol class="breadcrumbs">
+    <li><a href="{% url 'admin:index' %}">Начало</a></li>
+    <li><a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a></li>
+    <li><a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+    <li aria-current="page">Импорт из Steam</li>
+</ol>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <p>Вставьте ссылку на страницу игры в Steam — название, описания, цена в гривнах, дата выхода, возраст,
+        размер, жанры, обложки и до 8 скриншотов подтянутся сами. Игра сохранится <strong>черновиком</strong>:
+        на сайте её не будет, пока вы не проверите поля и не поставите галочку «Опубликована».</p>
+    <form method="post" data-steam-import>{% csrf_token %}
+        <fieldset class="module aligned">
+            <div class="form-row{% if form.link.errors %} errors{% endif %}">
+                {{ form.link.errors }}
+                <div class="flex-container">{{ form.link.label_tag }} {{ form.link }}</div>
+            </div>
+        </fieldset>
+        <div class="submit-row">
+            <input type="submit" value="Импортировать" class="default" data-loading-text="Загружаю из Steam…">
+            <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-link" role="button">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

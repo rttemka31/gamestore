@@ -1,0 +1,158 @@
+/* =========================
+   ИСТОРИЯ ПОКУПОК (store/purchases.html)
+========================= */
+
+.purchases-title {
+    margin: 0 0 var(--title-gap);
+    color: var(--text-primary);
+    font-size: calc(32px * var(--font-scale, 1));
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+}
+
+/* Итоги: потрачено всего, на свои игры и на подарки */
+.purchases-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--grid-gap);
+    margin: 0 0 var(--section-gap);
+}
+
+.purchases-stat {
+    padding: var(--padding-sm2) var(--padding-md);
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+}
+
+.purchases-stat dt {
+    color: var(--text-secondary);
+    font-size: calc(14px * var(--font-scale, 1));
+}
+
+.purchases-stat dd {
+    margin: 4px 0 0;
+    color: var(--text-primary);
+    font-size: calc(22px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    font-variant-numeric: tabular-nums;
+}
+
+.purchases-stat dd span {
+    color: var(--text-muted);
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-normal);
+}
+
+.purchases-stat dd.purchases-stat-note {
+    margin-top: 2px;
+    color: var(--text-secondary);
+    font-size: calc(13px * var(--font-scale, 1));
+    font-weight: var(--text-normal);
+}
+
+.purchases-stat.is-total {
+    background: color-mix(in srgb, var(--accent) 16%, var(--bg-card));
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.purchases-section {
+    margin-bottom: var(--section-gap);
+}
+
+.purchases-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Строка: обложка, название с датой и ценой справа */
+.purchase-row {
+    display: flex;
+    align-items: center;
+    gap: var(--padding-sm2);
+    padding: 10px var(--padding-sm2);
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+    transition: background 0.2s;
+}
+
+.purchase-row:hover {
+    background: var(--bg-card-hover);
+}
+
+.purchase-cover {
+    flex-shrink: 0;
+    width: 96px;
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
+    background: var(--bg-surface);
+    border-radius: var(--radius-sm);
+}
+
+.purchase-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.purchase-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.purchase-game {
+    overflow: hidden;
+    color: var(--text-primary);
+    font-weight: var(--text-semibold);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.purchase-game:hover {
+    color: var(--accent-text);
+}
+
+.purchase-meta {
+    color: var(--text-secondary);
+    font-size: calc(14px * var(--font-scale, 1));
+}
+
+/* Подарок ещё не вручён */
+.purchase-status {
+    color: var(--warning);
+}
+
+.purchase-price {
+    flex-shrink: 0;
+    color: var(--text-primary);
+    font-weight: var(--text-semibold);
+    font-variant-numeric: tabular-nums;
+}
+
+.purchase-price.is-muted {
+    color: var(--text-secondary);
+    font-weight: var(--text-normal);
+}
+
+.purchases-empty {
+    margin: 0;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+    .purchases-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .purchase-cover {
+        width: 72px;
+    }
+}

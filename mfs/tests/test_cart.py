@@ -7,8 +7,9 @@ from django.core.cache import cache
 from django.urls import reverse
 from django.utils import timezone
 
-from ..models import Friendship, Game, Genre, Gift, ScheduledTasksMiddleware, UserLibrary, Wishlist, deliver_due_gifts
-from .base import StoreTestCase
+from ..middleware import ScheduledTasksMiddleware
+from ..models import Friendship, Game, Genre, Gift, UserLibrary, Wishlist, deliver_due_gifts
+from .base import StoreTestCase, make_png
 
 
 class CartTests(StoreTestCase):
@@ -104,6 +105,60 @@ class GiftTests(StoreTestCase):
         self.game.owners.add(self.other)
         self.client.post(self.url, {'friend': self.other.pk})
         self.assertFalse(Gift.objects.exists())
+
+    def test_chosen_wrap_is_saved_and_unknown_falls_back(self):
+        self.client.post(self.url, {'friend': self.other.pk, 'wrap': 'star'})
+        self.assertEqual(Gift.objects.get(receiver=self.other).wrap, Gift.Wrap.STAR)
+
+        carol = User.objects.create_user('carol', password='Str0ng-pass-123')
+        Friendship.objects.create(sender=self.user.profile, receiver=carol.profile, status=Friendship.Status.ACCEPTED)
+        self.client.post(self.url, {'friend': carol.pk, 'wrap': '"><script>'})
+        self.assertEqual(Gift.objects.get(receiver=carol).wrap, Gift.Wrap.CANDY)
+
+    def test_game_page_offers_wraps(self):
+        response = self.client.get(reverse('mfs:game_detail', args=[self.game.pk]))
+        for value in Gift.Wrap.values:
+            self.assertContains(response, f'name="wrap" value="{value}"')
+        self.assertContains(response, 'name="wrap" value="candy" checked')
+
+    def test_friends_who_want_the_game_come_first(self):
+        carol = User.objects.create_user('carol', password='Str0ng-pass-123')
+        Friendship.objects.create(sender=self.user.profile, receiver=carol.profile, status=Friendship.Status.ACCEPTED)
+        detail = reverse('mfs:game_detail', args=[self.game.pk])
+
+        def order():
+            response = self.client.get(detail)
+            return [f['profile'].user.username for f in response.context['gift_friends']], response
+
+        names, response = order()
+        self.assertEqual(names, ['bob', 'carol'])
+        self.assertNotContains(response, 'Хочет эту игру')
+
+        Wishlist.objects.create(user=carol).games.add(self.game)
+        names, response = order()
+        self.assertEqual(names, ['carol', 'bob'])
+        self.assertContains(response, 'Хочет эту игру')
+
+        # Список желаемого скрыт (или весь профиль «Только я») — о желании не говорим и вперёд не ставим
+        carol.profile.show_wishlist = False
+        carol.profile.save()
+        names, response = order()
+        self.assertEqual(names, ['bob', 'carol'])
+        self.assertNotContains(response, 'Хочет эту игру')
+
+        carol.profile.show_wishlist = True
+        carol.profile.profile_visibility = 'private'
+        carol.profile.save()
+        self.assertEqual(order()[0], ['bob', 'carol'])
+
+    def test_receiver_unwraps_gift_in_chosen_paper(self):
+        self.game.cover = make_png()
+        self.game.save()
+        self.client.post(self.url, {'friend': self.other.pk, 'wrap': 'pine'})
+        self.client.force_login(self.other)
+        response = self.client.get(reverse('mfs:index'))
+        self.assertContains(response, 'class="gift-unwrap" data-look="pine"')
+        self.assertContains(response, 'Нажмите на подарок, чтобы открыть')  # сам подарок не открывается
 
     def test_gift_needs_login_and_post(self):
         self.assertEqual(self.client.get(self.url).status_code, 405)
@@ -230,3 +285,57 @@ class ScheduledGiftTests(StoreTestCase):
         self.game.owners.add(self.other)
         deliver_due_gifts(timezone.now() + timedelta(days=2))
         self.assertFalse(Gift.objects.exists())
+
+
+class PurchaseHistoryTests(StoreTestCase):
+    def setUp(self):
+        super().setUp()
+        Friendship.objects.create(sender=self.user.profile, receiver=self.other.profile, status=Friendship.Status.ACCEPTED)
+        self.client.force_login(self.user)
+        self.url = reverse('mfs:purchase_history')
+
+    def test_needs_login_and_is_in_user_menu(self):
+        self.assertContains(self.client.get(reverse('mfs:index')), f'href="{self.url}"')
+        self.client.logout()
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(reverse('mfs:login')))
+
+    def test_empty_history(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, 'Покупок пока нет')
+        self.assertNotContains(response, 'Потрачено всего')
+
+    def test_purchases_gifts_and_total(self):
+        free = Game.objects.create(author=self.other, title='Freebie', price=0)
+        UserLibrary.objects.create(user=self.user, game=self.game2, price_paid=Decimal('300'))
+        UserLibrary.objects.create(user=self.user, game=free, price_paid=0)
+        # Подарок другу: Alpha со скидкой за 50
+        self.client.post(reverse('mfs:gift_game', args=[self.game.pk]), {'friend': self.other.pk})
+        # Подарок, который ещё не вручён: деньги уже потрачены
+        later = Game.objects.create(author=self.other, title='Later', price=40)
+        Gift.objects.create(sender=self.user, receiver=self.other, game=later, price=40,
+                            deliver_at=timezone.now() + timedelta(days=2), delivered=False)
+        # Подарок от друга лежит в библиотеке с ценой (для статистики продаж), но это не своя трата
+        gamma = Game.objects.create(author=self.other, title='Gamma', price=70)
+        received = Gift.objects.create(sender=self.other, receiver=self.user, game=gamma, price=70,
+                                       delivered=True, seen=True)
+        received.deliver()
+
+        response = self.client.get(self.url)
+        self.assertEqual([e.game.title for e in response.context['purchases']], ['Freebie', 'Beta'])
+        self.assertEqual([g.game.title for g in response.context['received_gifts']], ['Gamma'])
+        self.assertEqual({g.game.title for g in response.context['sent_gifts']}, {'Alpha', 'Later'})
+        self.assertEqual(response.context['spent_purchases'], 300)
+        self.assertEqual(response.context['spent_gifts'], 90)
+        self.assertEqual(response.context['spent_total'], 390)
+        self.assertContains(response, 'Бесплатно')
+        self.assertContains(response, 'будет вручён')
+        self.assertContains(response, 'href="%s"' % reverse('mfs:user_profile', args=['bob']))
+
+        # У получателя тот же подарок — в «Подарки вам», а не в покупках
+        self.client.force_login(self.other)
+        response = self.client.get(self.url)
+        self.assertEqual([g.game.title for g in response.context['received_gifts']], ['Alpha'])
+        self.assertEqual([e.game.title for e in response.context['purchases']], [])
+        self.assertEqual(response.context['spent_gifts'], 70)

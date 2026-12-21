@@ -6,6 +6,109 @@
 */
 
 /* =========================
+   «Игра недели» и «Полезно / Не полезно» у отзывов
+========================= */
+
+/* «Игра недели» на странице игры — в цвет звёзд, ссылка ведёт на главную, где эта игра первая */
+.badge-featured {
+    background: color-mix(in srgb, var(--rating) 14%, var(--bg-primary));
+    border-color: color-mix(in srgb, var(--rating) 60%, transparent);
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.badge-featured:hover {
+    background: color-mix(in srgb, var(--rating) 24%, var(--bg-primary));
+    border-color: var(--rating);
+}
+
+/* «Черновик» — игра ещё не опубликована, страницу видят только администраторы */
+.badge-draft {
+    background: color-mix(in srgb, var(--warning) 14%, var(--bg-primary));
+    border-color: color-mix(in srgb, var(--warning) 60%, transparent);
+    color: var(--text-primary);
+}
+
+.detail-section h2 {
+    color: var(--text-primary);
+    font-size: calc(24px * var(--font-scale, 1));
+    margin-bottom: var(--title-gap);
+    font-family: var(--font-display);
+    font-weight: var(--text-normal);
+}
+
+.vote-pill:has(.vote-btn:hover:not(:disabled)) {
+    border-color: var(--accent);
+}
+
+.vote-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 14px;
+    color: var(--text-primary);
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: calc(14px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.vote-down {
+    padding: 0 11px;
+}
+
+.vote-btn .ui-icon {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.175s ease-out;
+}
+
+.vote-down .ui-icon {
+    transform: rotate(180deg);
+}
+
+.vote-btn:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+}
+
+.vote-up:active:not(:disabled) .ui-icon {
+    transform: scale(0.85);
+}
+
+.vote-down:active:not(:disabled) .ui-icon {
+    transform: rotate(180deg) scale(0.85);
+}
+
+.vote-btn.active {
+    color: var(--accent);
+}
+
+.vote-btn.active .js-count {
+    color: var(--text-primary); /* закрашен только значок, число остаётся белым и читаемым */
+}
+
+.vote-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.vote-btn:disabled {
+    cursor: default;
+}
+
+.vote-sep {
+    flex: 0 0 2px;
+    margin: 7px 0;
+    background: var(--border);
+}
+
+/* =========================
    GAME DETAIL PAGE
 ========================= */
 
@@ -18,7 +121,7 @@
 
 .game-detail-title h1 {
     margin: 0;
-    color: white;
+    color: var(--text-primary);
     font-size: calc(32px * var(--font-scale, 1));
     font-family: var(--font-display);
     font-weight: var(--text-normal);
@@ -72,7 +175,7 @@
 
 .game-detail-info h2 {
     margin-top: 0;
-    color: white;
+    color: var(--text-primary);
     font-size: calc(24px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
 }
@@ -172,26 +275,122 @@
     display: block;
 }
 
+/* Лента без полосы прокрутки: листается стрелками, свайпом и тачпадом. Со стороны, где есть ещё кадры,
+   край ленты плавно гаснет и поверх него стоит стрелка (классы has-prev / has-next ставит game.js) */
+@property --fade-prev {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --fade-next {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+.thumbs-scroller {
+    position: relative;
+}
+
 .thumbnails-list {
+    --thumb-gap: 8px;
     display: flex;
-    gap: 10px;
+    gap: var(--thumb-gap);
     overflow-x: auto;
     align-items: center;
     justify-content: center;
     justify-content: safe center; /* Если миниатюры не помещаются, первая не обрезается слева */
     padding: 5px;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-prev), #000 calc(100% - var(--fade-next)), transparent);
+    transition: --fade-prev 0.25s, --fade-next 0.25s;
+}
+
+.thumbnails-list::-webkit-scrollbar {
+    display: none;
+}
+
+.thumbs-scroller.has-prev .thumbnails-list {
+    --fade-prev: 64px;
+}
+
+.thumbs-scroller.has-next .thumbnails-list {
+    --fade-next: 64px;
+}
+
+.thumbs-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--bg-primary) 70%, transparent);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    box-shadow: 0 4px 12px var(--shadow);
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 -50%;
+    scale: 0.85;
+    transition: opacity 0.2s, scale 0.2s, visibility 0s 0.2s, background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.thumbs-arrow.is-prev {
+    left: 4px;
+}
+
+.thumbs-arrow.is-next {
+    right: 4px;
+}
+
+.thumbs-scroller.has-prev .thumbs-arrow.is-prev,
+.thumbs-scroller.has-next .thumbs-arrow.is-next {
+    opacity: 1;
+    visibility: visible;
+    scale: 1;
+    transition-delay: 0s;
+}
+
+.thumbs-arrow:hover {
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.thumbs-arrow:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.thumbs-arrow .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+/* В ряд помещаются шесть миниатюр — трейлер и 5 скриншотов видны целиком, без прокрутки.
+   На узком экране миниатюра не мельче 88px, остальные — прокруткой */
+.thumbnails-list > .thumb {
+    flex: 0 0 max(88px, calc((100% - 5 * var(--thumb-gap)) / 6));
+    min-width: 0; /* иначе картинка во flex-ряду не уже своего файла (200px) */
+    width: auto;
+    height: auto;
+    aspect-ratio: 20 / 11;
 }
 
 .thumbnails-list img.thumb {
-    width: 100px !important;
-    height: 55px !important;
     object-fit: cover;
     border-radius: var(--radius-sm);
     cursor: pointer;
     opacity: 0.5;
     border: 2px solid transparent;
-    flex-shrink: 0;
-    transition: all 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .thumbnails-list img.thumb:hover {
@@ -216,8 +415,8 @@
 
 .video-thumb img,
 .media-thumb img {
-    width: 100px !important;
-    height: 55px !important;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     opacity: 0.5;
     transition: opacity 0.2s;
@@ -239,7 +438,7 @@
     height: var(--icon-lg);
     background: var(--accent);
     border-radius: var(--radius-big);
-    color: var(--text-primary);
+    color: var(--on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -272,7 +471,7 @@
     }
 
     .game-detail-title h1 {
-        font-size: 32px;
+        font-size: calc(32px * var(--font-scale, 1));
     }
 
     .purchase-box {
@@ -562,18 +761,21 @@
     background: var(--bg-card-hover);
 }
 
-/* Сама радиокнопка скрыта: выбранного друга показывает рамка карточки */
-.gift-friend input {
+/* Сама радиокнопка скрыта: выбранного друга (и упаковку) показывает рамка карточки */
+.gift-friend input,
+.gift-wrap input {
     position: absolute;
     opacity: 0;
     pointer-events: none;
 }
 
-.gift-friend:has(input:checked) {
+.gift-friend:has(input:checked),
+.gift-wrap:has(input:checked) {
     border-color: var(--accent);
 }
 
-.gift-friend:has(input:focus-visible) {
+.gift-friend:has(input:focus-visible),
+.gift-wrap:has(input:focus-visible) {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
@@ -615,6 +817,80 @@
 .gift-friend-note {
     color: var(--text-muted);
     font-size: calc(13px * var(--font-scale, 1));
+}
+
+/* Игра есть в списке желаемого друга: такие друзья стоят первыми. Сердце акцентное, текст —
+   обычный второстепенный (акцентный на карточке при наведении не держит контраст 4.5:1) */
+.gift-friend-wants {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+.gift-friend-wants .heart-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--accent-text);
+    fill: currentColor;
+}
+
+/* Упаковка подарка: четыре коробочки в ряд. У выбранной и под курсором крышка чуть приподнята */
+.gift-wraps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: var(--padding-sm2);
+}
+
+.gift-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px 6px;
+    background: var(--bg-card);
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.gift-wrap:hover {
+    background: var(--bg-card-hover);
+}
+
+.gift-wrap-box {
+    width: 38px;
+    height: 38px;
+    overflow: visible;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.4));
+}
+
+.gift-wrap-lid {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    transition: transform 0.3s ease-out;
+}
+
+.gift-wrap:hover .gift-wrap-lid,
+.gift-wrap:has(input:checked) .gift-wrap-lid {
+    transform: translateY(-2.5px) rotate(-5deg);
+}
+
+.gift-wrap-name {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: calc(12px * var(--font-scale, 1));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gift-wrap:has(input:checked) .gift-wrap-name {
+    color: var(--text-primary);
 }
 
 .gift-dialog textarea {

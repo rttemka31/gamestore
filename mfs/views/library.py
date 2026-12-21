@@ -131,7 +131,7 @@ def wishlist_toggle(request, game_id):
     if not request.user.is_authenticated:
         return JsonResponse({'status': 'login_required'}, status=401)
 
-    game = get_object_or_404(Game, pk=game_id)
+    game = get_object_or_404(Game.objects, pk=game_id)
     wishlist, _ = Wishlist.objects.get_or_create(user=request.user)
     in_wishlist = not wishlist.games.filter(pk=game.pk).exists()
     if in_wishlist:

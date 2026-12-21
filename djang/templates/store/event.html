@@ -1,8 +1,8 @@
 {% extends 'base.html' %}
 {% load static store_extras %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/gift-hunt.css' %}?v=6">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/gift-hunt.css' %}">{% endblock %}
 {# Переключатели наград выглядят так же, как в настройках #}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/settings.css' %}?v=31">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/settings.css' %}">{% endblock %}
 
 {% block title %}GameStore ➜ Охота за подарками{% endblock %}
 
@@ -119,11 +119,11 @@
                         <div class="gh-reveal">
                             {% if reward.code == 'bg' or reward.code == 'snow' %}
                                 <div class="gh-mini-profile{% if reward.code == 'bg' %} is-frost{% endif %}">
-                                    <div class="gh-mini-banner"{% if user.profile.banner %} style="background-image: url('{{ user.profile.banner.url }}')"{% endif %}>
+                                    <div class="gh-mini-banner"{% if user.profile.banner %} style="background-image: url('{{ user.profile.banner|thumb:'640' }}')"{% endif %}>
                                         {% if reward.code == 'snow' %}<span class="gh-snowfall"></span><span class="gh-snowfall is-far"></span>{% endif %}
                                     </div>
                                     <div class="gh-mini-body">
-                                        <span class="gh-mini-avatar">{% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ letter }}{% endif %}</span>
+                                        <span class="gh-mini-avatar">{% if user.profile.avatar %}<img src="{{ user.profile.avatar|thumb:'96x96' }}" alt="">{% else %}{{ letter }}{% endif %}</span>
                                         <span class="gh-mini-name">{{ user.username }}</span>
                                     </div>
                                 </div>
@@ -134,7 +134,7 @@
                                 </div>
                             {% elif reward.code == 'frame' %}
                                 <div class="gh-frame-preview">
-                                    <span class="gh-frame-avatar has-winter-frame">{% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ letter }}{% endif %}</span>
+                                    <span class="gh-frame-avatar has-winter-frame">{% if user.profile.avatar %}<img src="{{ user.profile.avatar|thumb:'192x192' }}" alt="">{% else %}{{ letter }}{% endif %}</span>
                                     <span class="gh-frame-badge">{% include 'store/_icon.html' with name='gift' %} {{ badge_title }}</span>
                                 </div>
                             {% endif %}
@@ -244,33 +244,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-// Распаковка награды: обёртка улетает, под ней — сама награда. Без JS форма просто отправится.
-// Открыть можно и нажатием на обёртку, и кнопкой «Открыть подарок» под ней (она привязана к форме через form=…)
-document.querySelectorAll('[data-reward] .gh-wrap').forEach(form => form.addEventListener('submit', async e => {
-    e.preventDefault();
-    const card = form.closest('[data-reward]');
-    const buttons = [...form.elements].filter(el => el.type === 'submit');
-    if (buttons.some(b => b.disabled)) return;
-    buttons.forEach(b => { b.disabled = true; });
-    const data = await window.gsPost(form.action, new FormData(form));
-    if (data.status !== 'success') {
-        buttons.forEach(b => { b.disabled = false; });
-        window.gsToast(data.message || 'Не удалось открыть подарок');
-        return;
-    }
-    card.classList.add('is-opening');
-    const done = () => {
-        if (!form.isConnected) return;
-        form.remove();
-        card.classList.remove('is-opening');
-        card.classList.replace('is-ready', 'is-opened');
-        card.querySelector('.gh-info-ready').hidden = true;
-        card.querySelector('.gh-info-opened').hidden = false;
-    };
-    // animationend всплывает и от банта — ждём именно обёртку
-    form.addEventListener('animationend', e => e.target === form && done());
-    setTimeout(done, 900); // если анимации выключены, animationend не придёт
-}));
-</script>
+<script src="{% static 'js/pages/event.js' %}"></script>
 {% endblock %}

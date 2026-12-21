@@ -137,7 +137,7 @@
     color: var(--text-secondary);
     background: var(--bg-card);
     border: 2px solid var(--border);
-    font-size: 12px;
+    font-size: calc(12px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
 }
 
@@ -343,7 +343,7 @@
     background-image: radial-gradient(circle 6px at 12px 50%, rgb(0 0 0 / 22%) 0 5.5px, transparent 6px);
     font-family: var(--font-display);
     white-space: nowrap;
-    font-size: 15px;
+    font-size: calc(15px * var(--font-scale, 1));
     line-height: 1;
     clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
     -webkit-mask: radial-gradient(circle 3.5px at 12px 50%, transparent 92%, #000);
@@ -526,7 +526,7 @@
     overflow: hidden;
     color: var(--text-primary);
     font-family: var(--font-display);
-    font-size: 14px;
+    font-size: calc(14px * var(--font-scale, 1));
     white-space: nowrap;
     text-overflow: ellipsis;
 }
@@ -630,7 +630,7 @@
     color: var(--winter-frame);
     background: color-mix(in srgb, var(--winter-frame-deep) 22%, transparent);
     font-weight: var(--text-semibold);
-    font-size: 13px;
+    font-size: calc(13px * var(--font-scale, 1));
     white-space: nowrap; /* в узкой карточке значок переносился на две строки и становился «таблеткой» */
 }
 

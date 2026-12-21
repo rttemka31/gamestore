@@ -3,9 +3,12 @@
 urls.py и handler404 обращаются к ним как views.<имя>, поэтому все публичные представления
 реэкспортируются отсюда.
 """
-from .store import custom_page_not_found, home, catalog, game_detail, news, news_detail, news_like, game_search_ajax
+from .store import (
+    custom_page_not_found, home, catalog, game_detail, news, news_detail, news_like, game_search_ajax, site_link,
+)
 from .cart import (
     remove_from_cart, add_to_cart, cart_detail, checkout, gift_game, gift_cancel, gifts_seen, gift_coupon_toggle,
+    purchase_history,
 )
 from .event import gift_hunt, gift_hunt_collect, gift_hunt_open, gift_hunt_settings
 from .library import (
@@ -30,6 +33,7 @@ __all__ = [
     'news_detail',
     'news_like',
     'game_search_ajax',
+    'site_link',
     'remove_from_cart',
     'add_to_cart',
     'cart_detail',
@@ -68,6 +72,7 @@ __all__ = [
     'gift_game',
     'gift_cancel',
     'gifts_seen',
+    'purchase_history',
     'user_block',
     'user_unblock',
     'friend_nickname',

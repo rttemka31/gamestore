@@ -6,6 +6,34 @@
 */
 
 /* =========================
+   Поля и кнопка формы входа
+========================= */
+
+.form-group input {
+    background: var(--bg-secondary);
+    border: 2px solid var(--border-accent);
+    border-radius: var(--radius-sm);
+    padding: 9px 14px;
+    color: var(--text-primary);
+    font-size: calc(14px * var(--font-scale, 1));
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-submit {
+    width: 100%;
+}
+
+@keyframes auth-showcase-scroll {
+    from { transform: translateY(0); }
+    to { transform: translateY(calc(-100% / 3)); }
+}
+
+html[data-motion="reduced"] .auth-showcase-track {
+    animation: none !important;
+}
+
+/* =========================
    SECTIONS & GRID
 ========================= */
 
@@ -18,7 +46,7 @@
     color: var(--accent-text);
     text-decoration: none;
     font-size: calc(16px * var(--font-scale, 1));
-    transition: 0.2s;
+    transition: color 0.2s;
     font-weight: var(--text-semibold);
     padding: var(--padding-sm);
     align-items: center;
@@ -26,7 +54,7 @@
 }
 
 .section-header-2 a:hover {
-    color: white;
+    color: var(--text-primary);
 }
 
 /* =========================
@@ -53,7 +81,7 @@
 .auth-box h2 {
     margin-top: 0;
     margin-bottom: 30px;
-    color: white;
+    color: var(--text-primary);
     text-align: center;
     font-size: calc(32px * var(--font-scale, 1));
     font-family: var(--font-display);
@@ -256,10 +284,11 @@
     font-size: calc(14px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     text-decoration: none;
+    transition: color 0.2s;
 }
 
-.auth-forgot:hover {
-    text-decoration: underline;
+.auth-forgot:hover { /* как остальные ссылки на сайте: без подчёркивания, светлеет */
+    color: var(--text-primary);
 }
 
 .auth-text {

@@ -1,4 +1,4 @@
-{% load store_extras %}
+{% load static store_extras %}
 <!-- Окно «Вам подарили игру»: появляется на любой странице, пока получатель не закроет его -->
 <dialog class="gift-popup" id="giftPopup" aria-labelledby="giftPopupTitle" data-seen-url="{% url 'mfs:gifts_seen' %}" tabindex="-1">
     <div class="gift-popup-icon" aria-hidden="true">
@@ -13,9 +13,21 @@
                     <a href="{% url 'mfs:library' %}?active={{ gift.game_id }}" class="gift-popup-cover-link" aria-label="Открыть «{{ gift.game.title }}» в библиотеке">
                         <img src="{{ gift.game.cover|thumb:'480x240' }}" alt="" class="gift-popup-cover">
                     </a>
+                    <!-- Обложка приходит завёрнутой в бумагу, которую выбрал даритель: получатель сам нажимает
+                         на подарок, и бумага расходится. При «Уменьшить анимацию» обёртки нет -->
+                    <button type="button" class="gift-unwrap" data-look="{{ gift.wrap }}" aria-label="Открыть подарок">
+                        <span class="gift-unwrap-half is-left"></span>
+                        <span class="gift-unwrap-half is-right"></span>
+                        <svg class="gift-unwrap-bow" viewBox="11 3 26 14" aria-hidden="true">
+                            <path d="M24 13c-3-6-11-8-11-2.5 0 3 5 3.5 11 2.5Zm0 0c3-6 11-8 11-2.5 0 3-5 3.5-11 2.5Z" fill="var(--look-ribbon)"/>
+                            <path d="M24 13c-3-6-11-8-11-2.5 0 3 5 3.5 11 2.5Zm0 0c3-6 11-8 11-2.5 0 3-5 3.5-11 2.5Z" fill="none" stroke="#000" stroke-opacity=".18" stroke-width=".6"/>
+                            <circle cx="24" cy="12.6" r="2.3" fill="var(--look-ribbon-dark)"/>
+                        </svg>
+                    </button>
                 {% endif %}
                 <div class="gift-popup-info">
                     <span class="gift-popup-game">{{ gift.game.title }}</span>
+                    {% if gift.game.cover %}<span class="gift-popup-hint">Нажмите на подарок, чтобы открыть</span>{% endif %}
                     <span class="gift-popup-from">Подарок от {% if gift.sender %}<a href="{% url 'mfs:user_profile' gift.sender.username %}" class="detail-author-link">{{ gift.sender.username }}</a>{% else %}удалённого пользователя{% endif %}</span>
                     {% if gift.message %}<p class="gift-popup-message">«{{ gift.message }}»</p>{% endif %}
                 </div>
@@ -28,27 +40,4 @@
         <a href="{% url 'mfs:library' %}?active={{ gifts.0.game_id }}" class="buy-button">Открыть в библиотеке</a>
     </div>
 </dialog>
-<script>
-    (() => {
-        const popup = document.getElementById('giftPopup');
-        if (!popup || !popup.showModal) return;
-        let sent = false;
-        // Подарок отмечается просмотренным, когда окно закрыли любым способом или перешли в библиотеку
-        const markSeen = () => {
-            if (sent) return;
-            sent = true;
-            const body = new FormData();
-            popup.querySelectorAll('[data-gift-id]').forEach(item => body.append('ids', item.dataset.giftId));
-            fetch(popup.dataset.seenUrl, {
-                method: 'POST', body, keepalive: true,
-                headers: {'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content},
-            });
-        };
-        popup.addEventListener('close', markSeen);
-        popup.querySelectorAll('a').forEach(link => link.addEventListener('click', markSeen));
-        popup.querySelector('[data-gift-popup-close]').addEventListener('click', () => popup.close());
-        popup.addEventListener('click', e => { if (e.target === popup) popup.close(); });
-        popup.showModal();
-        popup.focus();  // иначе фокус встаёт на ник дарителя и вокруг него рисуется рамка
-    })();
-</script>
+<script src="{% static 'js/gift-popup.js' %}"></script>

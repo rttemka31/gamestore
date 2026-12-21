@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.db import models, transaction
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
@@ -66,7 +67,9 @@ class BaseMediaProduct(models.Model):
         help_text="Трейлер будет размыт, пока посетитель сам не нажмёт «Показать».",
     )
     price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Цена")
-    discount = models.IntegerField(default=0, verbose_name="Скидка (%)")
+    discount = models.IntegerField(
+        default=0, verbose_name="Скидка (%)", validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
     discount_until = models.DateTimeField(
         null=True, blank=True, verbose_name="Скидка до",
         help_text="Пусто — скидка без срока. Когда срок пройдёт, скидка снимется сама.",
@@ -85,6 +88,12 @@ class BaseMediaProduct(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class PublishedGameManager(models.Manager):
+    """Игры, которые видны на сайте, — без черновиков."""
+    def get_queryset(self):
+        return super().get_queryset().filter(is_published=True)
 
 
 class Game(BaseMediaProduct):
@@ -106,24 +115,36 @@ class Game(BaseMediaProduct):
     collections = models.ManyToManyField(Collection, related_name='game_products', verbose_name="Подборки", blank=True)
     is_game_of_the_week = models.BooleanField(default=False, verbose_name="Игра недели")
     is_not_on_steam = models.BooleanField(default=False, verbose_name="Нет в Steam")
+    is_published = models.BooleanField(
+        default=True, verbose_name="Опубликована",
+        help_text="Без галочки игра — черновик: на сайте её не видно (кроме администраторов), купить её нельзя.",
+    )
     size_gb = models.DecimalField(
         max_digits=6, decimal_places=1, blank=True, null=True,
         validators=[MinValueValidator(Decimal('0.1'))],
         verbose_name="Размер игры (ГБ)",
     )
 
-    # ИСПРАВЛЕНО: Заменено User на settings.AUTH_USER_MODEL
     owners = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='purchased_games', blank=True)
+
+    # Основной менеджер — все игры: им пользуются админка и связи (библиотека, желаемое), поэтому купленная
+    # игра не пропадает из библиотеки, даже если её вернули в черновики. Витрина берёт Game.objects
+    all_objects = models.Manager()
+    objects = PublishedGameManager()
 
     class Meta:
         verbose_name = "Игра"
         verbose_name_plural = "Игры"
+        default_manager_name = 'all_objects'
+
+    def get_absolute_url(self):
+        return reverse('mfs:game_detail', args=[self.pk])
 
     @property
     def get_icon_url(self):
         if self.icon and hasattr(self.icon, 'url'):
             return self.icon.url
-        return '/media/default_icon.png'
+        return static('img/default-game-icon.svg')  # геймпад на сером фоне: у игры нет своей иконки
 
     @property
     def get_cover_url(self):
@@ -142,6 +163,10 @@ class Screenshot(models.Model):
         verbose_name="Неприятный контент",
     )
 
+    class Meta:
+        verbose_name = "Скриншот"
+        verbose_name_plural = "Скриншоты"
+
     def __str__(self):
         return f"Скриншот для {self.game.title}"
 
@@ -157,23 +182,7 @@ def expire_discounts(now=None):
     сортировка и фильтр по цене в каталоге считают цену запросом по полю discount."""
     now = now or timezone.now()
     for model in (Game, Dlc):
-        model.objects.filter(discount_until__lte=now).update(discount=0, discount_until=None)
-
-
-class ScheduledTasksMiddleware:
-    """Не чаще раза в минуту снимает истёкшие скидки и вручает подарки, время которых пришло.
-    Так не тратится запрос на каждую страницу, а отдельный планировщик не нужен."""
-    CACHE_KEY = 'scheduled-tasks-checked'
-
-    def __init__(self, get_response):
-        self.get_response = get_response
-
-    def __call__(self, request):
-        from django.core.cache import cache
-        if cache.add(self.CACHE_KEY, True, 60):
-            expire_discounts()
-            deliver_due_gifts()
-        return self.get_response(request)
+        model._default_manager.filter(discount_until__lte=now).update(discount=0, discount_until=None)  # и у черновиков
 
 
 # 3. ПРОФИЛЬ И СИГНАЛЫ
@@ -201,7 +210,7 @@ class Profile(models.Model):
     birth_date = models.DateField(blank=True, null=True)
 
     banner = models.ImageField(upload_to=banner_upload_to, blank=True, null=True)
-    accent_color = models.CharField(max_length=7, default='#6865f2')
+    accent_color = models.CharField(max_length=7, default='#625ff0')
     disable_blur = models.BooleanField(default=False)
     hide_stats = models.BooleanField(default=False)
 
@@ -280,6 +289,8 @@ class Review(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        verbose_name = "Отзыв"
+        verbose_name_plural = "Отзывы"
         constraints = [
             models.UniqueConstraint(fields=['user', 'game'], name='one_review_per_user_game'),
         ]
@@ -438,6 +449,14 @@ class UserLibrary(models.Model):
 
 class Gift(models.Model):
     """Игра, подаренная другу: получатель видит в библиотеке, от кого она."""
+
+    class Wrap(models.TextChoices):
+        # Подарочная бумага — те же расцветки, что у коробочек новогоднего ивента ([data-look] в style.css)
+        ICE = 'ice', 'Ледяная'
+        CANDY = 'candy', 'Карамельная'
+        PINE = 'pine', 'Ёлочная'
+        STAR = 'star', 'Звёздная'
+
     # SET_NULL: удаление аккаунта дарителя не должно стирать запись о подарке у получателя
     sender = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -455,6 +474,8 @@ class Gift(models.Model):
     deliver_at = models.DateTimeField(null=True, blank=True, verbose_name="Вручить")
     delivered = models.BooleanField(default=True, verbose_name="Вручён")
     price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Цена")
+    # В какую бумагу завёрнут: получатель распаковывает подарок в окне «Вам подарили игру»
+    wrap = models.CharField(max_length=10, choices=Wrap.choices, default=Wrap.CANDY, verbose_name="Упаковка")
 
     class Meta:
         verbose_name = 'Подарок'

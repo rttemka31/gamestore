@@ -1,30 +1,13 @@
-"""
-URL configuration for djang project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.0/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
+"""Корневые адреса: админка, вход через соцсети (allauth) и сам магазин (mfs/urls.py)."""
 
 import re
 
 from allauth.socialaccount import providers
-from django.contrib import admin
-from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.conf import settings
+from django.contrib import admin
+from django.urls import include, path, re_path
 from django.views.static import serve
-from django.urls import re_path
 
 from mfs import views
 
@@ -43,13 +26,11 @@ urlpatterns = [
     path('', include('mfs.urls')),
 ]
 
+# Загруженные картинки (media/). static() работает только при DEBUG, поэтому при публичном запуске
+# их отдаёт serve: отдельного веб-сервера для media нет
 if settings.DEBUG:
-    urlpatterns += static(
-        settings.MEDIA_URL,
-        document_root=settings.MEDIA_ROOT
-    )
-
-if not settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+else:
     urlpatterns += [
         re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
     ]

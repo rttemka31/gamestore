@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .. import gift_hunt as hunt_rules
-from ..models import GiftHunt, Profile, UserLibrary
+from ..models import Game, GiftHunt, Profile, UserLibrary
 from .base import StoreTestCase
 
 NOW = timezone.now()
@@ -125,6 +125,7 @@ class GiftHuntTests(StoreTestCase):
         self.assertContains(response, 'has-winter-frame')
         self.assertContains(response, 'has-winter-bg')
         self.assertContains(response, 'data-profile-snow')
+        self.assertContains(response, 'data-profile-snow-toggle')  # кнопка «Выключить снег» на баннере
 
         # Рамку и фон можно снять на странице ивента, значок остаётся
         self.client.post(reverse('mfs:gift_hunt_settings'), {'snow': 'on'})
@@ -172,12 +173,41 @@ class GiftHuntTests(StoreTestCase):
         response = self.client.get(reverse('mfs:cart_detail'))
         self.assertEqual(response.context['coupon_game'], self.game2)
         self.assertEqual(response.context['total_price'], Decimal('290.00'))  # 350 − 60
+        # Стоимость — полная цена, скидка игры и купон вычитаются из неё: 400 − 50 − 60 = 290
+        self.assertEqual(response.context['full_price'], Decimal('400'))
+        self.assertEqual(response.context['total_discount'], Decimal('50'))
 
         self.client.post(reverse('mfs:checkout'))
         self.assertEqual(UserLibrary.objects.get(user=self.user, game=self.game2).price_paid, Decimal('240.00'))
         self.assertEqual(UserLibrary.objects.get(user=self.user, game=self.game).price_paid, Decimal('50.00'))
         self.assertIsNotNone(GiftHunt.objects.get(user=self.user).coupon_used_at)
         self.assertFalse(hunt_rules.coupon_available(self.user))
+
+    def test_coupon_without_paid_games_shows_error(self):
+        self.client.get(reverse('mfs:index'))
+        GiftHunt.objects.filter(user=self.user).update(found_count=10)
+        free = Game.objects.create(author=self.other, title='Free', price=Decimal('0'))
+        self.ajax_add(free)
+        response = self.client.post(reverse('mfs:gift_coupon_toggle'), follow=True)
+        self.assertContains(response, 'Купон действует только на платные игры')
+        self.assertFalse(self.client.session.get('gift_coupon'))
+        self.assertFalse(response.context['coupon_applied'])
+
+        # Платную игру добавили — купон включается с первого нажатия
+        self.ajax_add(self.game2)
+        response = self.client.post(reverse('mfs:gift_coupon_toggle'), follow=True)
+        self.assertEqual(response.context['coupon_game'], self.game2)
+
+    def test_coupon_after_removing_paid_game_explains_instead_of_silently_switching_off(self):
+        self.client.get(reverse('mfs:index'))
+        GiftHunt.objects.filter(user=self.user).update(found_count=10)
+        self.ajax_add(self.game2)
+        self.client.post(reverse('mfs:gift_coupon_toggle'))
+        self.client.post(reverse('mfs:remove_from_cart', args=[self.game2.pk]))
+        self.ajax_add(Game.objects.create(author=self.other, title='Free', price=Decimal('0')))
+        # Купон в корзине не виден, хотя флаг в сессии остался: «Применить» объясняет, почему нельзя
+        response = self.client.post(reverse('mfs:gift_coupon_toggle'), follow=True)
+        self.assertContains(response, 'Купон действует только на платные игры')
 
     def test_coupon_needs_ten_gifts(self):
         self.client.get(reverse('mfs:index'))

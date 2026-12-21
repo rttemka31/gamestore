@@ -28,14 +28,18 @@
     --text-secondary: #bcc9d6;
     --text-muted: #949fab; /* не темнее: иначе мелкий серый текст на карточках не проходит контраст 4.5:1 */
 
-    /* Один фиолетовый на весь сайт — для логотипа, кнопок, ссылок и меток.
-       Подобран посередине: белый текст на кнопках и фиолетовый текст на карточках читаются одинаково (~3.8:1) */
-    --accent: #6c71fd;
-    /* Цвет надписей акцентом. По умолчанию это тот же --accent; поднимается только яркость
-       слишком тёмных акцентов, которые пользователь выбрал сам, — оттенок при этом не меняется.
+    /* Один фиолетовый на весь сайт — для логотипа, кнопок, ссылок и меток. Такой же цвет по умолчанию
+       у профиля (Profile.accent_color). Белый текст на нём — 4.76:1 */
+    --accent: #625ff0;
+    /* Цвет надписей акцентом: тот же оттенок, но не темнее OKLCH-яркости 0.68 — так фиолетовый текст
+       на карточках держит контраст 4.5:1 (у своих тёмных акцентов яркость тоже поднимается).
        Первая строка — для старых браузеров без относительного синтаксиса цвета */
     --accent-text: var(--accent);
-    --accent-text: oklch(from var(--accent) max(l, 0.62) c h);
+    --accent-text: oklch(from var(--accent) max(l, 0.68) c h);
+    /* Цвет текста на акцентном фоне (кнопки, значки, метки). Выбирается сам по яркости акцента —
+       и для цвета, который пользователь выбрал в настройках: на тёмном акценте белый, на светлом
+       почти чёрный (см. @supports ниже). Темы задают его сами */
+    --on-accent: var(--text-primary);
     --success: #22c55e;
     --danger: #c7312a;
     --rating: #f5b301;   /* звёзды оценок */
@@ -111,6 +115,19 @@
     --transition: 0.2s ease;
 }
 
+/* Текст на акцентном фоне: белый, если акцент тёмный, и чёрный, если светлый. Решает яркость Y
+   (канал y в XYZ): белый текст даёт контраст 4.5:1 при Y ≤ 0.183, чёрный — при Y ≥ 0.175; на пороге 0.179
+   оба дают 4.58:1, так что любой акцент держит контраст. clamp(…) превращает «Y меньше порога» в 1 (белый),
+   «больше» — в 0 (чёрный) */
+@supports (color: color(from red xyz-d65 x y z)) {
+    :root {
+        --on-accent: color(from var(--accent) xyz-d65
+            calc(0.9505 * clamp(0, (0.179 - y) * 100000, 1))
+            clamp(0, (0.179 - y) * 100000, 1)
+            calc(1.089 * clamp(0, (0.179 - y) * 100000, 1)));
+    }
+}
+
 html[data-font="0"]   { --font-scale: 0.9; }
 html[data-font="2"]   { --font-scale: 1.1; }
 html[data-radius="0"] { --radius-scale: 0.5; }
@@ -118,7 +135,7 @@ html[data-radius="2"] { --radius-scale: 1.5; }
 
 ::selection {
     background: var(--accent);
-    color: var(--text-primary);
+    color: var(--on-accent);
 }
 
 * {
@@ -226,7 +243,7 @@ textarea {
     text-decoration: none;
     font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-normal);
-    transition: 0.2s;
+    transition: color 0.2s;
 }
 
 .nav-link:hover,
@@ -305,7 +322,7 @@ textarea {
     box-shadow: var(--shadow-md);
     margin-bottom: var(--section-gap);
     border: none;
-    transition: 0.2s;
+    transition: background 0.2s, filter 0.2s;
 }
 
 .featured::after {
@@ -376,11 +393,11 @@ textarea {
     text-decoration: none;
     font-weight: var(--text-semibold);
     font-size: calc(16px * var(--font-scale, 1));
-    transition: 0.2s;
+    transition: color 0.2s;
 }
 
 .section-header a:hover {
-    color: white;
+    color: var(--text-primary);
 }
 
 .games-grid {
@@ -474,7 +491,7 @@ a.game-card:hover::after {
 
 .game-info h3 {
     margin: 0 0 8px;
-    color: white;
+    color: var(--text-primary);
     font-size: calc(18px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
 }
@@ -562,20 +579,6 @@ a.game-card:hover::after {
     color: var(--text-primary);
 }
 
-/* «Игра недели» на странице игры — в цвет звёзд, ссылка ведёт на главную, где эта игра первая */
-.badge-featured {
-    background: color-mix(in srgb, var(--rating) 14%, var(--bg-primary));
-    border-color: color-mix(in srgb, var(--rating) 60%, transparent);
-    color: var(--text-primary);
-    text-decoration: none;
-    transition: border-color 0.2s, background-color 0.2s;
-}
-
-.badge-featured:hover {
-    background: color-mix(in srgb, var(--rating) 24%, var(--bg-primary));
-    border-color: var(--rating);
-}
-
 /* =========================
    GAME DETAIL PAGE
 ========================= */
@@ -591,14 +594,6 @@ a.game-card:hover::after {
 
 .detail-author-link:hover {
     color: var(--text-primary);
-}
-
-.detail-section h2 {
-    color: white;
-    font-size: calc(24px * var(--font-scale, 1));
-    margin-bottom: var(--title-gap);
-    font-family: var(--font-display);
-    font-weight: var(--text-normal);
 }
 
 /* =========================
@@ -697,35 +692,6 @@ a.game-card:hover::after {
 }
 
 /* =========================
-   AUTORIZATION
-========================= */
-
-.form-group input {
-    background: var(--bg-secondary);
-    border: 2px solid var(--border-accent);
-    border-radius: var(--radius-sm);
-    padding: 9px 14px;
-    color: var(--text-primary);
-    font-size: calc(14px * var(--font-scale, 1));
-    outline: none;
-    transition: 0.2s;
-}
-
-.auth-submit {
-    width: 100%;
-    margin-top: 10px;
-}
-
-@keyframes auth-showcase-scroll {
-    from { transform: translateY(0); }
-    to { transform: translateY(calc(-100% / 3)); }
-}
-
-html[data-motion="reduced"] .auth-showcase-track {
-    animation: none !important;
-}
-
-/* =========================
    GALLERY
 ========================= */
 
@@ -738,7 +704,7 @@ html[data-motion="reduced"] .auth-showcase-track {
     flex-shrink: 0;
     box-sizing: border-box; /* Чтобы рамка не раздувала размер миниатюры */
     border: 2px solid transparent; /* Заранее резервируем место под рамку */
-    transition: all var(--transition);
+    transition: border-color var(--transition), border-width var(--transition), box-shadow var(--transition);
 }
 
 .thumb.active {
@@ -1051,7 +1017,7 @@ html[data-motion="reduced"] .auth-showcase-track {
     border: 2px solid var(--border);
     border-radius: var(--radius-sm);
     overflow: hidden; /* Аккуратно срезает углы у инпута и кнопки */
-    transition: 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .search-box:hover {
@@ -1067,7 +1033,7 @@ html[data-motion="reduced"] .auth-showcase-track {
     border: none;
     outline: none;
     padding: var(--padding-sm);
-    color: white;
+    color: var(--text-primary);
     background: transparent;
     font-size: calc(14px * var(--font-scale, 1));
 }
@@ -1086,7 +1052,7 @@ html[data-motion="reduced"] .auth-showcase-track {
 
 .cart-badge {
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     font-family: var(--font-display);
     font-size: calc(14px * var(--font-scale, 1));
     padding: 2px 10px;
@@ -1123,9 +1089,9 @@ html[data-motion="reduced"] .auth-showcase-track {
 .search-box button {
     border: none;
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     cursor: pointer;
-    transition: 0.2s;
+    transition: background-color 0.2s, color 0.2s, filter 0.2s;
 }
 
 /* Кнопка лупы — плашка внутри поля, а не край поля */
@@ -1173,7 +1139,7 @@ html[data-motion="reduced"] .auth-showcase-track {
     border: 2px solid transparent;
     border-radius: var(--radius-sm);
     background: var(--accent);
-    color: var(--text-primary);
+    color: var(--on-accent);
     font-family: inherit;
     font-size: calc(16px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
@@ -1208,6 +1174,7 @@ html[data-motion="reduced"] .auth-showcase-track {
 .install-btn,
 .stop-button {
     background: var(--bg-card-hover);
+    color: var(--text-primary);
 }
 
 /* Опасные: обводка, а при наведении — красноватая заливка (так же ведёт себя «Выйти из игры») */
@@ -1237,7 +1204,8 @@ html[data-motion="reduced"] .auth-showcase-track {
    Лайки и «Полезно / Не полезно» (.count-toggle, .vote-btn) — переключатели со своим видом, их это не касается.
    Цвет кольца — переменная --ring у каждого вида кнопок: акцентные, нейтральные, опасные. */
 :where(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
-       .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn, .avatar-remove) {
+       .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn, .avatar-remove,
+       .profile-snow-toggle) {
     position: relative; /* для блика; у кнопок с position: absolute остаётся их позиционирование */
     /* Кольцо есть всегда, но прозрачное и прижатое к кнопке: так при наведении
        плавно меняются только цвет и отступ */
@@ -1250,7 +1218,7 @@ html[data-motion="reduced"] .auth-showcase-track {
 
 /* Нейтральные: серые кнопки и кнопки-значки поверх картинок */
 :where(.btn-secondary, .install-btn, .btn-muted, .buy-button.in-cart, .settings-btn, .wishlist-btn,
-       .lightbox-btn, .friend-menu-toggle) {
+       .lightbox-btn, .friend-menu-toggle, .profile-snow-toggle) {
     --ring: color-mix(in srgb, var(--text-primary) 16%, transparent);
     --ring-pressed: color-mix(in srgb, var(--text-primary) 32%, transparent);
 }
@@ -1271,7 +1239,7 @@ html[data-motion="reduced"] .auth-showcase-track {
    кромку стекла в Liquid Glass) */
 :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
     .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
-    .avatar-remove)::after {
+    .avatar-remove, .profile-snow-toggle)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -1286,14 +1254,14 @@ html[data-motion="reduced"] .auth-showcase-track {
 @media (hover: hover) {
     :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
         .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
-        .avatar-remove):hover:not(:disabled, :focus-visible) {
+        .avatar-remove, .profile-snow-toggle):hover:not(:disabled, :focus-visible) {
         outline-color: var(--ring);
         outline-offset: var(--btn-ring-gap);
     }
 
     :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
         .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
-        .avatar-remove):hover:not(:disabled)::after {
+        .avatar-remove, .profile-snow-toggle):hover:not(:disabled)::after {
         background-position: 0 0; /* полоса уезжает за правый край */
         transition: background-position var(--btn-shine-time) cubic-bezier(0.4, 0, 0.2, 1);
     }
@@ -1301,7 +1269,7 @@ html[data-motion="reduced"] .auth-showcase-track {
 
 :is(.buy-button, .checkout-button, .play-button, .stop-button, .install-btn, .btn-primary, .btn-secondary,
     .btn-danger, .btn-add-rec, .friend-add-btn, .settings-btn, .wishlist-btn, .lightbox-btn,
-    .avatar-remove):active:not(:disabled) {
+    .avatar-remove, .profile-snow-toggle):active:not(:disabled) {
     outline-color: var(--ring-pressed);
     outline-offset: 1px;
     transform: translateY(1px);
@@ -1352,12 +1320,6 @@ html[data-motion="reduced"] .auth-showcase-track {
    NEWS
 ========================= */
 
-.news-container {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 20px 50px;
-}
-
 .news-card {
     position: relative; /* 1. Фиксируем ::after внутри карточки */
     background: var(--bg-secondary);
@@ -1406,39 +1368,6 @@ html[data-motion="reduced"] .auth-showcase-track {
     color: var(--text-primary);
 }
 
-.filter-select {
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-
-    background: var(--bg-secondary);
-    border: 2px solid var(--border); /* рамка как у поля поиска рядом */
-    border-radius: var(--radius-sm);
-    padding: 9px 14px;
-    color: var(--text-primary);
-    font-size: calc(14px * var(--font-scale, 1));
-    outline: none;
-    transition: 0.2s;
-    margin: 0;
-}
-
-.filter-select::-ms-expand {
-    display: none;
-}
-
-.filter-select:hover {
-    border-color: var(--border-accent);
-}
-
-.filter-select:focus {
-    border-color: var(--accent);
-}
-
-.filter-select option {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-}
-
 .news-date {
     margin-top: 0px;
     color: var(--text-muted);
@@ -1483,7 +1412,7 @@ html[data-motion="reduced"] .auth-showcase-track {
     position: relative; /* Чтобы absolute оверлея позиционировался относительно аватара */
     justify-content: center;
     background: var(--accent);
-    font-size: 64px;
+    font-size: calc(64px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     color: var(--text-primary);
     background: var(--bg-surface);
@@ -1526,12 +1455,6 @@ html[data-motion="reduced"] .auth-showcase-track {
 
 .profile-info {
     flex: 1;
-}
-.profile-info .profile-title {
-    margin: 0 0 var(--space-2);
-    font-size: calc(24px * var(--font-scale, 1));
-    font-family: var(--font-display);
-    font-weight: var(--text-normal);
 }
 .profile-status {
     margin: 0 0 var(--space-2);
@@ -1620,29 +1543,6 @@ body.no-blur * {
     -webkit-backdrop-filter: none !important;
 }
 
-.color-presets {
-    display: flex;
-    gap: var(--padding-sm2);
-    margin-top: var(--padding-sm);
-}
-
-.color-dot {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    border: 3px solid transparent;
-    cursor: pointer;
-    transition: transform 0.2s, border-color 0.2s;
-}
-
-.color-dot:hover {
-    transform: scale(1.2);
-}
-
-.color-dot.active {
-    border-color: var(--text-primary);
-}
-
 .banner-crop-modal {
     position: fixed;
     inset: 0;
@@ -1729,7 +1629,7 @@ body.no-blur * {
     width: 22.5px;
     height: 22.5px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--text-primary);
     border: 3px solid var(--accent);
     cursor: pointer;
 }
@@ -1739,7 +1639,7 @@ body.no-blur * {
     width: 22.5px;
     height: 22.5px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--text-primary);
     border: 3px solid var(--accent);
     cursor: pointer;
 }
@@ -1820,7 +1720,6 @@ body.no-blur * {
     opacity: 0.85;
 }
 
-
 /* =========================================================
    МОБИЛЬНАЯ ВЕРСИЯ (только классы из index.html)
    Вставьте В САМЫЙ КОНЕЦ style.css, чтобы правила
@@ -1854,7 +1753,7 @@ body.no-blur * {
     /* поиск на телефоне той же высоты 44px, что и на компьютере */
 
     .search-box input {
-        font-size: 16px; /* 16px — чтобы iOS не зумил страницу при фокусе */
+        font-size: max(16px, calc(16px * var(--font-scale, 1))); /* 16px — чтобы iOS не зумил страницу при фокусе */
     }
 
     /* ----- Игра недели ----- */
@@ -1864,11 +1763,11 @@ body.no-blur * {
 
     /* ----- Секции ----- */
     .section-header h2 {
-        font-size: 24px;
+        font-size: calc(24px * var(--font-scale, 1));
     }
 
     .section-header a {
-        font-size: 14px;
+        font-size: calc(14px * var(--font-scale, 1));
     }
 
     .game-image {
@@ -1876,7 +1775,7 @@ body.no-blur * {
     }
 
     .game-info h3 {
-        font-size: 18px;
+        font-size: calc(18px * var(--font-scale, 1));
     }
 
     .game-bottom {
@@ -1996,7 +1895,7 @@ body.no-blur * {
     font-size: calc(14px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     text-decoration: none;
-    transition: 0.2s;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .chip:hover {
@@ -2005,7 +1904,7 @@ body.no-blur * {
 }
 
 .chip.active {
-    color: var(--text-primary);
+    color: var(--on-accent);
     background: var(--accent);
     border-color: var(--accent);
 }
@@ -2026,11 +1925,6 @@ body.no-blur * {
     font-weight: var(--text-normal);
 }
 
-.catalog-count {
-    color: var(--text-muted);
-    font-size: calc(24px * var(--font-scale, 1));
-}
-
 .catalog-reset {
     margin-left: auto;
     color: var(--accent-text);
@@ -2040,16 +1934,6 @@ body.no-blur * {
 }
 
 .catalog-reset:hover {
-    color: var(--text-primary);
-}
-
-.catalog-hidden-note {
-    color: var(--text-muted);
-    font-size: calc(14px * var(--font-scale, 1));
-    text-decoration: none;
-}
-
-.catalog-hidden-note:hover {
     color: var(--text-primary);
 }
 
@@ -2178,32 +2062,6 @@ label:hover > .ui-check {
     color: var(--text-primary);
 }
 
-/* Жанры: первые 8 видны всегда (и все отмеченные), остальные — по кнопке «Ещё N» */
-.filter-group:not(.show-all) .filter-option-extra {
-    display: none;
-}
-
-.filter-more {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    padding: 8px 10px;
-    color: var(--accent-text);
-    background: none;
-    border: none;
-    border-radius: var(--radius-verysm);
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-
-.filter-more:hover {
-    background-color: var(--bg-card);
-}
-
 .filter-count {
     margin-left: auto;
     color: var(--text-muted);
@@ -2237,10 +2095,6 @@ label:hover > .ui-check {
     min-width: 0;
 }
 
-.catalog-main .games-grid {
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-}
-
 .catalog-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -2255,10 +2109,6 @@ label:hover > .ui-check {
     min-width: 0;
 }
 
-.catalog-toolbar .filter-select {
-    height: 44px; /* как поле поиска рядом */
-}
-
 @media (max-width: 900px) {
     .navbar {
         padding: 0 4%;
@@ -2270,11 +2120,11 @@ label:hover > .ui-check {
 
     .logo {
         margin-right: 5px;
-        font-size: 16px;
+        font-size: calc(16px * var(--font-scale, 1));
     }
 
     .nav-link {
-        font-size: 16px;
+        font-size: calc(16px * var(--font-scale, 1));
     }
 
     /* В одну колонку блок выше 375px: без снятия max-height описание и кнопка обрезались */
@@ -2559,12 +2409,18 @@ html[data-motion="reduced"] *::after {
     100% { transform: scale(1.5); opacity: 0; }
 }
 
-/* Новогодняя рамка аватарки — награда за все 25 подарков. Тень не обрезается overflow: hidden самой аватарки */
+/* Новогодняя рамка аватарки — награда за все 25 подарков. Тень не обрезается overflow: hidden самой аватарки.
+   Кольцо из тонких слоёв: от светлой ледяной кромки у аватарки цвет плавно густеет к краю,
+   края слоёв чуть размыты (без резких полос), снаружи — мягкое двойное свечение */
 .has-winter-frame {
     box-shadow:
-        0 0 0 3px var(--winter-frame),
-        0 0 0 5px var(--winter-frame-deep),
-        0 0 14px 5px color-mix(in srgb, var(--winter-frame) 45%, transparent);
+        0 0 0 1px var(--winter-frame),
+        0 0 0 2px color-mix(in srgb, var(--winter-frame) 85%, var(--winter-frame-deep)),
+        0 0 0.5px 3px color-mix(in srgb, var(--winter-frame) 62%, var(--winter-frame-deep)),
+        0 0 1px 4px color-mix(in srgb, var(--winter-frame) 35%, var(--winter-frame-deep)),
+        0 0 2px 5px color-mix(in srgb, var(--winter-frame-deep) 70%, transparent),
+        0 0 12px 6px color-mix(in srgb, var(--winter-frame-deep) 32%, transparent),
+        0 0 26px 9px color-mix(in srgb, var(--winter-frame) 12%, transparent);
 }
 
 @media (min-width: 1101px) and (max-width: 1500px) {
@@ -2817,19 +2673,6 @@ html[data-motion="reduced"] *::after {
 .wishlist-btn.active {
     color: var(--accent);
     border-color: var(--accent);
-}
-
-.fav-card {
-    position: relative;
-    display: block;
-    aspect-ratio: 2 / 1; /* как обложки в каталоге: при 16:9 края обложки обрезались */
-    overflow: hidden;
-    color: var(--text-primary);
-    background: var(--bg-card); /* как у карточек каталога */
-    border-radius: var(--radius-md);
-    text-decoration: none;
-    /* Яркость и фон тоже меняются плавно: без них свет при наведении вспыхивал рывком */
-    transition: transform 0.3s, box-shadow 0.3s, background 0.3s, filter 0.3s;
 }
 
 .fav-remove {
@@ -3223,7 +3066,7 @@ html[data-motion="reduced"] *::after {
     color: var(--text-primary);
 }
 
-.library-about[open] .library-about-arrow {
+.library-about[open]:not(.is-closing) .library-about-arrow { /* is-closing — пока текст сворачивается (store.js) */
     transform: rotate(90deg);
 }
 
@@ -3264,7 +3107,7 @@ html[data-motion="reduced"] *::after {
     border: none;
     overflow: hidden;
     vertical-align: middle;
-    color: #fff;
+    color: var(--on-accent);
     background: var(--accent);
     border-radius: 50%;
     font-family: var(--font-display, inherit);
@@ -3286,7 +3129,7 @@ html[data-motion="reduced"] *::after {
 .hint:focus-visible,
 .hint.hint-open {
     color: var(--accent);
-    background: #fff;
+    background: var(--text-primary);
     -webkit-text-stroke: 0.3px currentColor;
 }
 
@@ -3354,7 +3197,7 @@ html[data-hints="off"] .hint {
     width: 50px;
     height: 50px;
     overflow: hidden;
-    color: var(--text-primary);
+    color: var(--on-accent);
     background: var(--accent);
     border-radius: 50%;
     /* Буква вместо аватара — везде основным шрифтом и одной толщины (раньше было шесть
@@ -3411,7 +3254,7 @@ html[data-hints="off"] .hint {
     width: 48px;
     height: 48px;
     padding: 0;
-    color: #fff;
+    color: var(--text-primary);
     background: rgba(255, 255, 255, 0.1);
     border: none;
     border-radius: 50%;
@@ -3562,7 +3405,7 @@ html[data-hints="off"] .hint {
     }
 }
 
-/* Окно-диалог: «Подарить другу» на странице игры, «Ник друга» в профиле */
+/* Окно-диалог: «Подарить другу» на странице игры, «Ник друга» в профиле, «Открыть на телефоне» в меню */
 .gift-dialog {
     width: min(440px, calc(100% - 32px));
     max-height: calc(100dvh - 32px);
@@ -3611,6 +3454,39 @@ html[data-hints="off"] .hint {
 .gift-dialog input[type="text"]:focus,
 .gift-dialog input[type="datetime-local"]:focus {
     border-color: var(--accent);
+}
+
+/* «Открыть на телефоне»: ссылка и кнопка «Копировать» в одну строку, на узком экране — друг под другом */
+.phone-link-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.phone-link-row input[type="text"] {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.phone-link-note {
+    margin: var(--padding-sm2) 0 0;
+    color: var(--warning);
+    font-size: calc(14px * var(--font-scale, 1));
+}
+
+/* Пункт меню с иконкой телефона */
+.user-dropdown-menu .phone-link-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* На телефоне меню пользователя — список в раскрытой шапке, пункты выровнены влево */
+@media (max-width: 768px) {
+    .user-dropdown-menu .phone-link-item {
+        justify-content: flex-start;
+    }
 }
 
 /* Настоящее имя рядом со своим ником друга */
@@ -3731,6 +3607,133 @@ html[data-hints="off"] .hint {
     object-fit: cover;
 }
 
+/* Обёртка поверх обложки: две половинки бумаги с лентой крест-накрест и бант на перекрестье.
+   Бумага — расцветка data-look (ice, candy, pine, star), как у коробочек ивента. При распаковке
+   бант подлетает и исчезает, половинки разъезжаются в стороны и открывают обложку */
+.gift-unwrap {
+    --ribbon-w: 18px;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: inherit;
+    cursor: pointer;
+}
+
+.gift-unwrap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+}
+
+.gift-unwrap:hover .gift-unwrap-half {
+    filter: brightness(1.08);
+}
+
+.gift-unwrap-half {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50.5%; /* половинки чуть заходят друг на друга: без щели посередине */
+    background:
+        linear-gradient(transparent calc(50% - var(--ribbon-w) / 2), var(--look-ribbon) 0 calc(50% + var(--ribbon-w) / 2), transparent 0),
+        radial-gradient(circle, var(--look-motif) 0 2.2px, transparent 2.8px) 0 0 / 14px 14px,
+        var(--look-paper);
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.28);
+    transition: transform 0.7s cubic-bezier(0.55, 0, 0.8, 0.4) 0.18s, opacity 0.4s ease-in 0.48s;
+}
+
+.gift-unwrap[data-look="candy"] .gift-unwrap-half {
+    background:
+        linear-gradient(transparent calc(50% - var(--ribbon-w) / 2), var(--look-ribbon) 0 calc(50% + var(--ribbon-w) / 2), transparent 0),
+        repeating-linear-gradient(-55deg, var(--look-motif) 0 5px, var(--look-paper) 0 14px);
+}
+
+/* Вертикальная лента — по половине у внутреннего края каждой половинки */
+.gift-unwrap-half::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(var(--ribbon-w) / 2 + 0.5%);
+    background: var(--look-ribbon);
+}
+
+.gift-unwrap-half.is-left {
+    left: 0;
+    transform-origin: left bottom;
+}
+
+.gift-unwrap-half.is-left::after {
+    right: 0;
+}
+
+.gift-unwrap-half.is-right {
+    right: 0;
+    transform-origin: right bottom;
+}
+
+.gift-unwrap-half.is-right::after {
+    left: 0;
+}
+
+.gift-unwrap-bow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 92px;
+    /* Узел банта (точка 24, 12.6 в его viewBox) стоит ровно на перекрестье лент */
+    transform: translate(-50%, -68.6%);
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+    animation: gift-unwrap-bow-wait 1.6s ease-in-out infinite;
+    transition: transform 0.45s cubic-bezier(0.4, -0.5, 0.7, 1), opacity 0.3s ease-in 0.15s;
+}
+
+@keyframes gift-unwrap-bow-wait {
+    50% { scale: 1.06; }
+}
+
+.gift-unwrap.is-unwrapped {
+    pointer-events: none;
+    visibility: hidden;
+    transition: visibility 0s 1s;
+}
+
+.gift-unwrap.is-unwrapped .gift-unwrap-bow {
+    animation: none;
+    transform: translate(-50%, -240%) rotate(-18deg) scale(0.7);
+    opacity: 0;
+}
+
+.gift-unwrap.is-unwrapped .is-left {
+    transform: translateX(-104%) rotate(-7deg);
+    opacity: 0;
+}
+
+.gift-unwrap.is-unwrapped .is-right {
+    transform: translateX(104%) rotate(7deg);
+    opacity: 0;
+}
+
+/* «Уменьшить анимацию» (в настройках сайта или системы): обложка сразу открыта */
+html[data-motion="reduced"] .gift-unwrap {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gift-unwrap {
+        display: none;
+    }
+
+    .gift-popup-game {
+        animation: none;
+    }
+}
+
 .gift-popup-info {
     display: flex;
     flex-direction: column;
@@ -3742,6 +3745,38 @@ html[data-hints="off"] .hint {
     font-size: calc(18px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     overflow-wrap: anywhere;
+}
+
+/* Пока подарок завёрнут, название игры спрятано — вместо него подсказка. После распаковки оно
+   проявляется, когда бумага уже разъехалась */
+.gift-popup-hint {
+    display: none;
+    color: var(--text-muted);
+    font-size: calc(18px * var(--font-scale, 1));
+    font-weight: var(--text-semibold);
+}
+
+.gift-popup-item:has(.gift-unwrap:not(.is-unwrapped)) .gift-popup-game {
+    display: none;
+}
+
+.gift-popup-item:has(.gift-unwrap:not(.is-unwrapped)) .gift-popup-hint {
+    display: block;
+}
+
+.gift-popup-item:has(.gift-unwrap.is-unwrapped) .gift-popup-game {
+    animation: gift-title-in 0.4s ease-out 0.45s both;
+}
+
+@keyframes gift-title-in {
+    from {
+        opacity: 0;
+        translate: 0 4px;
+    }
+}
+
+html[data-motion="reduced"] .gift-popup-game {
+    animation: none;
 }
 
 .gift-popup-from {
@@ -3875,6 +3910,13 @@ html[data-hints="off"] .hint {
     border-radius: 50%;
     cursor: pointer;
     transition: transform 0.15s ease-out, outline-color 0.22s ease-out, outline-offset 0.22s ease-out;
+    /* Свой зазор уже есть — рамка цвета фона, поэтому кольцо прилегает к ней вплотную:
+       с общим зазором маленькая круглая кнопка в кольце казалась вдвое больше */
+    --btn-ring-gap: 0px;
+}
+
+.avatar-remove:active:not(:disabled) {
+    outline-offset: 0px;
 }
 
 .avatar-remove[hidden] {
@@ -3958,7 +4000,7 @@ html[data-hints="off"] .hint {
     width: 28px;
     height: 28px;
     overflow: hidden;
-    color: var(--text-primary);
+    color: var(--on-accent);
     font-size: calc(12px * var(--font-scale, 1));
     font-weight: var(--text-semibold);
     background: var(--accent); /* буква вместо аватарки — как у авторов отзывов */
@@ -3989,76 +4031,6 @@ html[data-hints="off"] .hint {
     border-radius: var(--radius-sm);
     box-sizing: border-box;
     transition: border-color 0.2s;
-}
-
-.vote-pill:has(.vote-btn:hover:not(:disabled)) {
-    border-color: var(--accent);
-}
-
-.vote-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 0 14px;
-    color: var(--text-primary);
-    background: none;
-    border: none;
-    font: inherit;
-    font-size: calc(14px * var(--font-scale, 1));
-    font-weight: var(--text-semibold);
-    line-height: 1;
-    cursor: pointer;
-    transition: background 0.2s, color 0.2s;
-}
-
-.vote-down {
-    padding: 0 11px;
-}
-
-.vote-btn .ui-icon {
-    width: 18px;
-    height: 18px;
-    transition: transform 0.175s ease-out;
-}
-
-.vote-down .ui-icon {
-    transform: rotate(180deg);
-}
-
-.vote-btn:hover:not(:disabled) {
-    background: var(--bg-card-hover);
-}
-
-.vote-up:active:not(:disabled) .ui-icon {
-    transform: scale(0.85);
-}
-
-.vote-down:active:not(:disabled) .ui-icon {
-    transform: rotate(180deg) scale(0.85);
-}
-
-.vote-btn.active {
-    color: var(--accent);
-}
-
-.vote-btn.active .js-count {
-    color: var(--text-primary); /* закрашен только значок, число остаётся белым и читаемым */
-}
-
-.vote-btn:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-}
-
-.vote-btn:disabled {
-    cursor: default;
-}
-
-.vote-sep {
-    flex: 0 0 2px;
-    margin: 7px 0;
-    background: var(--border);
 }
 
 .news-card-footer {
@@ -4164,11 +4136,11 @@ html[data-hints="off"] .hint {
     }
 
     .game-genres {
-        font-size: 14px;
+        font-size: calc(14px * var(--font-scale, 1));
     }
 
     .release-date {
-        font-size: 14px;
+        font-size: calc(14px * var(--font-scale, 1));
         margin-bottom: 15px;
     }
 

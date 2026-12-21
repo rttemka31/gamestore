@@ -1,7 +1,7 @@
 {% load store_extras %}
 <article class="news-card {% if item.is_pinned %}news-card-pinned{% endif %}">
     {% if item.image %}
-        <img src="{{ item.image.url }}" alt="" class="news-card-image" loading="lazy" decoding="async">
+        <img src="{{ item.image|thumb:'480' }}" alt="" class="news-card-image" loading="lazy" decoding="async">
     {% endif %}
     <div class="news-card-body">
         <div class="news-card-meta">

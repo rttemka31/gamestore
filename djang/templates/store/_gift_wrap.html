@@ -1,0 +1,24 @@
+{# Коробочка в подарочной бумаге: выбор упаковки в окне «Подарить другу» на странице игры. #}
+{# look — расцветка (ice, candy, pine, star; цвета — [data-look] в style.css), uid — приставка к id узоров, #}
+{# чтобы у каждой коробочки на странице были свои узоры своего цвета #}
+<svg class="gift-wrap-box" data-look="{{ look }}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <defs>
+        <pattern id="{{ uid }}Dots" width="7" height="7" patternUnits="userSpaceOnUse">
+            <rect width="7" height="7" fill="var(--look-paper)"/>
+            <circle cx="3.5" cy="3.5" r="1.2" fill="var(--look-motif)"/>
+        </pattern>
+        <pattern id="{{ uid }}Stripes" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+            <rect width="7" height="7" fill="var(--look-paper)"/>
+            <rect width="2.6" height="7" fill="var(--look-motif)"/>
+        </pattern>
+    </defs>
+    <g class="gift-wrap-lid">
+        <path d="M24 13c-3-6-11-8-11-2.5 0 3 5 3.5 11 2.5Zm0 0c3-6 11-8 11-2.5 0 3-5 3.5-11 2.5Z" fill="var(--look-ribbon)"/>
+        <rect x="6" y="13" width="36" height="9" rx="2.5" fill="url(#{{ uid }}{% if look == 'candy' %}Stripes{% else %}Dots{% endif %})"/>
+        <rect x="21" y="13" width="6" height="9" fill="var(--look-ribbon)"/>
+        <circle cx="24" cy="12.6" r="2.3" fill="var(--look-ribbon-dark)"/>
+    </g>
+    <rect x="9" y="22" width="30" height="20" rx="2.5" fill="url(#{{ uid }}{% if look == 'candy' %}Stripes{% else %}Dots{% endif %})"/>
+    <rect x="9" y="22" width="30" height="20" rx="2.5" fill="#000" opacity=".22"/>
+    <rect x="21" y="22" width="6" height="20" fill="var(--look-ribbon)"/>
+</svg>

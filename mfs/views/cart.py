@@ -55,7 +55,7 @@ def add_to_cart(request, game_id):
             return JsonResponse({'status': 'login_required'}, status=401)
         return redirect_to_login(back_url)
 
-    game = get_object_or_404(Game, pk=game_id)
+    game = get_object_or_404(Game.objects, pk=game_id)
     cart = _get_cart(request)
     owned = request.user.purchased_games.filter(pk=game.pk).exists()
 
@@ -90,7 +90,8 @@ def cart_detail(request):
     return render(request, 'store/cart.html', {
         'cart_items': cart_items,
         'total_price': total_price - coupon_saving,
-        'subtotal_price': total_price,
+        # «Стоимость» — без скидок: иначе строка «Скидка» под ней выглядела бы ещё одним вычетом
+        'full_price': full_price,
         'total_discount': total_discount,
         'recommended_games': recommended_games,
         'coupon_available': coupon_available,
@@ -111,10 +112,20 @@ def _coupon_in_cart(request, games):
 @login_required
 @require_POST
 def gift_coupon_toggle(request):
-    """Включить или убрать купон ивента в корзине. Списывается он только при покупке."""
-    request.session['gift_coupon'] = (
-        not request.session.get('gift_coupon') and hunt_rules.coupon_available(request.user)
-    )
+    """Включить или убрать купон ивента в корзине. Списывается он только при покупке.
+
+    Состояние берётся из того, что видно в корзине, а не из флага в сессии: флаг мог остаться
+    включённым после удаления платной игры, и тогда «Применить» молча выключал бы купон.
+    """
+    games = list(Game.objects.filter(id__in=_cart_ids(request)))
+    applied, _ = _coupon_in_cart(request, games)
+    if applied is not None or not hunt_rules.coupon_available(request.user):
+        request.session['gift_coupon'] = False
+    elif hunt_rules.coupon_target(games)[0] is None:
+        request.session['gift_coupon'] = False
+        messages.error(request, 'Купон действует только на платные игры — добавьте в корзину игру, которая стоит денег.')
+    else:
+        request.session['gift_coupon'] = True
     return redirect('mfs:cart_detail')
 
 
@@ -158,7 +169,7 @@ def checkout(request):
 @require_POST
 def gift_game(request, game_id):
     """Дарит платную игру другу: она сразу попадает в его библиотеку, как при обычной покупке."""
-    game = get_object_or_404(Game, pk=game_id)
+    game = get_object_or_404(Game.objects, pk=game_id)
     back = reverse('mfs:game_detail', args=[game.pk])
 
     if game.discounted_price <= 0:
@@ -175,6 +186,9 @@ def gift_game(request, game_id):
         return redirect(back)
 
     message = request.POST.get('message', '').strip()[:GIFT_MESSAGE_LENGTH]
+    wrap = request.POST.get('wrap', '')
+    if wrap not in Gift.Wrap.values:
+        wrap = Gift.Wrap.CANDY
     deliver_at, error = _parse_deliver_at(request.POST.get('deliver_at', '').strip())
     if error:
         messages.error(request, error)
@@ -187,7 +201,8 @@ def gift_game(request, game_id):
         if Gift.objects.filter(receiver=friend, game=game, delivered=False).exists():
             messages.error(request, f'Эта игра уже запланирована в подарок {friend.username}.')
             return redirect(back)
-        gift = Gift(sender=request.user, receiver=friend, game=game, message=message, price=game.discounted_price)
+        gift = Gift(sender=request.user, receiver=friend, game=game, message=message,
+                    price=game.discounted_price, wrap=wrap)
         if deliver_at:
             # Игра придёт в назначенное время (ScheduledTasksMiddleware), до тех пор её можно отменить
             gift.deliver_at, gift.delivered = deliver_at, False
@@ -221,3 +236,31 @@ def gifts_seen(request):
     ids = [int(pk) for pk in request.POST.getlist('ids') if pk.isdigit()]
     Gift.objects.filter(receiver=request.user, pk__in=ids).update(seen=True)
     return JsonResponse({'status': 'success'})
+
+
+@login_required
+def purchase_history(request):
+    """История покупок: свои покупки, подарки друзьям и подарки себе, сколько всего потрачено.
+    Отдельной таблицы нет: покупки — это записи библиотеки, подарки — Gift. Полученный подарок тоже
+    лежит в библиотеке (с ценой — для статистики продаж), поэтому из покупок он исключается."""
+    user = request.user
+    received = list(Gift.objects.filter(receiver=user, delivered=True)
+                    .select_related('sender', 'game').order_by('-created_at', '-pk'))
+    sent = list(Gift.objects.filter(sender=user)
+                .select_related('receiver', 'game').order_by('delivered', '-created_at', '-pk'))
+    purchases = list(UserLibrary.objects.filter(user=user)
+                     .exclude(game_id__in=[gift.game_id for gift in received])
+                     .select_related('game').order_by('-purchased_at', '-pk'))
+
+    spent_purchases = sum(entry.price_paid or 0 for entry in purchases)
+    spent_gifts = sum(gift.price or 0 for gift in sent)
+    return render(request, 'store/purchases.html', {
+        'purchases': purchases,
+        'sent_gifts': sent,
+        'received_gifts': received,
+        'spent_purchases': spent_purchases,
+        'spent_gifts': spent_gifts,
+        'spent_total': spent_purchases + spent_gifts,
+        # Старые покупки и подарки сделаны до того, как магазин начал записывать цену: в итог они не входят
+        'unknown_prices': sum(entry.price_paid is None for entry in purchases) + sum(gift.price is None for gift in sent),
+    })

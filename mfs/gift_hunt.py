@@ -13,7 +13,7 @@ from django.core import signing
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Game, GiftHunt, News, Profile
+from .models import Game, Gift, GiftHunt, News, Profile
 
 TOTAL = 25
 HINT_AFTER = timedelta(days=2)  # столько без находок — и на странице ивента появляется подсказка
@@ -34,7 +34,7 @@ BADGE_TITLE = 'Охотник за подарками 2026'
 
 # Расцветки подарочной бумаги: по одной на каждый приз (по порядку REWARDS), и по кругу — у коробочек
 # на страницах сайта, чтобы подарки не были одинаковыми. Сами цвета — в style.css ([data-look="…"])
-LOOKS = ('ice', 'candy', 'pine', 'star')
+LOOKS = tuple(Gift.Wrap.values)  # ice, candy, pine, star — та же бумага, в которую заворачивают подарки друзьям
 
 # Страницы, где может лежать подарок, и как они называются в подсказке
 PAGES = {

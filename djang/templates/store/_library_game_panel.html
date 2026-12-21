@@ -22,17 +22,18 @@
                 <a href="{% url 'mfs:game_detail' game.id %}">Все скриншоты ➜</a>
             </div>
             <div class="library-screenshots">
-                {% for shot in game.screenshots.all|slice:":4" %}
+                {# Пять кадров: два крупных сверху и три под ними (library.css) #}
+                {% for shot in game.screenshots.all|slice:":5" %}
                     {% if shot.sensitive %}
                         <!-- Неприятный скриншот: первое нажатие снимает размытие, второе открывает на весь экран -->
                         <a href="{{ shot.image|thumb:'1920' }}" data-lightbox="library-{{ game.id }}" data-original="{{ shot.image|thumb:'1920' }}"
                            data-sensitive="{{ shot.get_sensitive_display|lower }}" class="sensitive-media" aria-label="Показать скриншот: {{ shot.get_sensitive_display|lower }}">
-                            <img src="{{ shot.image|thumb:'480x270' }}" alt="Скриншот {{ game.title }}" loading="lazy" decoding="async">
+                            <img src="{% if forloop.counter < 3 %}{{ shot.image|thumb:'960x540' }}{% else %}{{ shot.image|thumb:'480x270' }}{% endif %}" alt="Скриншот {{ game.title }}" loading="lazy" decoding="async">
                             <span class="sensitive-label">Осторожно: {{ shot.get_sensitive_display|lower }}<br>Нажмите, чтобы показать</span>
                         </a>
                     {% else %}
                         <a href="{{ shot.image|thumb:'1920' }}" data-lightbox="library-{{ game.id }}" data-original="{{ shot.image|thumb:'1920' }}" aria-label="Открыть скриншот на весь экран">
-                            <img src="{{ shot.image|thumb:'480x270' }}" alt="Скриншот {{ game.title }}" loading="lazy" decoding="async">
+                            <img src="{% if forloop.counter < 3 %}{{ shot.image|thumb:'960x540' }}{% else %}{{ shot.image|thumb:'480x270' }}{% endif %}" alt="Скриншот {{ game.title }}" loading="lazy" decoding="async">
                         </a>
                     {% endif %}
                 {% endfor %}
@@ -122,7 +123,7 @@
                         <li>
                             <a href="{% url 'mfs:user_profile' friend.user.username %}">
                                 {% if friend.avatar %}
-                                    <img src="{{ friend.avatar.url }}" alt="" data-letter="{{ friend.user.username|first|upper }}" class="library-friend-avatar" loading="lazy">
+                                    <img src="{{ friend.avatar|thumb:'96x96' }}" alt="" data-letter="{{ friend.user.username|first|upper }}" class="library-friend-avatar" loading="lazy">
                                 {% else %}
                                     <span class="library-friend-avatar">{{ friend.user.username|first|upper }}</span>
                                 {% endif %}

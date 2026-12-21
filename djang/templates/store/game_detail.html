@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load store_extras %}
 {% load static %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}?v=6">{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/game.css' %}">{% endblock %}
 
 {% block title %}GameStore ➜ {{ game.title }}{% endblock %}
 
@@ -21,8 +21,11 @@
             <h1 title="{{ game.title }}">{{ game.title }}</h1>
             {% if game.age_rating %}<span class="game-age-rating" title="Возрастной рейтинг">{{ game.age_rating }}</span>{% endif %}
         </div>
-        {% if is_featured or game.is_not_on_steam %}
+        {% if is_featured or game.is_not_on_steam or not game.is_published %}
         <div class="game-badges">
+            {% if not game.is_published %}
+                <span class="badge-with-hint"><span class="badge badge-draft">Черновик</span>{% include 'store/_hint.html' with title="Черновик" text="Игра ещё не опубликована: её видят только администраторы, в магазине и каталоге её нет, купить её нельзя. Опубликовать — галочка «Опубликована» в админке." %}</span>
+            {% endif %}
             {% if is_featured %}
                 <span class="badge-with-hint"><a class="badge badge-featured" href="{% url 'mfs:index' %}">Игра недели</a>{% include 'store/_hint.html' with title="Игра недели" text="Эта игра сейчас — игра недели: она стоит первой на главной странице магазина. Смена — в понедельник в 0:00 по Киеву." %}</span>
             {% endif %}
@@ -38,27 +41,31 @@
 
         <!-- ОБЛОЖКА И ГАЛЕРЕЯ -->
         <div class="game-detail-cover">
-            <div class="main-image-box{% if game.trailer_file and game.trailer_sensitive or not game.trailer_file and not game.cover and game.screenshots.all.0.sensitive %} is-sensitive{% endif %}">
+            <div class="main-image-box{% if game.trailer_file and game.trailer_sensitive or not game.trailer_file and game.screenshots.all.0.sensitive %} is-sensitive{% endif %}">
                 {% if game.trailer_file %}
                     <video id="mainVideo" preload="metadata"{% if game.get_cover_url %} poster="{{ game.cover_hd|default:game.cover|thumb:'1280' }}"{% endif %} style="width: 100%; height: 100%; object-fit: cover;">
                         <source src="{{ game.trailer_file.url }}" type="video/mp4">
                     </video>
                 {% endif %}
                 
+                <!-- Обложки среди скриншотов нет: в маленьком разрешении она выглядит плохо. Главная картинка —
+                     первый скриншот; обложка — только если у игры нет ни трейлера, ни скриншотов -->
                 <img id="currentImage" 
-                    src="{% if game.cover %}{{ game.cover|thumb:'1280' }}{% elif game.screenshots.all %}{{ game.screenshots.all.0.image|thumb:'1280' }}{% endif %}" 
+                    src="{% if game.screenshots.all %}{{ game.screenshots.all.0.image|thumb:'1280' }}{% elif game.cover %}{{ game.cover|thumb:'1280' }}{% endif %}" 
                     alt="{{ game.title }}" fetchpriority="high" decoding="async" title="Открыть на весь экран"
                     {% if game.trailer_file or not game.cover and not game.screenshots.all %}style="display: none;"{% endif %}>
 
                 <!-- Неприятный контент (отмечается в админке): кадр размыт, пока посетитель сам не нажмёт «Показать» -->
-                <div class="sensitive-cover" id="sensitiveCover"{% if not game.trailer_file or not game.trailer_sensitive %}{% if game.trailer_file or game.cover or not game.screenshots.all.0.sensitive %} hidden{% endif %}{% endif %}>
+                <div class="sensitive-cover" id="sensitiveCover"{% if not game.trailer_file or not game.trailer_sensitive %}{% if game.trailer_file or not game.screenshots.all.0.sensitive %} hidden{% endif %}{% endif %}>
                     <p class="sensitive-cover-title">Осторожно: <span id="sensitiveKind">{% if game.trailer_file %}{{ game.get_trailer_sensitive_display|lower }}{% else %}{{ game.screenshots.all.0.get_sensitive_display|lower }}{% endif %}</span></p>
                     <p class="sensitive-cover-text">Этот материал может быть неприятен некоторым людям</p>
                     <button type="button" class="btn-secondary" id="sensitiveShow">Показать</button>
                 </div>
             </div>
 
-            <!-- ЛЕНТА МИНИАТЮР -->
+            <!-- ЛЕНТА МИНИАТЮР: без полосы прокрутки; если миниатюры не влезают, у краёв появляются стрелки (game.js) -->
+            <div class="thumbs-scroller">
+            <button type="button" class="thumbs-arrow is-prev" aria-label="Предыдущие кадры"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="thumbnails-list">
                 {% if game.trailer_file %}
                     <div class="thumb video-thumb active"{% if game.trailer_sensitive %} data-sensitive="{{ game.get_trailer_sensitive_display|lower }}"{% endif %} onclick="showVideo(this)">
@@ -69,17 +76,10 @@
                     </div>
                 {% endif %}
                 
-                {% if game.cover %}
-                    <img src="{{ game.cover|thumb:'200x110' }}" data-full="{{ game.cover|thumb:'1280' }}"
-                         data-lightbox="game" data-original="{{ game.cover|thumb:'1920' }}" alt="" decoding="async"
-                         class="thumb {% if not game.trailer_file %}active{% endif %}" 
-                         onclick="showImage(this.dataset.full, this)">
-                {% endif %}
-                
                 {% for s in game.screenshots.all %}
                     {% if s.sensitive %}
                         <!-- Неприятный скриншот: рамка у обёртки, размыта только картинка внутри -->
-                        <div class="thumb media-thumb {% if not game.trailer_file and not game.cover and forloop.first %}active{% endif %}"
+                        <div class="thumb media-thumb {% if not game.trailer_file and forloop.first %}active{% endif %}"
                              data-full="{{ s.image|thumb:'1280' }}" data-sensitive="{{ s.get_sensitive_display|lower }}"
                              data-lightbox="game" data-original="{{ s.image|thumb:'1920' }}"
                              onclick="showImage(this.dataset.full, this)">
@@ -88,10 +88,12 @@
                     {% else %}
                         <img src="{{ s.image|thumb:'200x110' }}" data-full="{{ s.image|thumb:'1280' }}"
                              data-lightbox="game" data-original="{{ s.image|thumb:'1920' }}" alt="" loading="lazy" decoding="async"
-                             class="thumb {% if not game.trailer_file and not game.cover and forloop.first %}active{% endif %}"
+                             class="thumb {% if not game.trailer_file and forloop.first %}active{% endif %}"
                              onclick="showImage(this.dataset.full, this)">
                     {% endif %}
                 {% endfor %}
+            </div>
+            <button type="button" class="thumbs-arrow is-next" aria-label="Следующие кадры"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             </div>
         </div>
 
@@ -221,15 +223,27 @@
                                 <label class="gift-friend{% if friend.owns or friend.scheduled %} is-disabled{% endif %}">
                                     <input type="radio" name="friend" value="{{ profile.user_id }}"{% if friend.owns or friend.scheduled %} disabled{% else %} required{% endif %}>
                                     {% if profile.avatar %}
-                                        <img src="{{ profile.avatar.url }}" alt="" class="gift-friend-avatar" loading="lazy">
+                                        <img src="{{ profile.avatar|thumb:'96x96' }}" alt="" class="gift-friend-avatar" loading="lazy">
                                     {% else %}
                                         <span class="gift-friend-avatar" aria-hidden="true">{{ profile.user.username|first|upper }}</span>
                                     {% endif %}
                                     <span class="gift-friend-name">{% include 'users/_friend_name.html' %}</span>
                                     {% if friend.owns %}<span class="gift-friend-note">Уже есть</span>
-                                    {% elif friend.scheduled %}<span class="gift-friend-note">Уже запланирован</span>{% endif %}
+                                    {% elif friend.scheduled %}<span class="gift-friend-note">Уже запланирован</span>
+                                    {% elif friend.wants %}<span class="gift-friend-note gift-friend-wants">{% include 'store/_heart_icon.html' %}Хочет эту игру</span>{% endif %}
                                 </label>
                                 {% endwith %}
+                            {% endfor %}
+                        </div>
+                        <!-- Подарочная бумага: в ней друг получит подарок и распакует его в окне «Вам подарили игру» -->
+                        <p class="gift-label" id="giftWrapLabel">Упаковка</p>
+                        <div class="gift-wraps" role="radiogroup" aria-labelledby="giftWrapLabel">
+                            {% for value, label in gift_wraps %}
+                                <label class="gift-wrap" title="{{ label }}">
+                                    <input type="radio" name="wrap" value="{{ value }}"{% if value == 'candy' %} checked{% endif %}>
+                                    {% include 'store/_gift_wrap.html' with look=value uid='giftWrap'|add:value %}
+                                    <span class="gift-wrap-name">{{ label }}</span>
+                                </label>
                             {% endfor %}
                         </div>
                         <label class="gift-label" for="giftMessage">Сообщение (необязательно)</label>
@@ -275,6 +289,20 @@
         </div>
     </details>
 </section>
+
+    <!-- ПОХОЖИЕ ИГРЫ: больше общих жанров, затем популярнее; свои игры отмечены «В библиотеке» -->
+    {% if similar_games %}
+    <section class="detail-section games-section" aria-labelledby="similarTitle">
+        <div class="section-header">
+            <h2 id="similarTitle">Похожие игры</h2>
+        </div>
+        <div class="games-grid">
+            {% for similar in similar_games %}
+                {% include 'store/_game_card.html' with game=similar show_owned=True %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
     <!-- ОТЗЫВЫ -->
 <section class="detail-section" id="reviews">
@@ -337,7 +365,7 @@
             <div class="review">
                 <a href="{% url 'mfs:user_profile' review.user.username %}" class="review-avatar{% if review.user.profile.winter_frame %} has-winter-frame{% endif %}" tabindex="-1" aria-hidden="true">
                     {% if review.user.profile.avatar %}
-                        <img src="{{ review.user.profile.avatar.url }}" alt="" data-letter="{{ review.user.username|first|upper }}" loading="lazy" decoding="async">
+                        <img src="{{ review.user.profile.avatar|thumb:'96x96' }}" alt="" data-letter="{{ review.user.username|first|upper }}" loading="lazy" decoding="async">
                     {% else %}
                         <span>{{ review.user.username|first|upper }}</span>
                     {% endif %}
@@ -380,126 +408,6 @@
 {% endblock %}
 {% block extra_js %}
 
-<script>
-    // Окно «Подарить другу»: закрывается кнопкой, клавишей Esc и нажатием мимо окна
-    (() => {
-        const dialog = document.getElementById('giftDialog');
-        const open = document.getElementById('giftOpen');
-        if (!dialog || !open) return;
-        open.addEventListener('click', () => dialog.showModal());
-        dialog.querySelectorAll('[data-gift-close]').forEach(btn => btn.addEventListener('click', () => dialog.close()));
-        dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
-
-        // «Вручить позже» показывает поле даты; без галочки подарок приходит сразу
-        const later = document.getElementById('giftLater');
-        const deliverAt = document.getElementById('giftDeliverAt');
-        if (later && deliverAt) {
-            later.addEventListener('change', () => {
-                deliverAt.hidden = !later.checked;
-                deliverAt.required = later.checked;
-                if (later.checked) deliverAt.focus();
-                else deliverAt.value = '';
-            });
-        }
-    })();
-
-    // Кнопки плеера показываем, когда видео подгрузило данные: иначе поверх нашего индикатора
-    // загрузки крутится ещё и встроенный спиннер браузера
-    (() => {
-        const video = document.getElementById('mainVideo');
-        if (!video) return;
-        const showControls = () => { video.controls = true; };
-        if (video.readyState >= 1) showControls();
-        else {
-            video.addEventListener('loadedmetadata', showControls, {once: true});
-            // Ошибка загрузки приходит на <source>, а не на само видео
-            video.querySelector('source')?.addEventListener('error', showControls, {once: true});
-        }
-    })();
-
-    // Нажатие на большую картинку открывает её на весь экран; листать можно все картинки ленты
-    // Неприятный контент: кадр размыт, пока посетитель сам не нажмёт «Показать»;
-    // открытый один раз остаётся открытым (и в ленте миниатюр) до перезагрузки страницы
-    const mediaBox = document.querySelector('.main-image-box');
-    const sensitiveCover = document.getElementById('sensitiveCover');
-    const isHiddenMedia = el => Boolean(el && el.dataset.sensitive && !el.classList.contains('is-revealed'));
-
-    function applySensitive(element) {
-        const hidden = isHiddenMedia(element);
-        mediaBox.classList.toggle('is-sensitive', hidden);
-        sensitiveCover.hidden = !hidden;
-        if (hidden) document.getElementById('sensitiveKind').textContent = element.dataset.sensitive;
-        return hidden;
-    }
-
-    document.getElementById('sensitiveShow').addEventListener('click', () => {
-        const active = document.querySelector('.thumbnails-list .active');
-        if (active) active.classList.add('is-revealed');
-        applySensitive(active);
-    });
-
-    document.getElementById('currentImage')?.addEventListener('click', () => {
-        const items = [...document.querySelectorAll('.thumbnails-list [data-lightbox="game"]')]
-            .filter(item => !isHiddenMedia(item));
-        if (!items.length) return;
-        const active = items.findIndex(item => item.classList.contains('active'));
-        window.gsLightbox.open(items.map(item => item.dataset.original), Math.max(0, active));
-    });
-
-    function showImage(src, element) {
-        const video = document.getElementById('mainVideo');
-        const img = document.getElementById('currentImage');
-
-        if (video) {
-            video.pause();
-            // Opera оставляет свою кнопку «Видео в отдельном окне» на месте спрятанного видео,
-            // и та уезжает влево. Новый, ещё не запущенный элемент вместо проигранного её убирает;
-            // место, где остановились, запоминаем, чтобы трейлер продолжился с него
-            const fresh = video.cloneNode(true);
-            fresh.dataset.time = video.currentTime;
-            fresh.style.display = 'none';
-            video.replaceWith(fresh);
-        }
-
-        if (img) {
-            img.src = src;
-            img.style.display = 'block';
-        }
-
-        document.querySelectorAll('.thumb').forEach(thumb => thumb.classList.remove('active'));
-        if (element) element.classList.add('active');
-        applySensitive(element);
-    }
-
-    function showVideo(element) {
-        const video = document.getElementById('mainVideo');
-        const img = document.getElementById('currentImage');
-
-        if (img) {
-            img.style.display = 'none';
-        }
-
-        document.querySelectorAll('.thumb').forEach(thumb => thumb.classList.remove('active'));
-        if (element) element.classList.add('active');
-        // Неоткрытый неприятный трейлер не запускается: сначала «Показать»
-        const hidden = applySensitive(element);
-
-        if (video) {
-            video.style.display = 'block';
-            if (video.dataset.time) {
-                // Время можно выставить только после загрузки сведений о видео
-                const time = Number(video.dataset.time);
-                delete video.dataset.time;
-                if (video.readyState >= 1) video.currentTime = time;
-                else video.addEventListener('loadedmetadata', () => { video.currentTime = time; }, {once: true});
-            }
-            if (!hidden) {
-                video.play().catch(error => {
-                    console.log("Автовоспроизведение было предотвращено браузером:", error);
-                });
-            }
-        }
-    }
-</script>
+<script src="{% static 'js/pages/game.js' %}"></script>
 
 {% endblock %}
