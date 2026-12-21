@@ -60,6 +60,55 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// «На телефоне» в меню пользователя: окно со ссылкой на сайт и кнопкой «Копировать».
+// Ссылку даёт сервер (views.site_link): если сайт открыт на этом компьютере, он ищет адрес Cloudflare Tunnel
+document.addEventListener('DOMContentLoaded', () => {
+    const openBtn = document.getElementById('phoneLinkBtn');
+    const dialog = document.getElementById('phoneLinkDialog');
+    if (!openBtn || !dialog) return;
+
+    // Окно лежит в шапке, а на телефоне шапка с меню скрывается целиком — вместе с окном.
+    // Поэтому переносим его в конец страницы
+    document.body.append(dialog);
+
+    const input = document.getElementById('phoneLinkInput');
+    const copyBtn = document.getElementById('phoneLinkCopy');
+    const note = document.getElementById('phoneLinkNote');
+
+    openBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        document.getElementById('userDropdownMenu')?.classList.remove('show');
+        input.value = 'Ищу ссылку…';
+        copyBtn.disabled = true;
+        copyBtn.textContent = 'Копировать';
+        note.hidden = true;
+        dialog.showModal();
+        try {
+            const response = await fetch(openBtn.dataset.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const data = await response.json();
+            input.value = data.url;
+            note.hidden = data.public;
+        } catch {
+            input.value = location.origin + '/';  // сервер не ответил — хотя бы текущий адрес
+        }
+        copyBtn.disabled = false;
+        input.select();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+        input.select();
+        try {
+            await navigator.clipboard.writeText(input.value);
+        } catch {
+            document.execCommand('copy');  // буфер обмена недоступен (сайт открыт не по HTTPS) — старый способ
+        }
+        copyBtn.textContent = 'Скопировано ✓';
+    });
+
+    dialog.querySelector('[data-dialog-close]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+});
+
 // Кнопка «Установить» в шапке: приложения пока нет — короткая плашка об этом
 document.addEventListener('DOMContentLoaded', function () {
     const installBtn = document.querySelector('.install-btn');

@@ -3404,7 +3404,7 @@ html[data-hints="off"] .hint {
     }
 }
 
-/* Окно-диалог: «Подарить другу» на странице игры, «Ник друга» в профиле */
+/* Окно-диалог: «Подарить другу» на странице игры, «Ник друга» в профиле, «Открыть на телефоне» в меню */
 .gift-dialog {
     width: min(440px, calc(100% - 32px));
     max-height: calc(100dvh - 32px);
@@ -3453,6 +3453,39 @@ html[data-hints="off"] .hint {
 .gift-dialog input[type="text"]:focus,
 .gift-dialog input[type="datetime-local"]:focus {
     border-color: var(--accent);
+}
+
+/* «Открыть на телефоне»: ссылка и кнопка «Копировать» в одну строку, на узком экране — друг под другом */
+.phone-link-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.phone-link-row input[type="text"] {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.phone-link-note {
+    margin: var(--padding-sm2) 0 0;
+    color: var(--warning);
+    font-size: calc(14px * var(--font-scale, 1));
+}
+
+/* Пункт меню с иконкой телефона */
+.user-dropdown-menu .phone-link-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* На телефоне меню пользователя — список в раскрытой шапке, пункты выровнены влево */
+@media (max-width: 768px) {
+    .user-dropdown-menu .phone-link-item {
+        justify-content: flex-start;
+    }
 }
 
 /* Настоящее имя рядом со своим ником друга */

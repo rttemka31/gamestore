@@ -1,6 +1,7 @@
 """Витрина: каталог, новости, страницы и ссылки жанров."""
 import io
 import os
+from unittest import mock
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -9,6 +10,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -19,6 +21,7 @@ from ..models import (
 )
 from ..templatetags.store_extras import banner_tint, news_format, news_plain, playtime_words
 from ..thumbnails import thumbnail_url
+from ..views import store as store_views
 from ..views.store import _featured_game_id, _pick_featured_game
 from .base import StoreTestCase
 
@@ -891,3 +894,33 @@ class SimilarGamesTests(StoreTestCase):
 
     def test_no_block_without_genres(self):
         self.assertNotContains(self.client.get(reverse('mfs:game_detail', args=[self.game2.pk])), 'Похожие игры')
+
+
+@override_settings(ALLOWED_HOSTS=['testserver', '127.0.0.1', 'localhost', '.trycloudflare.com'])
+class SiteLinkTests(StoreTestCase):
+    """«Открыть на телефоне»: ссылка, по которой сайт откроется на телефоне."""
+    url = reverse('mfs:site_link')
+
+    def test_public_address_as_is(self):
+        data = self.client.get(self.url, HTTP_HOST='abc.trycloudflare.com').json()
+        self.assertEqual(data, {'url': 'https://abc.trycloudflare.com/', 'public': True})  # туннель — всегда HTTPS
+        data = self.client.get(self.url, HTTP_HOST='testserver').json()
+        self.assertEqual(data, {'url': 'http://testserver/', 'public': True})
+
+    def test_local_address_uses_tunnel(self):
+        with mock.patch.object(store_views, '_quick_tunnel_url', return_value='https://abc.trycloudflare.com/'):
+            data = self.client.get(self.url, HTTP_HOST='127.0.0.1:8000').json()
+        self.assertEqual(data, {'url': 'https://abc.trycloudflare.com/', 'public': True})
+
+    def test_local_address_without_tunnel(self):
+        with mock.patch.object(store_views, 'urlopen', side_effect=OSError('connection refused')) as urlopen:
+            data = self.client.get(self.url, HTTP_HOST='127.0.0.1:8000').json()
+            self.client.get(self.url, HTTP_HOST='localhost:8000')  # второй раз — из кэша, без запросов
+        self.assertEqual(data, {'url': 'http://127.0.0.1:8000/', 'public': False})
+        self.assertEqual(urlopen.call_count, len(store_views.CLOUDFLARED_METRICS_PORTS))
+
+    def test_menu_item(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('mfs:index'))
+        self.assertContains(response, 'id="phoneLinkBtn"')
+        self.assertContains(response, 'id="phoneLinkDialog"')

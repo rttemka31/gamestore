@@ -15,6 +15,7 @@ urlpatterns = [
     path('cart/add/<int:game_id>/', views.add_to_cart, name='add_to_cart'),
     path('cart/remove/<int:game_id>/', views.remove_from_cart, name='remove_from_cart'),
     path('api/search/', views.game_search_ajax, name='game_search_ajax'),
+    path('api/site-link/', views.site_link, name='site_link'),
     path('library/', views.library, name='library'),
     path('checkout/', views.checkout, name='checkout'),
     path('cart/coupon/', views.gift_coupon_toggle, name='gift_coupon_toggle'),

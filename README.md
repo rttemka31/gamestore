@@ -14,7 +14,7 @@ An online video game store and digital platform built with Django: catalog, cart
 | 👥 **Friends & profile** | Friend requests, custom nicknames for friends, blocking, comments on the profile wall, avatar and cover with cropping, profile and library visibility |
 | 📰 **News** | Categories, monthly archive, search, likes |
 | ⚙️ **Settings** | Accent color, font size and corner radius, blur toggle, Liquid Glass design, seasonal theme (Halloween), signed-in devices, linking Google and Discord, exporting your data to JSON |
-| 🛡️ **Admin** | Games, DLC, collections, news and gifts, statistics: sales, popular games, new users per day |
+| 🛡️ **Admin** | Games, DLC, collections, news and gifts, statistics: sales, popular games, new users per day. Import a game from Steam by link, drafts, discounts and collections for many games at once, screenshots in bulk |
 
 Links to games and news unfurl nicely in Discord and Telegram: cover, title and description. The site adapts to phones.
 
@@ -70,6 +70,8 @@ uv run manage.py serve
 
 With `DJANGO_DEBUG=1` this is the usual `runserver`. With `DJANGO_DEBUG=0` it collects static files into `staticfiles/` and serves the site with [waitress](https://docs.pylonsproject.org/projects/waitress/), a multi-threaded production server that runs on Windows. Static files are served by WhiteNoise, compressed and with a content hash in the name (`style.3f9a1c….css`), so browsers and Cloudflare cache them for good and never show an outdated version. The tunnel's `X-Forwarded-Proto` header is trusted only from `127.0.0.1`.
 
+To open the site on your phone, choose "На телефоне" in the user menu: it shows a link to copy. If the site is open at 127.0.0.1 on this computer, the link is taken from a running Cloudflare quick tunnel (cloudflared reports it on its local metrics port).
+
 With `DJANGO_HTTPS=1` the site won't open at http://127.0.0.1:8000/, so for regular development switch back to `DJANGO_DEBUG=1` and `DJANGO_HTTPS=0`.
 
 For password reset by email to work, fill in the SMTP settings in `.env` (`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` and others, e.g. Gmail with an app password). Without them no emails are sent, and the site says so.
@@ -93,6 +95,9 @@ mfs/                    the store app
     models.py           games, news, profiles, library, friends, reviews, gifts
     urls.py             all site URLs
     admin.py            admin panel
+    steam_import.py     import a game from Steam by link (as a draft)
+    middleware.py       expired discounts and scheduled gifts
+    management/         commands: serve (start the site), backup_db (copy the database before a migration)
     security.py         rate limiting for sign-ins, sign-ups and password resets
     signals.py          profile creation, cleanup of old avatars and banners
     views/              views by site section
@@ -111,7 +116,7 @@ djang/
     static/
         css/            styles: style.css — shared, the rest — per page
         css/event/      seasonal themes (Halloween), css/design/ — Liquid Glass
-        js/             scripts, js/event/ — for seasonal themes
+        js/             scripts: js/pages/ — per page, js/event/ — for seasonal themes
         img/icons/      UI icons and logos
         fonts/          fonts
     media/              uploaded files (not in git)

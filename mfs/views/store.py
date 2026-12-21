@@ -1,10 +1,14 @@
 """Витрина: главная, каталог, страница игры, новости, поиск и 404."""
 from datetime import date, datetime, time, timedelta
+import json
 import random
+from urllib.request import urlopen
 
+from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db.models import Avg, Count, DecimalField, Exists, ExpressionWrapper, F, OuterRef, Prefetch, Q, Subquery
 from django.http import JsonResponse
+from django.http.request import split_domain_port
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -395,6 +399,49 @@ def news_like(request, pk):
     voters = _last_voters(NewsLike.objects.all(), 'news_id', [item.pk]).get(item.pk, [])
     return JsonResponse({'status': 'success', 'active': created, 'count': count,
                          'voters_html': _voters_html(voters, count)})
+
+
+LOCAL_HOSTS = {'127.0.0.1', 'localhost', '[::1]'}
+# cloudflared держит на этом компьютере сервер метрик на одном из этих портов; /quicktunnel отдаёт
+# адрес быстрого туннеля (*.trycloudflare.com)
+CLOUDFLARED_METRICS_PORTS = range(20241, 20246)
+QUICK_TUNNEL_CACHE_KEY = 'quick-tunnel-url'
+
+
+def _quick_tunnel_url():
+    """Публичный адрес сайта через Cloudflare Tunnel, запущенный на этом компьютере, или ''."""
+    url = cache.get(QUICK_TUNNEL_CACHE_KEY)
+    if url is not None:
+        return url
+    url = ''
+    for port in CLOUDFLARED_METRICS_PORTS:
+        try:
+            with urlopen(f'http://127.0.0.1:{port}/quicktunnel', timeout=0.25) as response:
+                hostname = json.loads(response.read(4096)).get('hostname', '')
+        except (OSError, ValueError, AttributeError):
+            continue
+        if hostname:
+            url = f'https://{hostname}/'
+            break
+    cache.set(QUICK_TUNNEL_CACHE_KEY, url, 60)  # туннель перезапускают с новым адресом — проверяем раз в минуту
+    return url
+
+
+def site_link(request):
+    """Ссылка на сайт для окна «Открыть на телефоне» в меню пользователя.
+
+    Сайт открыт по публичному адресу — отдаём его же. Открыт на этом компьютере (127.0.0.1) — такая ссылка
+    на телефоне не откроется, поэтому ищем адрес запущенного Cloudflare Tunnel; public=False, если его нет.
+    """
+    domain, _ = split_domain_port(request.get_host())
+    if domain.endswith('.trycloudflare.com'):  # туннель всегда отдаёт сайт по HTTPS
+        return JsonResponse({'url': f'https://{domain}/', 'public': True})
+    if domain not in LOCAL_HOSTS:
+        return JsonResponse({'url': request.build_absolute_uri('/'), 'public': True})
+    tunnel = _quick_tunnel_url()
+    if tunnel:
+        return JsonResponse({'url': tunnel, 'public': True})
+    return JsonResponse({'url': request.build_absolute_uri('/'), 'public': False})
 
 
 def game_search_ajax(request):

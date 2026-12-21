@@ -1,4 +1,5 @@
 {# Меню пользователя под ником в шапке: общее для base.html и base_mini.html. Открывает и закрывает его js/nav.js #}
+{# Он же открывает окно «Открыть на телефоне» со ссылкой на сайт (окно js переносит в конец body) #}
 <div class="user-dropdown">
     <a href="javascript:void(0)" class="nav-link user-name" id="userMenuBtn">
         {{ request.user.username }} ▾
@@ -11,9 +12,31 @@
             <a href="{% url 'admin:index' %}" class="admin-item" target="_blank">Админ-панель</a>
         {% endif %}
         <a href="{% url 'mfs:settings' %}" class="admin-item">Настройки</a>
+        <a href="#" role="button" class="admin-item phone-link-item" id="phoneLinkBtn" data-url="{% url 'mfs:site_link' %}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/>
+            </svg>
+            На телефоне
+        </a>
         <form method="post" action="{% url 'mfs:logout' %}" class="logout-form">
             {% csrf_token %}
             <button type="submit" class="logout-item">Выйти</button>
         </form>
     </div>
 </div>
+
+<dialog class="gift-dialog phone-link-dialog" id="phoneLinkDialog" aria-labelledby="phoneLinkTitle">
+    <h2 id="phoneLinkTitle">Открыть на телефоне</h2>
+    <p class="gift-label">Скопируйте ссылку и откройте её в браузере телефона — например, отправьте себе в мессенджер.</p>
+    <div class="phone-link-row">
+        <input type="text" id="phoneLinkInput" readonly aria-label="Ссылка на сайт" value="Ищу ссылку…">
+        <button type="button" class="buy-button" id="phoneLinkCopy" disabled>Копировать</button>
+    </div>
+    <p class="phone-link-note" id="phoneLinkNote" hidden>
+        Сайт открыт по адресу этого компьютера — на телефоне такая ссылка не откроется.
+        Запустите публичный доступ (Cloudflare Tunnel, см. README) и откройте это окно ещё раз.
+    </p>
+    <div class="gift-actions">
+        <button type="button" class="buy-button btn-muted" data-dialog-close>Закрыть</button>
+    </div>
+</dialog>
