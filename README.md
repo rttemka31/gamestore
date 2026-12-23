@@ -1,4 +1,4 @@
-<h1><img src="./djang/static/img/icons/gamestore.png" width="35" height="35" alt="GameStore"> GameStore</h1>
+<h1><img src="./djang/static/img/icons/gamestore.png" width="35" height="35" align="absbottom" alt="GameStore"> GameStore</h1>
 
 An online video game store and digital platform built with Django: catalog, cart, a library that tracks playtime, friends, gifts, reviews and news. Sign in with a password or with Google and Discord.
 
